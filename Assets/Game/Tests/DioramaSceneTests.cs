@@ -286,6 +286,18 @@ public class DioramaSceneTests
     }
 
     [Test]
+    public void SoundsPlayIn2DAndTheCameraHears()
+    {
+        var sfx = Root("Sfx");
+        Assert.IsNotNull(sfx.GetComponent<SfxPlayer>());
+        var source = sfx.GetComponent<AudioSource>();
+        Assert.IsNotNull(source);
+        Assert.AreEqual(0f, source.spatialBlend, "2D: the camera is 18 u away from the fight");
+        Assert.IsFalse(source.playOnAwake);
+        Assert.IsNotNull(Root("CameraRig").GetComponentInChildren<AudioListener>());
+    }
+
+    [Test]
     public void HudShowsTheHero()
     {
         var hudGo = Root("Hud");

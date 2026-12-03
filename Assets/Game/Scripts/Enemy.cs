@@ -91,6 +91,7 @@ public class Enemy : MonoBehaviour, IHittable
         if (Health.Dead)
         {
             Brain.Die();
+            SfxPlayer.Play(SfxId.EnemyDeath);
             Controller.enabled = false; // nothing bumps into or swings at a melting body
             deadFor = 0f;
         }

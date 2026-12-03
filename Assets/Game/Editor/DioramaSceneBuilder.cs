@@ -159,6 +159,9 @@ public static class DioramaSceneBuilder
         BuildEnemies(inputs, hero.GetComponent<HeroCombat>());
         BuildCameraRig(inputs, hero);
         BuildHud(inputs, hero.GetComponent<HeroCombat>());
+        var sfx = new GameObject("Sfx").AddComponent<SfxPlayer>().GetComponent<AudioSource>(); // RequireComponent adds it
+        sfx.playOnAwake = false;
+        sfx.spatialBlend = 0f;
     }
 
     // ---- terrain ----

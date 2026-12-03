@@ -106,6 +106,7 @@ public class HeroCombat : MonoBehaviour, IHittable
         {
             if (stateTime < Tuning.PowerWindup) return;
             powerStruck = true;
+            SfxPlayer.Play(SfxId.PowerStrike);
             Animator.PlayClip("swing", Tuning.SkillSwingTime);
             var fx = GetComponent<HitFx>();
             if (fx != null) fx.Shock(transform.position + swingFacing * (Tuning.HitRange / 2f), swingFacing);
@@ -134,6 +135,7 @@ public class HeroCombat : MonoBehaviour, IHittable
         DodgeCooldown.Start(Tuning.RollCooldown);
         Health.SetInvulnerable(Tuning.RollDuration);
         Physics.IgnoreLayerCollision(HeroLayer, EnemyLayer, true);
+        SfxPlayer.Play(SfxId.Dodge);
         Mover.Push(dir * (Tuning.RollDistance / Tuning.RollDuration), Tuning.RollDuration);
         Animator.PlayClip("roll", Tuning.RollDuration);
     }
@@ -157,18 +159,21 @@ public class HeroCombat : MonoBehaviour, IHittable
             Physics.IgnoreLayerCollision(HeroLayer, EnemyLayer, true);
             Mover.Push(swingFacing * (Tuning.DashDistance / Tuning.DashTime), Tuning.DashTime);
             Animator.PlayClip("swing", Tuning.DashTime);
+            SfxPlayer.Play(SfxId.Dash);
             if (fx != null) fx.Slash(Tuning.ComboMultipliers.Length - 1, transform.position + Vector3.up * Tuning.SlashHeight, swingFacing);
         }
         else if (index == Spin)
         {
             Animator.PlayClip("swing", Tuning.SkillSwingTime);
             if (fx != null) fx.Spin(transform.position + Vector3.up * 0.05f);
+            SfxPlayer.Play(SfxId.Spin);
             if (Strike(Tuning.SpinRadius, Tuning.SpinMultiplier, Tuning.ComboKnockback, 0f, null)) HitStop.Request(Tuning.HitStopNormal);
         }
         else
         {
             powerStruck = false;
             Animator.PlayClip(null, 0f); // stands still through the windup
+            SfxPlayer.Play(SfxId.PowerCharge);
             if (fx != null) fx.Charge(transform, HurtNumberHeight);
         }
     }
@@ -177,6 +182,7 @@ public class HeroCombat : MonoBehaviour, IHittable
     {
         int dealt = Health.TakeDamage(hit.damage);
         if (dealt == 0) return 0; // rolling, just hit, or dead
+        SfxPlayer.Play(SfxId.HeroHurt);
         var fx = GetComponent<HitFx>();
         if (fx != null) fx.Number(dealt, transform.position + Vector3.up * HurtNumberHeight, HurtNumberColor);
         var flash = GetComponent<SpriteFlash>();
@@ -237,6 +243,7 @@ public class HeroCombat : MonoBehaviour, IHittable
         float stepTime = swingDuration * Tuning.SwingHitAt; // the step forward lasts until the blow lands
         Mover.Push(swingFacing * (Tuning.ComboStepForward / stepTime), stepTime);
         Animator.PlayClip("swing", swingDuration);
+        SfxPlayer.Play(SfxId.Swing, Sfx.SwingPitches[step]);
     }
 
     Vector3 AimAssisted(Vector3 facing)
@@ -293,6 +300,7 @@ public class HeroCombat : MonoBehaviour, IHittable
             fx.Spark(b.center);
             fx.Number(dealt, new Vector3(b.center.x, b.max.y, b.center.z), Color.white);
         }
+        if (landed) SfxPlayer.Play(launch > 0f ? SfxId.HeavyHit : SfxId.Hit); // once per blow, not per enemy; the power strike thuds
         return landed;
     }
 
