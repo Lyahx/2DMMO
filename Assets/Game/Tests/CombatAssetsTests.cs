@@ -73,6 +73,13 @@ public class CombatAssetsTests
     [TestCase("WolfClips", "crouch", 1)]
     [TestCase("WolfClips", "bite", 2)]
     [TestCase("WolfClips", "hurt", 1)]
+    [TestCase("BossClips", "idle", 2)]
+    [TestCase("BossClips", "root", 3)]
+    [TestCase("BossClips", "slam", 3)]
+    [TestCase("BossClips", "rain", 2)]
+    [TestCase("BossClips", "roar", 2)]
+    [TestCase("BossClips", "hurt", 1)]
+    [TestCase("BossClips", "death", 3)]
     public void ClipIsCompleteInEveryDirection(string asset, string clip, int frames)
     {
         var set = Load<DirectionalClips>(asset);
@@ -95,6 +102,8 @@ public class CombatAssetsTests
         Assert.AreEqual(2, Load<DirectionalClips>("HeroCombatClips").clips.Length);
         Assert.AreEqual(5, Load<DirectionalClips>("SlimeClips").clips.Length);
         Assert.AreEqual(5, Load<DirectionalClips>("WolfClips").clips.Length);
+        Assert.AreEqual(7, Load<DirectionalClips>("BossClips").clips.Length);
+        Assert.IsFalse(Load<DirectionalClips>("BossClips").Find("death").loop, "holds its last frame");
     }
 
     [Test]
@@ -148,6 +157,10 @@ public class CombatAssetsTests
         Assert.IsNotNull(fx.spin);
         Assert.IsNotNull(fx.shock);
         for (int d = 0; d < 10; d++) Assert.AreEqual($"fx_digits_{d}", fx.digits[d].name);
+        // by BossPattern: cone, ring, rain (circle)
+        CollectionAssert.AreEqual(new[] { "fx_mark_cone_line", "fx_mark_ring_line", "fx_mark_circle_line" }, fx.markLine.Select(s => s.name));
+        CollectionAssert.AreEqual(new[] { "fx_mark_cone_fill", "fx_mark_ring_fill", "fx_mark_circle_fill" }, fx.markFill.Select(s => s.name));
+        CollectionAssert.AreEqual(new[] { "fx_leaf_0", "fx_leaf_1", "fx_fruit" }, fx.rain.Select(s => s.name));
     }
 
     // SpriteFlash is driven by Tick(dt) from Update; the tests step it by hand.

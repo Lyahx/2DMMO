@@ -43,6 +43,15 @@ public static class CombatAssetsBuilder
             ThreeViews("Enemies", "archer", "shoot", 1, 8f, false), // held through the recover
             ThreeViews("Enemies", "archer", "hurt", 1, 8f, false));
 
+        Save("BossClips", // the tree guardian, front view only; Telegraph stretches the windup frames, the last is the blow
+            OneView("Boss", "boss", "idle", 2, 2f, true),
+            OneView("Boss", "boss", "root", 3, 8f, false),
+            OneView("Boss", "boss", "slam", 3, 8f, false),
+            OneView("Boss", "boss", "rain", 2, 8f, false),
+            OneView("Boss", "boss", "roar", 2, 8f, true),
+            OneView("Boss", "boss", "hurt", 1, 8f, false),
+            OneView("Boss", "boss", "death", 3, 4f, false)); // holds the fallen tree
+
         var fx = LoadOrCreate<FxSprites>("FxSprites");
         fx.slash = Strip("Fx", "fx_slash", 3);
         fx.spin = LoadSprite("Fx/fx_spin");
@@ -50,6 +59,9 @@ public static class CombatAssetsBuilder
         fx.shock = LoadSprite("Fx/fx_shock");
         fx.spark = Strip("Fx", "fx_spark", 4);
         fx.stun = Strip("Fx", "fx_stun", 3);
+        fx.markLine = new[] { LoadSprite("Fx/fx_mark_cone_line"), LoadSprite("Fx/fx_mark_ring_line"), LoadSprite("Fx/fx_mark_circle_line") };
+        fx.markFill = new[] { LoadSprite("Fx/fx_mark_cone_fill"), LoadSprite("Fx/fx_mark_ring_fill"), LoadSprite("Fx/fx_mark_circle_fill") };
+        fx.rain = new[] { LoadSprite("Fx/fx_leaf_0"), LoadSprite("Fx/fx_leaf_1"), LoadSprite("Fx/fx_fruit") };
         fx.digits = new Sprite[10];
         foreach (var cell in AssetDatabase.LoadAllAssetsAtPath("Assets/Art/Fx/fx_digits.png"))
             if (cell is Sprite s && s.name.StartsWith("fx_digits_") && int.TryParse(s.name.Substring(10), out int d) && d >= 0 && d < 10)

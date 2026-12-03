@@ -416,7 +416,30 @@ public class Kat1SceneTests
             Assert.AreSame(AssetDatabase.LoadAssetAtPath<Sprite>($"{art}{sprite}.png"), t.GetComponent<SpriteRenderer>().sprite, name);
             Assert.IsTrue(t.GetComponents<Component>().All(c => c is Transform || c is SpriteRenderer || c is Billboard), $"{name}: sprite only (Tasks 9-10 add behaviour)");
         }
-        Assert.AreEqual(1, Find("Spawn_Boss").GetComponents<Component>().Length, "Spawn_Boss is an empty point (Task 10)");
+    }
+
+    [Test]
+    public void BossIsWired()
+    {
+        var spawn = Find("Spawn_Boss");
+        Assert.AreEqual(1, spawn.GetComponents<Component>().Length, "Spawn_Boss stays a plain point");
+        var boss = spawn.GetComponentInChildren<Boss>(true);
+        Assert.IsNotNull(boss);
+        Assert.AreSame(spawn, boss.transform.parent);
+        Assert.AreEqual(spawn.position, boss.transform.position);
+        Assert.AreSame(Root("Hero").GetComponent<HeroCombat>(), boss.hero);
+        Assert.AreSame(AssetDatabase.LoadAssetAtPath<FxSprites>("Assets/Game/Data/FxSprites.asset"), new SerializedObject(boss).FindProperty("fx").objectReferenceValue);
+        Assert.AreSame(boss.Body, new SerializedObject(boss.GetComponent<SpriteFlash>()).FindProperty("body").objectReferenceValue);
+        Assert.AreEqual("boss_idle_0", boss.Body.sprite.name);
+        var clips = AssetDatabase.LoadAssetAtPath<DirectionalClips>("Assets/Game/Data/BossClips.asset");
+        Assert.AreSame(clips, new SerializedObject(boss.GetComponent<BossAnimator>()).FindProperty("clips").objectReferenceValue);
+
+        // one hittable collider on the Enemy layer (else a swing hits twice), one solid trunk the rolling hero cannot pass
+        var colliders = boss.GetComponentsInChildren<Collider>(true);
+        Assert.AreEqual(1, colliders.Count(c => c.gameObject.layer == HeroCombat.EnemyLayer), "one hittable collider");
+        Assert.IsTrue(colliders.Any(c => c.gameObject.layer == 0 && !c.isTrigger), "a solid trunk on Default");
+        Assert.IsTrue(colliders.All(c => !c.isTrigger));
+        Assert.AreSame(boss, new SerializedObject(Root("Hud").GetComponent<Hud>()).FindProperty("boss").objectReferenceValue, "the HUD shows its bar");
     }
 
     [Test]

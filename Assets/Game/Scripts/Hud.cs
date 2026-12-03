@@ -1,18 +1,19 @@
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// Bottom-left health bar and the four cooldown slots (Space roll, 1 dash, 2 spin, 3 power), and the E hint over
-// HeroInteract's target. Reads HeroCombat every frame, no events. Sizes are art pixels (see Hud.uss); widths and heights are whole pixels so edges stay crisp.
+// Bottom-left health bar and the four cooldown slots (Space roll, 1 dash, 2 spin, 3 power), the E hint over
+// HeroInteract's target, and the boss's bar at the top while its fight is on. Reads HeroCombat every frame, no events. Sizes are art pixels (see Hud.uss); widths and heights are whole pixels so edges stay crisp.
 [DefaultExecutionOrder(-200)] // Awake before the UIDocument enables, so it starts on this Hud's own panel copy
 public class Hud : MonoBehaviour
 {
     const float FlashTime = 0.15f;
-    const int FillWidth = 60, CoverHeight = 16; // ui_hp_fill, the slot's icon area
+    const int FillWidth = 60, CoverHeight = 16, BossFillWidth = 156; // ui_hp_fill, the slot's icon area, ui_boss_fill
     static readonly string[] SlotNames = { "slotDodge", "slotDash", "slotSpin", "slotPower" };
 
     [SerializeField] HeroCombat hero;
+    [SerializeField] Boss boss;
 
-    VisualElement fill, hint;
+    VisualElement fill, hint, bossBar, bossFill;
     readonly VisualElement[] covers = new VisualElement[4], flashes = new VisualElement[4];
     readonly bool[] wasReady = { true, true, true, true };
     readonly float[] flashLeft = new float[4];
@@ -43,6 +44,8 @@ public class Hud : MonoBehaviour
     {
         fill = root.Q("hpFill");
         hint = root.Q("interactHint");
+        bossBar = root.Q("bossBar");
+        bossFill = root.Q("bossFill");
         for (int i = 0; i < SlotNames.Length; i++)
         {
             var slot = root.Q(SlotNames[i]);
@@ -51,9 +54,10 @@ public class Hud : MonoBehaviour
         }
     }
 
-    public void Bind(HeroCombat combat)
+    public void Bind(HeroCombat combat, Boss guardian = null)
     {
         hero = combat;
+        boss = guardian;
         Refresh(0f);
     }
 
@@ -72,6 +76,9 @@ public class Hud : MonoBehaviour
             flashes[i].EnableInClassList("hud-flash--on", flashLeft[i] > 0f);
         }
         ShowHint();
+        bool fight = boss != null && boss.Fighting;
+        bossBar.visible = fight;
+        if (fight) bossFill.style.width = Mathf.CeilToInt(BossFillWidth * (float)boss.Health.Current / boss.Health.Max);
     }
 
     void ShowHint()

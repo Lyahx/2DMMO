@@ -109,3 +109,44 @@
     font-size: 9px;
     visibility: hidden;
 }
+
+/* The boss's bar, top centre, its name under it; Hud shows it only while the fight is on. */
+.hud-boss {
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 8px;
+    align-items: center;
+    visibility: hidden;
+}
+
+.hud-boss-frame {
+    width: 160px;
+    height: 12px;
+    background-image: url("project://database/Assets/Art/Ui/ui_boss_frame.png");
+}
+
+.hud-boss-fill {
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 156px;
+    height: 8px;
+    overflow: hidden;
+}
+
+.hud-boss-fill-image {
+    width: 156px;
+    height: 8px;
+    flex-shrink: 0;
+    background-image: url("project://database/Assets/Art/Ui/ui_boss_fill.png");
+}
+
+.hud-boss-name {
+    padding: 0;
+    margin: 1px 0 0 0;
+    font-size: 9px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}

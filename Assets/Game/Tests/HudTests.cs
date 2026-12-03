@@ -70,6 +70,18 @@ public class HudTests
     }
 
     [Test]
+    public void BossBarSitsTopCentreAndStartsHidden()
+    {
+        var bar = root.Q("bossBar");
+        Assert.IsNotNull(bar);
+        Assert.IsNotNull(bar.Q("bossFrame"));
+        Assert.IsNotNull(bar.Q("bossFill"));
+        Assert.AreEqual("Ağaç Koruyucu", bar.Q<Label>("bossName").text);
+        hud.Bind(combat);
+        Assert.IsFalse(bar.visible, "no boss bound");
+    }
+
+    [Test]
     public void FillFollowsHealth()
     {
         hud.Bind(combat);

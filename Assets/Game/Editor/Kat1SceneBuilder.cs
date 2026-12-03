@@ -136,6 +136,7 @@ public static class Kat1SceneBuilder
         public readonly Material Rock = DioramaSceneBuilder.LitMaterial("Kat1_Rock", DioramaArt + "tex_rock.png", Vector2.one * 1.2f * TilesPerUnit);
         public readonly Material Shaft = AssetDatabase.GetBuiltinExtraResource<Material>("Sprites-Default.mat"); // unlit: a shaft glows in the dim
         public readonly VolumeProfile Dungeon = DungeonProfile();
+        public readonly DirectionalClips BossClips = DioramaSceneBuilder.Load<DirectionalClips>("Assets/Game/Data/BossClips.asset");
         public Sprite Sprite(string file) => DioramaSceneBuilder.Load<Sprite>(file.StartsWith("Assets/") ? file : Art + file);
 
         // The meshes carry world-space UVs (TilesPerUnit), so the material tiles once.
@@ -170,13 +171,14 @@ public static class Kat1SceneBuilder
         BuildGround(a);
         BuildWalls(a);
         BuildForest(a, rng);
-        BuildMapObjects(a, rng, out var hero);
+        BuildMapObjects(a, rng, out var hero, out var boss);
         BuildDecor(a, rng);
         DioramaSceneBuilder.BuildLighting(a.Shared);
         BuildDungeonVolume(a);
         DioramaSceneBuilder.BuildCameraRig(a.Shared, hero);
         Root("CameraRig").GetComponentInChildren<UniversalAdditionalCameraData>().volumeTrigger = hero.transform; // blend by the hero, not the camera 18 u back
         DioramaSceneBuilder.BuildHud(a.Shared, hero.GetComponent<HeroCombat>());
+        DioramaSceneBuilder.SetRef(Root("Hud").GetComponent<Hud>(), "boss", boss);
         DioramaSceneBuilder.BakeNavMesh(new GameObject("NavMesh"), CollectObjects.All); // after every collider
         DioramaSceneBuilder.BuildSfx();
     }
@@ -284,8 +286,9 @@ public static class Kat1SceneBuilder
 
     // ---- what the map characters stand for ----
 
-    static void BuildMapObjects(Assets a, System.Random rng, out GameObject hero)
+    static void BuildMapObjects(Assets a, System.Random rng, out GameObject hero, out Boss boss)
     {
+        boss = null;
         Transform Parent(string name) => Root(name).transform;
         var counts = new Dictionary<string, int>();
         string Next(string prefix) => $"{prefix}{counts[prefix] = counts.GetValueOrDefault(prefix) + 1}";
@@ -305,7 +308,11 @@ public static class Kat1SceneBuilder
             switch (ch)
             {
                 case 'd': go = Point("BossDoorStart", null, false); break;
-                case 'K': go = Point("Spawn_Boss", Parent("Spawns"), false); break;
+                case 'K':
+                    go = Point("Spawn_Boss", Parent("Spawns"), false);
+                    go.transform.position = at; // before the boss: it is placed at its parent
+                    boss = BuildBoss(a, go.transform, combat);
+                    break;
                 case 'B': case 'R':
                     bool boar = ch == 'B';
                     go = Point(boar ? "Spawn_Boar_" : "Spawn_Archer_", Parent("Spawns"), true);
@@ -389,6 +396,41 @@ public static class Kat1SceneBuilder
             trunk.center = new Vector3(0f, 0.5f, 0f);
             return go;
         }
+    }
+
+    // The tree guardian (Boss), standing on its spawn point. The capsule on the Enemy layer takes the swings; the same capsule
+    // on Default (Trunk) blocks the hero even while rolling or dashing (those only ignore Hero-Enemy contacts).
+    // 64 x 96 px (4 u tall): the trunk is ~30 px wide at the roots. The capsules stop at the face: a hit's number shows
+    // at the collider's top, and the camera cuts the crown off near the screen's top edge.
+    const float BossTrunkRadius = 0.7f, BossHeight = 2.5f, BossShadow = 2.5f;
+
+    static Boss BuildBoss(Assets a, Transform spawn, HeroCombat hero)
+    {
+        var go = new GameObject("TreeGuardian") { layer = HeroCombat.EnemyLayer };
+        go.transform.SetParent(spawn, false);
+        var trunk = new GameObject("Trunk");
+        trunk.transform.SetParent(go.transform, false);
+        foreach (var owner in new[] { go, trunk })
+        {
+            var capsule = owner.AddComponent<CapsuleCollider>();
+            capsule.radius = BossTrunkRadius;
+            capsule.height = BossHeight;
+            capsule.center = Vector3.up * (BossHeight / 2f);
+        }
+        go.AddComponent<NavMeshModifier>().ignoreFromBuild = true; // enemies never come here; keeps the boss point on the NavMesh
+
+        var body = new GameObject("Body");
+        body.transform.SetParent(go.transform, false);
+        var renderer = DioramaSceneBuilder.AddSprite(body, a.BossClips.Find("idle").down[0], a.Shared.SpriteMaterial);
+        DioramaSceneBuilder.AddContactShadow(go, a.Shared, BossShadow);
+
+        var boss = go.AddComponent<Boss>();
+        boss.hero = hero;
+        DioramaSceneBuilder.SetRef(boss, "body", renderer);
+        DioramaSceneBuilder.SetRef(boss, "fx", a.Shared.Fx);
+        DioramaSceneBuilder.SetRef(go.AddComponent<SpriteFlash>(), "body", renderer);
+        DioramaSceneBuilder.SetRef(go.AddComponent<BossAnimator>(), "clips", a.BossClips);
+        return boss;
     }
 
     // Grass tufts and flowers on the meadow, stumps on the forest floor. Bare cells only, no colliders.

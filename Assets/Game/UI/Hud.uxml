@@ -32,6 +32,14 @@
                 <ui:Label text="3" class="hud-key" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:VisualElement name="bossBar" class="hud-boss" picking-mode="Ignore">
+            <ui:VisualElement name="bossFrame" class="hud-boss-frame" picking-mode="Ignore">
+                <ui:VisualElement name="bossFill" class="hud-boss-fill" picking-mode="Ignore">
+                    <ui:VisualElement class="hud-boss-fill-image" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:Label name="bossName" text="Ağaç Koruyucu" class="hud-boss-name" picking-mode="Ignore" />
+        </ui:VisualElement>
         <ui:Label name="interactHint" text="E" class="hud-key hud-hint" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

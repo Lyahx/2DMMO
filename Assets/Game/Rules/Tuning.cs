@@ -104,6 +104,7 @@ namespace Game.Rules
 
         // Boss: tree guardian
         public const int BossHp = 800;
+        public const float BossWakeRange = 8f;      // the fight begins when the hero comes this close (Task 10 may move it to the arena door)
         public const float BossTelegraph = 0.8f;    // red ground marker before every strike
         public const float BossCooldown = 1.6f;     // between patterns
         public const float BossPhase2Cooldown = 0.6f; // cooldown multiplier after the roar

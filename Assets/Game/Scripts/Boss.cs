@@ -1,0 +1,173 @@
+using System;
+using System.Collections.Generic;
+using Game.Rules;
+using UnityEngine;
+using N = System.Numerics;
+
+// The tree guardian's body. BossBrain decides; this puts the red GroundMarkers down when a telegraph starts (the root
+// strike's cone is aimed at the hero then and stays put, the rain falls round where the hero stood), hits the hero on the
+// Strike tick if they stand in the area, and clears the marks. It never moves: blows, knockback and launches only hurt it.
+// The fight begins when the hero comes within BossWakeRange (Begin) and starts over when the hero dies (HeroRespawn calls
+// ResetFight). A dead boss stays dead. Scaled time, so a hit-stop freezes it.
+public class Boss : MonoBehaviour, IHittable
+{
+    const float HurtShow = 0.2f; // the hurt frame after a landed blow, while it waits between patterns
+
+    [SerializeField] SpriteRenderer body;
+    [SerializeField] FxSprites fx; // markLine, markFill, rain
+    public HeroCombat hero;
+
+    readonly List<GroundMarker> markers = new();
+    N.Vector2[] rain = { };
+    BossState seen;
+    float hurtLeft;
+
+    /// <summary>Phase 2 begins (Task 11 shakes the screen here).</summary>
+    public event Action Roared;
+    /// <summary>Health reached 0; the marks are gone and the colliders off.</summary>
+    public event Action Died;
+
+    public BossBrain Brain { get; set; } = new BossBrain(); // tests swap in fixed dice
+    public BossState State => Brain.State;
+    public BossPattern Pattern => Brain.Pattern;
+    public float StateTime => Brain.StateTime;
+    public Health Health => Brain.Health;
+    public bool Alive => !Health.Dead;
+    /// <summary>Begun and not dead: the HUD shows the bar.</summary>
+    public bool Fighting => State != BossState.Idle && State != BossState.Dead;
+    public bool Hurt => hurtLeft > 0f;
+    public SpriteRenderer Body => body;
+    /// <summary>Where the current (or last) root strike points, fixed when its mark appeared.</summary>
+    public Vector3 ConeFacing { get; private set; } = Vector3.back;
+    public IReadOnlyList<GroundMarker> Markers => markers;
+
+    static N.Vector2 Flat(Vector3 v) => new(v.x, v.z);
+
+    void Update() => Tick(Time.deltaTime);
+
+    public void Tick(float dt)
+    {
+        hurtLeft = Mathf.Max(0f, hurtLeft - dt);
+        Brain.Tick(dt);
+        React();
+        // after the brain's tick: the first mark gets its full BossTelegraph from the next frame on
+        if (State == BossState.Idle && hero != null && hero.Alive && N.Vector2.Distance(Flat(hero.transform.position), Flat(transform.position)) <= Tuning.BossWakeRange)
+            Begin(); // shortcut: wakes by distance; Task 10's BossArena may call Begin from the entrance instead
+    }
+
+    /// <summary>The fight starts: the first mark goes down. Only from Idle.</summary>
+    public void Begin()
+    {
+        Brain.Start();
+        React();
+    }
+
+    /// <summary>The hero died: full health, phase 1, no marks, Idle (the bar hides). Does nothing to a dead boss.</summary>
+    public void ResetFight()
+    {
+        if (!Alive) return;
+        Brain.Reset();
+        ClearMarkers();
+        seen = BossState.Idle;
+        hurtLeft = 0f;
+        var flash = GetComponent<SpriteFlash>();
+        if (flash != null) flash.Stop();
+    }
+
+    // No knockback or launch: a tree stays rooted. HeroCombat flashes it, shows the number and freezes the game.
+    public int TakeHit(HitInfo hit)
+    {
+        int dealt = Brain.TakeDamage(hit.damage);
+        if (dealt > 0) hurtLeft = HurtShow;
+        React();
+        return dealt;
+    }
+
+    // Acts once on every state the brain enters; the telegraph also fills its marks each frame.
+    void React()
+    {
+        var state = State;
+        if (state != seen)
+        {
+            seen = state;
+            switch (state)
+            {
+                case BossState.Telegraph: Mark(); break;
+                case BossState.Strike: Strike(); break;
+                case BossState.Roar: Roared?.Invoke(); break;
+                case BossState.Dead: Fall(); break;
+            }
+        }
+        if (state == BossState.Telegraph)
+            foreach (var m in markers) m.Progress = StateTime / Tuning.BossTelegraph;
+    }
+
+    void Mark()
+    {
+        var at = transform.position;
+        var target = hero != null ? hero.transform.position : at + ConeFacing;
+        switch (Pattern)
+        {
+            case BossPattern.Cone:
+                var aim = target - at;
+                aim.y = 0f;
+                if (aim.sqrMagnitude > 1e-6f) ConeFacing = aim.normalized;
+                Add(at, ConeFacing, Tuning.BossConeRange, true, null);
+                break;
+            case BossPattern.Ring:
+                Add(at, Vector3.right, Tuning.BossRingOuter, false, null);
+                break;
+            default:
+                rain = Brain.RainPoints(Flat(target));
+                for (int i = 0; i < rain.Length; i++)
+                    Add(new Vector3(rain[i].X, at.y, rain[i].Y), Vector3.right, Tuning.BossRainRadius, true, fx.rain[i % fx.rain.Length]);
+                break;
+        }
+
+        void Add(Vector3 center, Vector3 facing, float radius, bool grow, Sprite drop)
+        {
+            int k = (int)Pattern;
+            markers.Add(GroundMarker.Spawn(transform, fx.markLine[k], fx.markFill[k], center, facing, radius, grow, drop));
+        }
+    }
+
+    void Strike()
+    {
+        ClearMarkers();
+        SfxPlayer.Play(SfxId.HeavyHit);
+        if (hero == null || !hero.Alive || !InArea(Flat(hero.transform.position))) return;
+        hero.TakeHit(new HitInfo { damage = BossBrain.Damage(Pattern), from = transform.position }); // 0 while rolling
+    }
+
+    bool InArea(N.Vector2 p)
+    {
+        var origin = Flat(transform.position);
+        switch (Pattern)
+        {
+            case BossPattern.Cone: return BossBrain.InCone(origin, Flat(ConeFacing), p);
+            case BossPattern.Ring: return BossBrain.InRing(origin, p);
+            default:
+                foreach (var c in rain) if (N.Vector2.Distance(c, p) <= Tuning.BossRainRadius) return true;
+                return false;
+        }
+    }
+
+    void Fall()
+    {
+        ClearMarkers();
+        foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false; // the hero walks over the fallen tree
+        SfxPlayer.Play(SfxId.EnemyDeath);
+        Died?.Invoke();
+    }
+
+    void ClearMarkers()
+    {
+        foreach (var m in markers)
+        {
+            if (m == null) continue;
+            if (Application.isPlaying) Destroy(m.gameObject);
+            else DestroyImmediate(m.gameObject); // EditMode tests
+        }
+        markers.Clear();
+    }
+}

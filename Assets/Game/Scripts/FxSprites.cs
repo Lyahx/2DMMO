@@ -10,4 +10,6 @@ public class FxSprites : ScriptableObject
     public Sprite[] spark;   // 4 frames
     public Sprite[] stun;    // 3 frames, the ring of stars over a stunned head turning
     public Sprite[] digits;  // 0..9, 7x9 cells of fx_digits
+    public Sprite[] markLine, markFill; // the boss's ground marks by BossPattern: cone, ring, circle (rain); 96x96
+    public Sprite[] rain;    // what falls on the rain marks: leaf, leaf, fruit
 }
