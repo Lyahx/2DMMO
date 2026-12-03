@@ -1,0 +1,44 @@
+using System;
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine.InputSystem;
+
+public class ControlsTests
+{
+    const string AssetPath = "Assets/Game/Input/Controls.inputactions";
+
+    // action -> the keyboard/mouse paths it must have (every action also needs a gamepad binding)
+    static readonly (string action, string[] paths)[] Expected =
+    {
+        ("Move", new[] { "<Keyboard>/w", "<Keyboard>/a", "<Keyboard>/s", "<Keyboard>/d" }),
+        ("Run", new[] { "<Keyboard>/leftShift" }),
+        ("Attack", new[] { "<Mouse>/leftButton" }),
+        ("Dodge", new[] { "<Keyboard>/space" }),
+        ("Skill1", new[] { "<Keyboard>/1" }),
+        ("Skill2", new[] { "<Keyboard>/2" }),
+        ("Skill3", new[] { "<Keyboard>/3" }),
+        ("Potion", new[] { "<Keyboard>/q" }),
+        ("Interact", new[] { "<Keyboard>/e" }),
+        ("CameraLeft", new[] { "<Keyboard>/z" }),
+        ("CameraRight", new[] { "<Keyboard>/c" }),
+        ("Pause", new[] { "<Keyboard>/escape" }),
+    };
+
+    [Test]
+    public void EveryV1ActionIsBound()
+    {
+        var asset = AssetDatabase.LoadAssetAtPath<InputActionAsset>(AssetPath);
+        Assert.IsNotNull(asset, AssetPath);
+        var map = asset.FindActionMap("Player");
+        Assert.IsNotNull(map, "Player map");
+        foreach (var (name, keys) in Expected)
+        {
+            var action = map.FindAction(name);
+            Assert.IsNotNull(action, name);
+            var paths = action.bindings.Select(b => b.path).ToList();
+            foreach (var key in keys) CollectionAssert.Contains(paths, key, $"{name} keyboard/mouse");
+            Assert.IsTrue(paths.Any(p => p.StartsWith("<Gamepad>/", StringComparison.Ordinal)), $"{name} has no gamepad binding");
+        }
+    }
+}

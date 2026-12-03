@@ -1,0 +1,448 @@
+using System;
+using System.Collections.Generic;
+using System.IO;
+using System.Linq;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
+using UnityEngine.SceneManagement;
+using Object = UnityEngine.Object;
+
+// Rebuilds Assets/Scenes/Diorama.unity from scratch. The scene is made, saved and closed again as an additive
+// scene, so whatever scene is open in the Editor is neither closed nor changed. Safe to run any number of times.
+public static class DioramaSceneBuilder
+{
+    public const string ScenePath = "Assets/Scenes/Diorama.unity";
+
+    const string ArtDir = "Assets/Art/Diorama/";
+    const string MaterialDir = "Assets/Game/Materials/";
+    const string SpriteMaterialPath = MaterialDir + "HD2DSprite.mat";
+    const string HeroSetPath = "Assets/Game/Data/HeroSprites.asset";
+    const string HeroClipsPath = "Assets/Game/Data/HeroCombatClips.asset";
+    const string FxSpritesPath = "Assets/Game/Data/FxSprites.asset";
+    const string SlimeClipsPath = "Assets/Game/Data/SlimeClips.asset";
+    const string ControlsPath = "Assets/Game/Input/Controls.inputactions";
+
+    // A 32 px tile is 32/24 units (PPU 24), so one texel is 1/24 unit when a texture repeats this often per unit.
+    const float TilesPerUnit = 24f / 32f;
+    const float GroundSize = 30f;
+    const float PathWidth = 2f;
+    const float PathLift = 0.01f; // path floats above the ground so the two never z-fight
+
+    // x, z, size (cubes), yaw. Hand placed: off the path and clear of the enemy homes. The first five are the 20 x 20 diorama's.
+    static readonly (float x, float z, float size, float yaw)[] Rocks =
+    {
+        (-4.5f, 2.5f, 1.2f, 20f), (4f, -2f, 0.9f, 55f), (-6f, -3.5f, 1.45f, 80f), (3.5f, 5.5f, 0.65f, 10f), (7f, 3f, 1.1f, 35f),
+        (-11f, -9f, 1.3f, 15f), (11.5f, 4f, 1f, 60f), (3f, -11f, 1.2f, 40f), (-10f, 1.5f, 0.8f, 25f), (-2.5f, 12f, 1.4f, 70f),
+    };
+
+    // Enemy homes outside their notice radius from HeroStart (the origin): slimes >= 6 units, in the start camera's view
+    // (top corners) so the player sees them at once; wolves >= 8 (wolves come in Task 8).
+    static readonly (string name, float x, float z, string group, bool slime)[] Spawns =
+    {
+        ("Slime_A0", -6f, 4.8f, "SlimesA", true), ("Slime_A1", -3.2f, 5.6f, "SlimesA", true),
+        ("Slime_B0", 5.5f, 4.5f, "SlimesB", true), ("Slime_B1", 6f, 5.9f, "SlimesB", true),
+        ("Wolf_0", 6f, 10f, "Wolves", false), ("Wolf_1", 7.5f, 11f, "Wolves", false),
+    };
+    const float SpawnClearance = 1.5f; // no plant on an enemy's home
+
+    // The smallest scene file Unity opens. EditorSceneManager.NewScene(Additive) refuses while an untitled scene is open
+    // (the usual state of a fresh Editor), so every build starts from this file instead.
+    const string EmptySceneFile = "%YAML 1.1\n%TAG !u! tag:unity3d.com,2011:\n--- !u!104 &1\nRenderSettings:\n  m_ObjectHideFlags: 0\n  serializedVersion: 10\n";
+
+    // Everything the scene needs from the project. Loaded (and materials created) BEFORE the scene file is touched,
+    // so a missing asset fails the build while the last good scene is still on disk.
+    sealed class Inputs
+    {
+        public readonly Material SpriteMaterial = Load<Material>(SpriteMaterialPath);
+        public readonly DirectionalSpriteSet HeroSet = Load<DirectionalSpriteSet>(HeroSetPath);
+        public readonly DirectionalClips HeroClips = Load<DirectionalClips>(HeroClipsPath);
+        public readonly FxSprites Fx = Load<FxSprites>(FxSpritesPath);
+        public readonly DirectionalClips SlimeClips = Load<DirectionalClips>(SlimeClipsPath);
+        public readonly VolumeProfile Volume = Load<VolumeProfile>(HD2DProjectSetup.VolumePath);
+        public readonly Sprite Tree = Load<Sprite>(ArtDir + "spr_tree.png");
+        public readonly Sprite Bush = Load<Sprite>(ArtDir + "spr_bush.png");
+        public readonly Sprite Flowers = Load<Sprite>(ArtDir + "spr_flowers.png");
+        public readonly Sprite ShadowBlob = Load<Sprite>(ArtDir + "spr_shadow_blob.png");
+        public readonly Sprite[] Tufts =
+        {
+            Load<Sprite>(ArtDir + "spr_grass_tuft_0.png"), Load<Sprite>(ArtDir + "spr_grass_tuft_1.png"), Load<Sprite>(ArtDir + "spr_grass_tuft_2.png"),
+        };
+        public readonly InputActionReference Move = ActionReference("Player/Move"), Run = ActionReference("Player/Run");
+        public readonly InputActionReference CameraLeft = ActionReference("Player/CameraLeft"), CameraRight = ActionReference("Player/CameraRight");
+        public readonly InputActionReference Attack = ActionReference("Player/Attack"), Dodge = ActionReference("Player/Dodge");
+        public readonly InputActionReference Skill1 = ActionReference("Player/Skill1"), Skill2 = ActionReference("Player/Skill2"), Skill3 = ActionReference("Player/Skill3");
+        public readonly Material Grass = LitMaterial("Ground_Grass", "tex_grass.png", Vector2.one * GroundSize * TilesPerUnit);
+        public readonly Material Dirt = LitMaterial("Ground_Dirt", "tex_dirt.png", new Vector2(PathWidth, GroundSize) * TilesPerUnit);
+        public readonly Material[] RockMaterials = Rocks.Select((r, i) => LitMaterial($"Rock_{i}", "tex_rock.png", Vector2.one * r.size * TilesPerUnit)).ToArray();
+
+        public Inputs()
+        {
+            if (HeroSet.downIdle == null || HeroSet.downIdle.Length == 0 || HeroSet.downIdle[0] == null)
+                throw new InvalidOperationException($"{HeroSetPath} has no down-idle sprite (run Tools/HD2D/Build Hero Assets)");
+        }
+    }
+
+    [MenuItem("Tools/HD2D/Build Diorama Scene")]
+    public static void Build() => BuildAt(ScenePath, true);
+
+    // scenePath is a parameter so tests can build into a throw-away file instead of the real scene.
+    public static void BuildAt(string scenePath, bool addToBuildSettings)
+    {
+        if (EditorApplication.isPlayingOrWillChangePlaymode)
+        {
+            Debug.LogError("Build Diorama Scene does not run in Play mode.");
+            return;
+        }
+
+        var inputs = new Inputs(); // throws before anything is touched
+        var stale = SceneManager.GetSceneByPath(scenePath);
+        // A loaded copy would clash with the file about to be overwritten. It cannot be closed when it is the only scene.
+        if (stale.isLoaded && SceneManager.sceneCount == 1) throw new InvalidOperationException("Diorama is the only open scene: open another scene, then build");
+        if (stale.isLoaded) EditorSceneManager.CloseScene(stale, true);
+
+        var backup = File.Exists(scenePath) ? File.ReadAllBytes(scenePath) : null; // no git: the last good scene is only here
+        try
+        {
+            Directory.CreateDirectory(Path.GetDirectoryName(scenePath)); // fresh checkout may lack Assets/Scenes
+            File.WriteAllText(scenePath, EmptySceneFile);
+            AssetDatabase.ImportAsset(scenePath);
+            var scene = EditorSceneManager.OpenScene(scenePath, OpenSceneMode.Additive); // additive: the open scene stays as it is
+            var previousActive = SceneManager.GetActiveScene();
+            try
+            {
+                SceneManager.SetActiveScene(scene); // new objects and RenderSettings go to the active scene
+                Populate(inputs);
+                AssetDatabase.SaveAssets();
+                if (!EditorSceneManager.SaveScene(scene)) throw new IOException($"could not save {scenePath}");
+            }
+            finally
+            {
+                SceneManager.SetActiveScene(previousActive);
+                EditorSceneManager.CloseScene(scene, true);
+            }
+        }
+        catch
+        {
+            if (backup != null)
+            {
+                File.WriteAllBytes(scenePath, backup);
+                AssetDatabase.ImportAsset(scenePath);
+            }
+            else AssetDatabase.DeleteAsset(scenePath); // there was no scene before: do not leave the empty stub
+            throw;
+        }
+
+        if (!addToBuildSettings) return;
+        var others = EditorBuildSettings.scenes.Where(s => s.path != scenePath);
+        EditorBuildSettings.scenes = others.Prepend(new EditorBuildSettingsScene(scenePath, true)).ToArray();
+    }
+
+    static void Populate(Inputs inputs)
+    {
+        BuildGround(inputs);
+        BuildBounds();
+        BuildRocks(inputs);
+        BuildPlants(inputs);
+        BuildLighting(inputs);
+        var hero = BuildHero(inputs);
+        BuildEnemies(inputs, hero.GetComponent<HeroCombat>());
+        BuildCameraRig(inputs, hero);
+    }
+
+    // ---- terrain ----
+
+    static void BuildGround(Inputs inputs)
+    {
+        var ground = Primitive(PrimitiveType.Plane, "Ground", inputs.Grass);
+        ground.transform.localScale = new Vector3(GroundSize / 10f, 1f, GroundSize / 10f); // the plane mesh is 10 x 10
+
+        var path = Primitive(PrimitiveType.Quad, "Path", inputs.Dirt, collider: false);
+        path.transform.SetPositionAndRotation(new Vector3(0f, PathLift, 0f), Quaternion.Euler(90f, 0f, 0f)); // quad faces up, its y runs along +z
+        path.transform.localScale = new Vector3(PathWidth, GroundSize, 1f);
+    }
+
+    // Invisible walls just outside the four edges: knockback pushed a standing hero off the ground into the void.
+    static void BuildBounds()
+    {
+        const float thickness = 1f, height = 3f;
+        var parent = new GameObject("Bounds").transform;
+        foreach (var dir in new[] { Vector3.forward, Vector3.back, Vector3.left, Vector3.right })
+        {
+            var wall = new GameObject($"Wall_{dir}").AddComponent<BoxCollider>();
+            wall.transform.SetParent(parent, false);
+            wall.transform.position = dir * (GroundSize + thickness) / 2f + Vector3.up * height / 2f;
+            var across = new Vector3(Mathf.Abs(dir.z), 0f, Mathf.Abs(dir.x)) * (GroundSize + 2f * thickness);
+            wall.size = across + new Vector3(Mathf.Abs(dir.x), 0f, Mathf.Abs(dir.z)) * thickness + Vector3.up * height;
+        }
+    }
+
+    static void BuildRocks(Inputs inputs)
+    {
+        var parent = new GameObject("Rocks").transform;
+        for (int i = 0; i < Rocks.Length; i++)
+        {
+            var (x, z, size, yaw) = Rocks[i];
+            // One material per rock: tiling is per material and rocks differ in size, but every texel must be 1/24 unit.
+            var rock = Primitive(PrimitiveType.Cube, $"Rock_{i}", inputs.RockMaterials[i]);
+            rock.transform.SetParent(parent, false);
+            rock.transform.SetLocalPositionAndRotation(new Vector3(x, size / 2f - 0.05f, z), Quaternion.Euler(0f, yaw, 0f));
+            rock.transform.localScale = Vector3.one * size;
+        }
+    }
+
+    static void BuildPlants(Inputs inputs)
+    {
+        var parent = new GameObject("Plants").transform;
+        var rng = new System.Random(7);
+        var big = new List<Vector3>(); // trees and bushes keep their distance from each other
+
+        Vector3 Spot(float spacing)
+        {
+            for (int attempt = 0; attempt < 1000; attempt++)
+            {
+                var p = new Vector3((float)(rng.NextDouble() * 28.0 - 14.0), 0f, (float)(rng.NextDouble() * 28.0 - 14.0));
+                if (Mathf.Abs(p.x) < PathWidth / 2f + 0.25f) continue; // nothing on (or hugging) the path
+                if (Spawns.Any(s => Vector2.Distance(new Vector2(p.x, p.z), new Vector2(s.x, s.z)) < SpawnClearance)) continue;
+                if (Rocks.Any(r => Vector2.Distance(new Vector2(p.x, p.z), new Vector2(r.x, r.z)) < r.size * 0.9f + 0.4f)) continue;
+                if (big.Any(b => (b - p).sqrMagnitude < spacing * spacing)) continue;
+                return p;
+            }
+            throw new InvalidOperationException("no free spot for a plant");
+        }
+
+        void Scatter(string name, Sprite[] sprites, int count, float spacing, bool trunk)
+        {
+            for (int i = 0; i < count; i++)
+            {
+                var go = new GameObject($"{name}_{i}");
+                go.transform.SetParent(parent, false);
+                go.transform.position = Spot(spacing);
+                if (spacing > 0f) big.Add(go.transform.position);
+                AddSprite(go, sprites[i % sprites.Length], inputs.SpriteMaterial);
+                if (!trunk) continue;
+                var capsule = go.AddComponent<CapsuleCollider>(); // the 8 px trunk, about 1 unit tall
+                capsule.radius = 0.17f;
+                capsule.height = 1f;
+                capsule.center = new Vector3(0f, 0.5f, 0f);
+            }
+        }
+
+        Scatter("Tree", new[] { inputs.Tree }, 12, 3f, true);
+        Scatter("Bush", new[] { inputs.Bush }, 16, 2f, false);
+        Scatter("Tuft", inputs.Tufts, 60, 0f, false);
+        Scatter("Flowers", new[] { inputs.Flowers }, 12, 0f, false);
+    }
+
+    // ---- light ----
+
+    static void BuildLighting(Inputs inputs)
+    {
+        var go = new GameObject("Sun");
+        go.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
+        var sun = go.AddComponent<Light>();
+        sun.type = LightType.Directional;
+        sun.color = new Color(1f, 0.95f, 0.85f);
+        sun.shadows = LightShadows.Soft;
+        go.AddComponent<UniversalAdditionalLightData>();
+
+        RenderSettings.sun = sun;
+        RenderSettings.ambientMode = AmbientMode.Trilight;
+        RenderSettings.ambientSkyColor = new Color(0.55f, 0.6f, 0.75f);
+        RenderSettings.ambientEquatorColor = new Color(0.45f, 0.45f, 0.4f);
+        RenderSettings.ambientGroundColor = new Color(0.25f, 0.22f, 0.2f);
+
+        var volume = new GameObject("Global Volume").AddComponent<Volume>();
+        volume.isGlobal = true;
+        volume.sharedProfile = inputs.Volume;
+    }
+
+    // ---- hero and camera ----
+
+    static GameObject BuildHero(Inputs inputs)
+    {
+        var set = inputs.HeroSet;
+        var start = new GameObject("HeroStart").transform; // the respawn point; the hero starts here too
+        var hero = new GameObject("Hero");
+        hero.transform.position = start.position;
+        var controller = hero.AddComponent<CharacterController>(); // HeroMover requires it
+        controller.radius = 0.25f;
+        controller.height = 1.2f;
+        // the controller rests skinWidth above the ground: lift the capsule by that much so the feet (transform origin) touch it
+        controller.center = new Vector3(0f, 0.6f + controller.skinWidth, 0f);
+        hero.AddComponent<HeroMover>();
+        var animator = hero.AddComponent<HeroAnimator>();
+
+        var body = new GameObject("Body");
+        body.transform.SetParent(hero.transform, false);
+        var renderer = AddSprite(body, set.downIdle[0], inputs.SpriteMaterial);
+
+        AddContactShadow(hero, inputs, 1f);
+
+        SetRef(animator, "set", set);
+        SetRef(animator, "body", renderer);
+        SetRef(animator, "clips", inputs.HeroClips);
+
+        hero.AddComponent<SpriteFlash>();
+        SetRef(hero.AddComponent<HitFx>(), "sprites", inputs.Fx);
+        var combat = hero.AddComponent<HeroCombat>();
+        SetRef(combat, "attack", inputs.Attack);
+        SetRef(combat, "dodge", inputs.Dodge);
+        SetRef(combat, "skill1", inputs.Skill1);
+        SetRef(combat, "skill2", inputs.Skill2);
+        SetRef(combat, "skill3", inputs.Skill3);
+        hero.AddComponent<HeroRespawn>().start = start;
+        foreach (var t in hero.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = HeroCombat.HeroLayer; // enemies find the hero here
+        return hero;
+    }
+
+    // Contact shadow (Karar #33): backlit, the thin legs' real shadow fades and the body looks detached.
+    // Flat on the ground, unlit, casts nothing. The sprite pivot is its bottom edge, so shift back half its height to centre it.
+    static void AddContactShadow(GameObject owner, Inputs inputs, float scale)
+    {
+        var shadow = new GameObject("Shadow");
+        shadow.transform.SetParent(owner.transform, false);
+        shadow.transform.localPosition = new Vector3(0f, PathLift * 2f, -inputs.ShadowBlob.bounds.size.y * scale / 2f);
+        shadow.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
+        shadow.transform.localScale = Vector3.one * scale;
+        var blob = shadow.AddComponent<SpriteRenderer>();
+        blob.sprite = inputs.ShadowBlob;
+        blob.color = new Color(1f, 1f, 1f, 0.45f);
+        blob.shadowCastingMode = ShadowCastingMode.Off;
+    }
+
+    // ---- enemies ----
+
+    static void BuildEnemies(Inputs inputs, HeroCombat hero)
+    {
+        var parent = new GameObject("Enemies").transform;
+        foreach (var (name, x, z, group, slime) in Spawns)
+        {
+            var spawnGo = new GameObject(name);
+            spawnGo.transform.SetParent(parent, false);
+            spawnGo.transform.position = new Vector3(x, 0f, z);
+            var spawn = spawnGo.AddComponent<EnemySpawn>();
+            spawn.group = group;
+            if (slime) spawn.enemy = BuildSlime(inputs, spawnGo.transform, hero);
+        }
+    }
+
+    // One collider only (the CharacterController): a second one would take every swing twice.
+    static Enemy BuildSlime(Inputs inputs, Transform spawn, HeroCombat hero)
+    {
+        var go = new GameObject("Slime");
+        go.transform.SetParent(spawn, false);
+        var controller = go.AddComponent<CharacterController>();
+        controller.radius = 0.35f; // the jelly is 20 px (0.83 units) wide and 14 px tall
+        controller.height = 0.7f;
+        controller.center = new Vector3(0f, 0.35f + controller.skinWidth, 0f);
+        controller.stepOffset = 0f; // never step up onto a mate or the hero
+
+        var body = new GameObject("Body");
+        body.transform.SetParent(go.transform, false);
+        var renderer = AddSprite(body, inputs.SlimeClips.Find("idle").down[0], inputs.SpriteMaterial);
+        AddContactShadow(go, inputs, 0.8f);
+
+        var enemy = go.AddComponent<Enemy>();
+        SetRef(enemy, "body", renderer);
+        enemy.hero = hero;
+        SetRef(go.AddComponent<SpriteFlash>(), "body", renderer);
+        SetRef(go.AddComponent<EnemyAnimator>(), "clips", inputs.SlimeClips);
+        foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = HeroCombat.EnemyLayer;
+        return enemy;
+    }
+
+    static void BuildCameraRig(Inputs inputs, GameObject hero)
+    {
+        // Rig root starts at the hero so the first frame does not glide; HeroMover steers by this root's yaw.
+        var rigGo = new GameObject("CameraRig");
+        rigGo.transform.position = hero.transform.position;
+        var rig = rigGo.AddComponent<CameraRig>();
+        rig.target = hero.transform;
+        rig.allowRotation = true; // the rotation experiment (Karar #24)
+        SetRef(rig, "rotateLeft", inputs.CameraLeft);
+        SetRef(rig, "rotateRight", inputs.CameraRight);
+
+        var cameraGo = new GameObject("Main Camera") { tag = "MainCamera" }; // Billboard and HeroAnimator use Camera.main
+        cameraGo.transform.SetParent(rigGo.transform, false);
+        var camera = cameraGo.AddComponent<Camera>();
+        camera.orthographic = false;
+        camera.fieldOfView = 25f;
+        cameraGo.AddComponent<AudioListener>();
+        cameraGo.AddComponent<UniversalAdditionalCameraData>().renderPostProcessing = true; // default renderer: the project has one
+        rig.Tick(0f); // places the camera child exactly as at runtime (dt 0: the rig does not move)
+
+        var mover = hero.GetComponent<HeroMover>();
+        SetRef(mover, "move", inputs.Move);
+        SetRef(mover, "run", inputs.Run);
+        SetRef(mover, "cameraPivot", rigGo.transform);
+    }
+
+    // ---- helpers ----
+
+    static T Load<T>(string path) where T : Object
+    {
+        var asset = AssetDatabase.LoadAssetAtPath<T>(path);
+        if (asset == null) throw new FileNotFoundException($"DioramaSceneBuilder needs {path}");
+        return asset;
+    }
+
+    // CreatePrimitive puts the object in the active scene, which is the Diorama while it is built.
+    static GameObject Primitive(PrimitiveType type, string name, Material material, bool collider = true)
+    {
+        var go = GameObject.CreatePrimitive(type);
+        go.name = name;
+        go.GetComponent<MeshRenderer>().sharedMaterial = material;
+        if (!collider) Object.DestroyImmediate(go.GetComponent<Collider>());
+        return go;
+    }
+
+    // Matte URP Lit material with a crisp (Point, set by the importer) texture; reuses the asset when it exists.
+    static Material LitMaterial(string name, string textureFile, Vector2 tiling)
+    {
+        var texture = Load<Texture2D>(ArtDir + textureFile);
+        var path = $"{MaterialDir}{name}.mat";
+        var material = AssetDatabase.LoadAssetAtPath<Material>(path);
+        if (material == null)
+        {
+            material = new Material(Shader.Find("Universal Render Pipeline/Lit"));
+            AssetDatabase.CreateAsset(material, path);
+        }
+        material.mainTexture = texture;
+        material.mainTextureScale = tiling;
+        material.SetFloat("_Smoothness", 0f);
+        EditorUtility.SetDirty(material);
+        return material;
+    }
+
+    static SpriteRenderer AddSprite(GameObject go, Sprite sprite, Material material)
+    {
+        var renderer = go.AddComponent<SpriteRenderer>();
+        renderer.sprite = sprite;
+        renderer.sharedMaterial = material;
+        renderer.shadowCastingMode = ShadowCastingMode.On;
+        renderer.receiveShadows = true;
+        go.AddComponent<Billboard>();
+        return renderer;
+    }
+
+    // The importer makes two sets of references per action; the hidden ones are legacy, the visible ones are current.
+    static InputActionReference ActionReference(string actionPath)
+    {
+        var reference = AssetDatabase.LoadAllAssetsAtPath(ControlsPath).OfType<InputActionReference>()
+            .FirstOrDefault(r => r.name == actionPath && (r.hideFlags & HideFlags.HideInHierarchy) == 0);
+        if (reference == null) throw new InvalidOperationException($"{ControlsPath} has no action reference '{actionPath}'");
+        return reference;
+    }
+
+    // Private [SerializeField]s are set through SerializedObject.
+    static void SetRef(Component component, string field, Object value)
+    {
+        var so = new SerializedObject(component);
+        so.FindProperty(field).objectReferenceValue = value;
+        so.ApplyModifiedPropertiesWithoutUndo();
+    }
+}

@@ -1,0 +1,39 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c965db707a2174246b905d879269b1d0, type: 3}
+  m_Name: FxSprites
+  m_EditorClassIdentifier: Game::FxSprites
+  slash:
+  - {fileID: 21300000, guid: 0a7d6daf3962044748524b6259af3c51, type: 3}
+  - {fileID: 21300000, guid: 269fdcefcb7f44b578c3d05cb42eddce, type: 3}
+  - {fileID: 21300000, guid: 27778adbbf8fc4448b3e06aa5c2ba176, type: 3}
+  spin: {fileID: 21300000, guid: d098585e9c9a5461481220bdf380f074, type: 3}
+  charge:
+  - {fileID: 21300000, guid: b5d1a1fcbe2a448d0bf04ef5aaa74dfc, type: 3}
+  - {fileID: 21300000, guid: 3c49a33c2f03845c382fbe7c1896e230, type: 3}
+  shock: {fileID: 21300000, guid: 54018061a42d84b708efcfecc03514a3, type: 3}
+  spark:
+  - {fileID: 21300000, guid: 30bc4dfd3ceae4658b5be544631428f5, type: 3}
+  - {fileID: 21300000, guid: 100999dad46ae4c46b92edb7197be320, type: 3}
+  - {fileID: 21300000, guid: 4a3ce14e017e54bcb9f66e550d3142ce, type: 3}
+  - {fileID: 21300000, guid: dc7ed61541f7849ae89aeccb6282c069, type: 3}
+  digits:
+  - {fileID: -2033860113805950715, guid: 89bdb0a213bca495e986d431b8379cc7, type: 3}
+  - {fileID: -1710518116753392672, guid: 89bdb0a213bca495e986d431b8379cc7, type: 3}
+  - {fileID: -6553727179447599692, guid: 89bdb0a213bca495e986d431b8379cc7, type: 3}
+  - {fileID: 7800549685802431143, guid: 89bdb0a213bca495e986d431b8379cc7, type: 3}
+  - {fileID: -4208023972507767740, guid: 89bdb0a213bca495e986d431b8379cc7, type: 3}
+  - {fileID: 764037911266384560, guid: 89bdb0a213bca495e986d431b8379cc7, type: 3}
+  - {fileID: 5459662612713551086, guid: 89bdb0a213bca495e986d431b8379cc7, type: 3}
+  - {fileID: 3720205699079548002, guid: 89bdb0a213bca495e986d431b8379cc7, type: 3}
+  - {fileID: 5363193126768938415, guid: 89bdb0a213bca495e986d431b8379cc7, type: 3}
+  - {fileID: 6703642412219580380, guid: 89bdb0a213bca495e986d431b8379cc7, type: 3}

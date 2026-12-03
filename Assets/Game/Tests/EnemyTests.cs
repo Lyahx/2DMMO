@@ -1,0 +1,309 @@
+using System.Collections.Generic;
+using System.Reflection;
+using Game.Rules;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+// Enemy bodies, spawns and the hero's respawn. EditMode: Tick is called by hand, 60 frames a second.
+public class EnemyTests
+{
+    const float Dt = 1f / 60f;
+    static readonly Vector3 Home = new Vector3(600f, 0f, 600f); // away from anything an open scene has at the origin
+
+    readonly List<GameObject> made = new List<GameObject>();
+    GameObject hero;
+    HeroCombat combat;
+
+    static void Call(Object component, string message) =>
+        component.GetType().GetMethod(message, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(component, null);
+
+    [SetUp]
+    public void MakeHero()
+    {
+        hero = new GameObject("EnemyTestHero") { layer = HeroCombat.HeroLayer };
+        made.Add(hero);
+        hero.AddComponent<HeroMover>().GetComponent<CharacterController>().radius = 0.25f;
+        hero.AddComponent<HeroAnimator>();
+        hero.AddComponent<SpriteFlash>();
+        combat = hero.AddComponent<HeroCombat>();
+        PlaceHero(Home + new Vector3(0f, 0f, 30f)); // out of notice range
+    }
+
+    [TearDown]
+    public void Clean()
+    {
+        foreach (var go in made) if (go != null) Object.DestroyImmediate(go);
+        made.Clear();
+        foreach (var o in Object.FindObjectsByType<HitStop>()) Object.DestroyImmediate(o.gameObject);
+        Time.timeScale = 1f;
+        Physics.IgnoreLayerCollision(HeroCombat.HeroLayer, HeroCombat.EnemyLayer, false);
+    }
+
+    void PlaceHero(Vector3 at)
+    {
+        var cc = hero.GetComponent<CharacterController>();
+        cc.enabled = false;
+        hero.transform.position = at;
+        cc.enabled = true;
+        Physics.SyncTransforms();
+    }
+
+    Enemy MakeSlime(Vector3 at, string group = "A")
+    {
+        var spawnGo = new GameObject("TestSpawn");
+        made.Add(spawnGo);
+        spawnGo.transform.position = at;
+        var spawn = spawnGo.AddComponent<EnemySpawn>();
+        spawn.group = group;
+
+        var go = new GameObject("TestSlime") { layer = HeroCombat.EnemyLayer };
+        go.transform.SetParent(spawnGo.transform, false);
+        var cc = go.AddComponent<CharacterController>();
+        cc.radius = 0.35f;
+        cc.height = 0.7f;
+        cc.center = new Vector3(0f, 0.35f + cc.skinWidth, 0f);
+        var body = new GameObject("Body") { layer = HeroCombat.EnemyLayer };
+        body.transform.SetParent(go.transform, false);
+        var renderer = body.AddComponent<SpriteRenderer>();
+        go.AddComponent<SpriteFlash>();
+        var enemy = go.AddComponent<Enemy>();
+        var so = new SerializedObject(enemy);
+        so.FindProperty("body").objectReferenceValue = renderer;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        enemy.hero = combat;
+        spawn.enemy = enemy;
+        Physics.SyncTransforms();
+        return enemy;
+    }
+
+    static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
+
+    static void RunUntil(Enemy enemy, EnemyState state, float maxSeconds = 5f)
+    {
+        for (float t = 0f; t < maxSeconds && enemy.State != state; t += Dt) enemy.Tick(Dt);
+        Assert.AreEqual(state, enemy.State);
+    }
+
+    // ---- notice, windup, lunge ----
+
+    [Test]
+    public void NoticesChasesThenLungesAfterTheWindupAndHitsOnce()
+    {
+        var slime = MakeSlime(Home);
+        PlaceHero(Home + new Vector3(0f, 0f, 3f));
+        slime.Tick(Dt);
+        Assert.AreEqual(EnemyState.Chase, slime.State);
+        RunUntil(slime, EnemyState.Windup);
+        Assert.Greater(slime.transform.position.z, Home.z + 0.5f, "chased towards the hero");
+
+        float windup = 0f;
+        for (; windup < 2f && slime.State == EnemyState.Windup; windup += Dt) slime.Tick(Dt);
+        Assert.AreEqual(EnemyState.Lunge, slime.State);
+        Assert.AreEqual(Tuning.SlimeWindup, windup, 2 * Dt, "the slime crouches 0.5 s, then leaps");
+
+        // keep the hero hittable every frame: a second landing of the same lunge would show
+        while (slime.State == EnemyState.Lunge)
+        {
+            combat.Health.Tick(1f);
+            slime.Tick(Dt);
+        }
+        Assert.AreEqual(EnemyState.Recover, slime.State);
+        Assert.AreEqual(Tuning.HeroMaxHp - Tuning.SlimeDamage, combat.Health.Current, "one lunge, one hit");
+    }
+
+    [Test]
+    public void ARollDodgesTheLunge()
+    {
+        var slime = MakeSlime(Home);
+        PlaceHero(Home + new Vector3(0f, 0f, 1.2f));
+        RunUntil(slime, EnemyState.Lunge);
+        combat.Dodge();
+        Assert.AreEqual(HeroCombat.CombatState.Dodge, combat.State);
+        for (float t = 0f; t < 0.3f; t += Dt) slime.Tick(Dt); // within the roll
+        Assert.AreEqual(Tuning.HeroMaxHp, combat.Health.Current);
+    }
+
+    [Test]
+    public void AHitCutsTheLungeAndKnocksTheSlimeBack()
+    {
+        var slime = MakeSlime(Home);
+        PlaceHero(Home + new Vector3(0f, 0f, 1.2f));
+        RunUntil(slime, EnemyState.Lunge);
+        var before = slime.transform.position;
+        int dealt = slime.TakeHit(new HitInfo { damage = 10, from = hero.transform.position, knockback = 0.5f });
+        Assert.AreEqual(10, dealt);
+        Assert.AreEqual(EnemyState.Hurt, slime.State);
+        Assert.AreEqual(20, slime.Health.Current);
+        for (float t = 0f; t < Tuning.EnemyKnockbackTime + 0.05f; t += Dt) slime.Tick(Dt);
+        Assert.AreEqual(before.z - 0.5f, slime.transform.position.z, 0.05f, "pushed 0.5 units away from the hero");
+        for (float t = 0f; t < 0.3f; t += Dt) slime.Tick(Dt);
+        Assert.AreEqual(Tuning.HeroMaxHp, combat.Health.Current, "the cut lunge never landed");
+    }
+
+    [Test]
+    public void ALaunchFliesItsDistanceInAnArc()
+    {
+        var slime = MakeSlime(Home);
+        slime.TakeHit(new HitInfo { damage = 1, from = Home + Vector3.back, launch = 3f });
+        var body = slime.Body.transform;
+        for (float t = 0f; t < Tuning.LaunchTime / 2f - Dt / 2f; t += Dt) slime.Tick(Dt);
+        Assert.AreEqual(Tuning.LaunchHeight, body.localPosition.y, 0.05f, "peaks half way");
+        for (float t = 0f; t < Tuning.LaunchTime / 2f + Dt; t += Dt) slime.Tick(Dt);
+        Assert.AreEqual(Home.z + 3f, slime.transform.position.z, 0.05f);
+        Assert.AreEqual(0f, body.localPosition.y, 1e-4f, "lands");
+    }
+
+    [Test]
+    public void NeverRidesUpOnAnotherBody() // Play showed a slime chasing over its mate and staying 1.2 units up
+    {
+        var slime = MakeSlime(Home);
+        var cc = slime.GetComponent<CharacterController>();
+        cc.enabled = false;
+        slime.transform.position = Home + Vector3.up * 0.7f;
+        cc.enabled = true;
+        slime.Tick(Dt);
+        Assert.AreEqual(Home.y, slime.transform.position.y, 1e-3f);
+    }
+
+    // ---- group, leash ----
+
+    [Test]
+    public void GroupMatesWithinFourUnitsJoinTheChase()
+    {
+        var noticer = MakeSlime(Home);
+        var mate = MakeSlime(Home + new Vector3(3f, 0f, 0f));
+        var farMate = MakeSlime(Home + new Vector3(4.5f, 0f, 0f));
+        var stranger = MakeSlime(Home + new Vector3(1f, 0f, 3.5f), "B");
+        PlaceHero(Home + new Vector3(-4f, 0f, 0f)); // only the noticer sees it (5 units)
+        noticer.Tick(Dt);
+        Assert.AreEqual(EnemyState.Chase, noticer.State);
+        Assert.AreEqual(EnemyState.Chase, mate.State);
+        Assert.AreEqual(EnemyState.Idle, farMate.State, "same group but 4.5 units away");
+        Assert.AreEqual(EnemyState.Idle, stranger.State, "another group");
+    }
+
+    [Test]
+    public void GivesUpPastTwelveUnitsWalksHomeAndHeals()
+    {
+        var slime = MakeSlime(Home);
+        slime.TakeHit(new HitInfo { damage = 10, from = Home + Vector3.back });
+        var cc = slime.GetComponent<CharacterController>();
+        cc.enabled = false;
+        slime.transform.position = Home + new Vector3(12.5f, 0f, 0f);
+        cc.enabled = true;
+        PlaceHero(Home + new Vector3(14f, 0f, 0f));
+        RunUntil(slime, EnemyState.Return);
+        int hp = slime.Health.Current;
+        float x = slime.transform.position.x;
+        for (float t = 0f; t < 1f; t += Dt) slime.Tick(Dt);
+        Assert.AreEqual(hp + 6, slime.Health.Current, 1, "20% of 30 a second");
+        Assert.Less(slime.transform.position.x, x - 2f, "walks home at 2.5 u/s");
+        RunUntil(slime, EnemyState.Idle, 10f);
+        Assert.Less(Flat(slime.transform.position, Home), Tuning.HomeArrive + 0.05f);
+        Assert.AreEqual(30, slime.Health.Current);
+    }
+
+    // ---- death and respawn ----
+
+    [Test]
+    public void DiesMeltsAwayAndComesBackThirtySecondsLater()
+    {
+        var slime = MakeSlime(Home);
+        var spawn = slime.GetComponentInParent<EnemySpawn>();
+        Assert.AreEqual(30, slime.TakeHit(new HitInfo { damage = 30, from = Home + Vector3.back }));
+        Assert.IsFalse(slime.Alive);
+        Assert.AreEqual(EnemyState.Dead, slime.State);
+        Assert.IsFalse(slime.GetComponent<CharacterController>().enabled, "no collider while it melts");
+        Assert.AreEqual(0, slime.TakeHit(new HitInfo { damage = 10 }), "the dead take no hits");
+
+        for (float t = 0f; t < Tuning.DeathFade - 0.05f; t += Dt) slime.Tick(Dt);
+        Assert.IsTrue(slime.gameObject.activeSelf, "still melting");
+        for (float t = 0f; t < 0.1f; t += Dt) slime.Tick(Dt);
+        Assert.IsFalse(slime.gameObject.activeSelf, "gone after 0.4 s");
+
+        spawn.Tick(Tuning.RespawnSeconds - 0.5f);
+        Assert.IsFalse(slime.gameObject.activeSelf);
+        spawn.Tick(1f);
+        Assert.IsTrue(slime.gameObject.activeSelf);
+        Assert.IsTrue(slime.Alive);
+        Assert.AreEqual(30, slime.Health.Current);
+        Assert.AreEqual(EnemyState.Idle, slime.State);
+        Assert.IsTrue(slime.GetComponent<CharacterController>().enabled);
+        Assert.AreEqual(Vector3.one, slime.Body.transform.localScale);
+        Assert.Less(Flat(slime.transform.position, Home), 1e-3f);
+    }
+
+    [Test]
+    public void AnimatorFramesFollowTheState()
+    {
+        var loop = new DirectionalClips.Clip { loop = true, fps = 10f };
+        Assert.AreEqual(2, EnemyAnimator.FrameOf(loop, 4, 0.25f, 0f));
+        Assert.AreEqual(1, EnemyAnimator.FrameOf(loop, 4, 0.55f, 0f), "loops");
+        var once = new DirectionalClips.Clip { loop = false, fps = 10f };
+        Assert.AreEqual(1, EnemyAnimator.FrameOf(once, 2, 0.3f, 0.5f), "stretched over the windup");
+        Assert.AreEqual(1, EnemyAnimator.FrameOf(once, 2, 5f, 0f), "holds the last frame");
+        var anim = new GameObject().AddComponent<EnemyAnimator>();
+        made.Add(anim.gameObject);
+        Assert.AreEqual("windup", anim.ClipFor(EnemyState.Windup));
+        Assert.AreEqual("leap", anim.ClipFor(EnemyState.Lunge));
+        Assert.AreEqual("hop", anim.ClipFor(EnemyState.Return));
+        Assert.AreEqual("hurt", anim.ClipFor(EnemyState.Dead));
+        Assert.AreEqual("idle", anim.ClipFor(EnemyState.Recover));
+    }
+
+    // ---- the hero's death (review focus 5) ----
+
+    [Test]
+    public void HeroRespawnsCleanAndEnemiesGoHomeFull()
+    {
+        var start = new GameObject("TestHeroStart");
+        made.Add(start);
+        start.transform.position = Home + new Vector3(-20f, 0f, 0f);
+        var respawn = hero.AddComponent<HeroRespawn>();
+        respawn.start = start.transform;
+
+        var chaser = MakeSlime(Home);
+        var dead = MakeSlime(Home + new Vector3(5f, 0f, 0f), "B");
+        PlaceHero(Home + new Vector3(0f, 0f, 3f));
+        chaser.Tick(Dt);
+        chaser.TakeHit(new HitInfo { damage = 10, from = hero.transform.position });
+        for (float t = 0f; t < 0.5f; t += Dt) chaser.Tick(Dt);
+        dead.TakeHit(new HitInfo { damage = 30 });
+        for (float t = 0f; t < 1f; t += Dt) dead.Tick(Dt);
+        Assert.IsFalse(dead.gameObject.activeSelf);
+
+        combat.Attack();
+        combat.SkillCooldown(1).Start(6f);
+        combat.Dodge(); // cancels the swing; rolling, collisions with enemies off
+        Assert.IsTrue(Physics.GetIgnoreLayerCollision(HeroCombat.HeroLayer, HeroCombat.EnemyLayer));
+        HitStop.Request(0.08f);
+        Assert.AreEqual(0f, Time.timeScale);
+
+        Call(respawn, "LateUpdate");
+        Assert.AreNotEqual(start.transform.position, hero.transform.position, "alive: no respawn");
+
+        combat.Health.Tick(1f); // the roll's invulnerability over
+        combat.TakeHit(new HitInfo { damage = 200, from = chaser.transform.position });
+        Assert.AreEqual(HeroCombat.CombatState.Dead, combat.State);
+        Call(respawn, "LateUpdate");
+
+        Assert.AreEqual(start.transform.position, hero.transform.position);
+        Assert.AreEqual(Tuning.HeroMaxHp, combat.Health.Current);
+        Assert.IsFalse(combat.Health.Invulnerable);
+        Assert.AreEqual(HeroCombat.CombatState.Free, combat.State);
+        Assert.AreEqual(0, combat.ComboStep);
+        Assert.IsTrue(combat.DodgeCooldown.Ready);
+        for (int i = 0; i < 3; i++) Assert.IsTrue(combat.SkillCooldown(i).Ready, $"skill {i}");
+        Assert.AreEqual(1f, Time.timeScale);
+        Assert.IsFalse(Physics.GetIgnoreLayerCollision(HeroCombat.HeroLayer, HeroCombat.EnemyLayer));
+
+        foreach (var (enemy, home) in new[] { (chaser, Home), (dead, Home + new Vector3(5f, 0f, 0f)) })
+        {
+            Assert.IsTrue(enemy.gameObject.activeSelf, enemy.name);
+            Assert.AreEqual(30, enemy.Health.Current, enemy.name);
+            Assert.AreEqual(EnemyState.Idle, enemy.State, enemy.name);
+            Assert.Less(Flat(enemy.transform.position, home), 1e-3f, enemy.name);
+        }
+    }
+}

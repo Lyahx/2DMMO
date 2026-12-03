@@ -1,0 +1,72 @@
+namespace Game.Rules
+{
+    /// <summary>Every balance number from the spec's "Varsayılan sayılar" table and the stage-2 interview, in one place.</summary>
+    public static class Tuning
+    {
+        // Hero (level 1)
+        public const int HeroMaxHp = 100;
+        public const int HeroAttack = 10;
+        public static readonly float[] ComboMultipliers = { 1f, 1f, 1.6f }; // per combo step; length = combo length
+        public const float HurtInvuln = 0.6f;       // after being hit; also what Health uses by default
+        public const float InputBuffer = 0.3f;      // attack press held while swinging
+        public const float ComboReset = 0.6f;       // idle time after a swing before the combo restarts
+        public const float ComboStepForward = 0.3f; // units the hero steps per swing
+        public const float HitRange = 1.4f;         // basic-attack hit area: units ahead...
+        public const float HitArcDegrees = 120f;    // ...across this arc
+        public const float AimAngleDegrees = 45f;   // aim assist half-angle
+        public const float AimRange = 2.5f;
+        public static readonly float[] SwingDurations = { 0.28f, 0.28f, 0.38f }; // seconds per combo step
+        public const float SwingHitAt = 0.35f;      // the hit lands this far into a swing (swing frame 1); the step forward ends here
+        public const float ComboKnockback = 0.5f;   // units a combo hit pushes the target
+        public const float HurtFlash = 0.15f;       // hero's red flash when hit
+        public const float KnockbackTime = 0.12f;   // seconds a knockback push takes
+
+        // Hit feel
+        public const float HitStopNormal = 0.05f;   // real seconds the game freezes on a landed blow
+        public const float HitStopHeavy = 0.08f;    // third combo hit, strong skills
+        public const float EnemyFlash = 0.1f;       // white flash on an enemy that was hit
+        public const float SlashSeconds = 0.15f;    // sword trail stays this long
+        public const float SlashHeight = 0.5f;      // trail floats this far above the hero's feet
+        public const float SparkSeconds = 0.16f;    // 4 frames
+        public const float NumberSeconds = 0.6f;    // damage number: rises and fades over this
+        public const float NumberRise = 0.8f;       // units it rises
+
+        // Roll
+        public const float RollDuration = 0.35f;   // invulnerable the whole time
+        public const float RollDistance = 3f;
+        public const float RollCooldown = 0.8f;
+
+        // Skills
+        public const float DashDistance = 5f;
+        public const float DashMultiplier = 1.5f;
+        public const float DashCooldown = 4f;
+        public const float SpinRadius = 2f;
+        public const float SpinMultiplier = 1.2f;
+        public const float SpinCooldown = 6f;
+        public const float PowerWindup = 0.5f;
+        public const float PowerMultiplier = 3f;
+        public const float PowerCooldown = 10f;
+        public const float PowerKnockback = 6f;
+
+        // Enemies (EnemyProfile adds the numbers the spec leaves open: speeds, recover/hurt times, attack range)
+        public const int SlimeHp = 30;
+        public const int SlimeDamage = 6;
+        public const float SlimeNotice = 5f;
+        public const float SlimeWindup = 0.5f;
+        public const int WolfHp = 50;
+        public const int WolfDamage = 10;
+        public const float WolfNotice = 7f;
+        public const float WolfWindup = 0.35f;
+        public const float GiveUpDistance = 12f; // from the spawn point
+        public const float HomeArrive = 0.3f;    // Return ends inside this distance from home
+        public const float RespawnSeconds = 30f;
+        public const float GroupAlertRadius = 4f;     // a noticing enemy wakes its group mates this close
+        public const float ReturnHealPerSecond = 0.2f; // share of max health refilled per second while walking home
+        public const float LungeContactSlack = 0.2f;  // a lunge lands when the bodies are this close past touching
+        public const float EnemyHitKnockback = 1.2f;  // units a landed lunge pushes the hero
+        public const float EnemyKnockbackTime = 0.15f; // seconds an enemy's knockback takes
+        public const float LaunchTime = 0.5f;         // a launched enemy flies this long...
+        public const float LaunchHeight = 1f;         // ...peaking this high
+        public const float DeathFade = 0.4f;          // a dead enemy melts away over this
+    }
+}

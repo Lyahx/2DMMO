@@ -1,0 +1,24 @@
+# Unity generated
+/Library/
+/Temp/
+/Obj/
+/obj/
+/Build/
+/Builds/
+/Logs/
+/UserSettings/
+/MemoryCaptures/
+*.csproj
+*.sln
+*.DotSettings.user
+.idea/
+.vs/
+mono_crash.*.json
+.DS_Store
+
+# Python art pipeline: previews are regenerated
+Tools/pixelart/out/
+__pycache__/
+
+# Pre-git folder snapshots (git history replaces them)
+.superpowers/sdd/*/snap-*/
