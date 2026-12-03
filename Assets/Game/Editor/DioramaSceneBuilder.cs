@@ -77,7 +77,6 @@ public static class DioramaSceneBuilder
             Load<Sprite>(ArtDir + "spr_grass_tuft_0.png"), Load<Sprite>(ArtDir + "spr_grass_tuft_1.png"), Load<Sprite>(ArtDir + "spr_grass_tuft_2.png"),
         };
         public readonly InputActionReference Move = ActionReference("Player/Move"), Run = ActionReference("Player/Run");
-        public readonly InputActionReference CameraLeft = ActionReference("Player/CameraLeft"), CameraRight = ActionReference("Player/CameraRight");
         public readonly InputActionReference Attack = ActionReference("Player/Attack"), Dodge = ActionReference("Player/Dodge");
         public readonly InputActionReference Skill1 = ActionReference("Player/Skill1"), Skill2 = ActionReference("Player/Skill2"), Skill3 = ActionReference("Player/Skill3");
         public readonly Material Grass = LitMaterial("Ground_Grass", "tex_grass.png", Vector2.one * GroundSize * TilesPerUnit);
@@ -387,9 +386,6 @@ public static class DioramaSceneBuilder
         rigGo.transform.position = hero.transform.position;
         var rig = rigGo.AddComponent<CameraRig>();
         rig.target = hero.transform;
-        rig.allowRotation = true; // the rotation experiment (Karar #24)
-        SetRef(rig, "rotateLeft", inputs.CameraLeft);
-        SetRef(rig, "rotateRight", inputs.CameraRight);
 
         var cameraGo = new GameObject("Main Camera") { tag = "MainCamera" }; // Billboard and HeroAnimator use Camera.main
         cameraGo.transform.SetParent(rigGo.transform, false);

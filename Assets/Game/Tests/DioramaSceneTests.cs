@@ -276,9 +276,7 @@ public class DioramaSceneTests
         // The project has one renderer, so "default" and "the HD-2D renderer" are the same.
         Assert.AreSame(UniversalRenderPipeline.asset.GetRenderer(-1), data.scriptableRenderer);
 
-        Assert.IsTrue(rig.allowRotation);
-        Assert.AreEqual("CameraLeft", ((InputActionReference)Field(rig, "rotateLeft")).action.name);
-        Assert.AreEqual("CameraRight", ((InputActionReference)Field(rig, "rotateRight")).action.name);
+        Assert.AreEqual(0f, Quaternion.Angle(Quaternion.identity, rigGo.transform.rotation), 1e-3f, "fixed camera at yaw 0 (Karar #44)");
 
         var hero = Root("Hero");
         Assert.AreSame(hero.transform, rig.target);

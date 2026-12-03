@@ -1,23 +1,11 @@
+using System.Linq;
+using System.Reflection;
 using NUnit.Framework;
 using UnityEngine;
+using UnityEngine.InputSystem;
 
 public class CameraRigTests
 {
-    [TestCase(0f, 1, 90f)]
-    [TestCase(270f, 1, 0f)]
-    [TestCase(0f, -1, 270f)]
-    public void StepWrapsAround(float yaw, int step, float expected) =>
-        Assert.AreEqual(expected, CameraRig.TargetYawAfterStep(yaw, step), 1e-4f);
-
-    // The turn takes the short way round: 270 -> 0 is +90, 0 -> 270 is -90.
-    [TestCase(270f, 0f, 0.5f, 315f)]
-    [TestCase(0f, 270f, 0.5f, 315f)]
-    [TestCase(0f, 90f, 0.5f, 45f)]
-    [TestCase(90f, 180f, 0f, 90f)]
-    [TestCase(90f, 180f, 1f, 180f)]
-    public void YawTakesShortestPath(float from, float to, float t, float expected) =>
-        Assert.AreEqual(expected, CameraRig.YawAt(from, to, t), 1e-3f);
-
     [Test]
     public void OffsetLooksDownAtPitch()
     {
@@ -36,12 +24,26 @@ public class CameraRigTests
         Assert.AreEqual(0f, o.z, 1e-3f);
     }
 
+    // Fixed camera (Karar #44): Z/C and the D-pad no longer turn it, so the rig reads no input at all.
     [Test]
-    public void RotationDisabledByDefault()
+    public void RigTakesNoInput() =>
+        Assert.IsEmpty(typeof(CameraRig).GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic)
+            .Where(f => f.FieldType == typeof(InputActionReference)).Select(f => f.Name));
+
+    [Test]
+    public void YawIsZeroAfterUpdate()
     {
-        var go = new GameObject("rig");
-        try { Assert.IsFalse(go.AddComponent<CameraRig>().allowRotation); }
-        finally { Object.DestroyImmediate(go); }
+        var rigGo = new GameObject("rig");
+        var camGo = new GameObject("cam", typeof(Camera));
+        try
+        {
+            camGo.transform.SetParent(rigGo.transform, false);
+            rigGo.transform.rotation = Quaternion.Euler(0f, 90f, 0f);
+            rigGo.AddComponent<CameraRig>().Tick(0.1f);
+            Assert.AreEqual(0f, Quaternion.Angle(Quaternion.identity, rigGo.transform.rotation), 1e-3f, "rig root yaw");
+            Assert.AreEqual(0f, camGo.transform.eulerAngles.y, 1e-3f, "camera world yaw");
+        }
+        finally { Object.DestroyImmediate(rigGo); }
     }
 
     [Test]
@@ -62,10 +64,10 @@ public class CameraRigTests
 
             rig.Tick(100f); // huge dt: caught up
             Assert.AreEqual(0f, Vector3.Distance(rigGo.transform.position, target.transform.position), 1e-3f);
-            Assert.AreEqual(rig.Yaw, camGo.transform.eulerAngles.y, 1e-3f);
+            Assert.AreEqual(0f, camGo.transform.eulerAngles.y, 1e-3f);
             Assert.AreEqual(25f, camGo.GetComponent<Camera>().fieldOfView, 1e-3f);
             var offset = camGo.transform.position - target.transform.position;
-            Assert.AreEqual(0f, Vector3.Distance(offset, CameraRig.CameraOffset(35f, rig.Yaw, 18f)), 1e-3f);
+            Assert.AreEqual(0f, Vector3.Distance(offset, CameraRig.CameraOffset(35f, 0f, 18f)), 1e-3f);
             Assert.AreEqual(0f, Vector3.Distance(camGo.transform.forward, -offset.normalized), 1e-4f, "camera looks at the target");
         }
         finally

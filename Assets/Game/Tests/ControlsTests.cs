@@ -20,8 +20,6 @@ public class ControlsTests
         ("Skill3", new[] { "<Keyboard>/3" }),
         ("Potion", new[] { "<Keyboard>/q" }),
         ("Interact", new[] { "<Keyboard>/e" }),
-        ("CameraLeft", new[] { "<Keyboard>/z" }),
-        ("CameraRight", new[] { "<Keyboard>/c" }),
         ("Pause", new[] { "<Keyboard>/escape" }),
     };
 
@@ -32,6 +30,7 @@ public class ControlsTests
         Assert.IsNotNull(asset, AssetPath);
         var map = asset.FindActionMap("Player");
         Assert.IsNotNull(map, "Player map");
+        CollectionAssert.AreEquivalent(Expected.Select(e => e.action), map.actions.Select(a => a.name), "no extra actions (CameraLeft/Right went with Karar #44)");
         foreach (var (name, keys) in Expected)
         {
             var action = map.FindAction(name);

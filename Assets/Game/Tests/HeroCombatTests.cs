@@ -206,19 +206,17 @@ public class HeroCombatTests
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        var rig = hero.AddComponent<CameraRig>();
         Set(hero.GetComponent<HeroMover>(), ("move", Ref("Move")), ("run", Ref("Run")));
         Set(combat, ("attack", Ref("Attack")), ("dodge", Ref("Dodge")), ("skill1", Ref("S1")), ("skill2", Ref("S2")), ("skill3", Ref("S3")));
-        Set(rig, ("rotateLeft", Ref("L")), ("rotateRight", Ref("R")));
         try
         {
-            foreach (var c in new Component[] { hero.GetComponent<HeroMover>(), combat, rig })
+            foreach (var c in new Component[] { hero.GetComponent<HeroMover>(), combat })
             {
                 if (c.GetType().GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic) != null) Call(c, "Awake");
                 Call(c, "OnEnable");
             }
             foreach (var a in map.actions) Assert.IsTrue(a.enabled, a.name);
-            foreach (var c in new Component[] { hero.GetComponent<HeroMover>(), combat, rig }) Call(c, "OnDisable");
+            foreach (var c in new Component[] { hero.GetComponent<HeroMover>(), combat }) Call(c, "OnDisable");
             foreach (var a in map.actions) Assert.IsFalse(a.enabled, a.name);
         }
         finally
