@@ -45,6 +45,9 @@ public class HeroCombatTests
         Object.DestroyImmediate(hero);
         if (target != null) Object.DestroyImmediate(target);
         Physics.IgnoreLayerCollision(HeroCombat.HeroLayer, HeroCombat.EnemyLayer, false); // project setting: never leave it on
+        // a landed swing requests a hit-stop that nothing ticks in EditMode: never leave time frozen (final review)
+        foreach (var o in Object.FindObjectsByType<HitStop>()) Object.DestroyImmediate(o.gameObject);
+        Time.timeScale = 1f;
     }
 
     Dummy PlaceTarget(Vector3 offset)

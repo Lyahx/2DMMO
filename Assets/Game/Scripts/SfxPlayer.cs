@@ -37,6 +37,9 @@ public class SfxPlayer : MonoBehaviour
         source.playOnAwake = false;
         source.spatialBlend = 0f;
         current = this;
+#if UNITY_EDITOR
+        Played.Clear(); // domain reload is off: a new Play must not see the last one's sounds
+#endif
     }
 
     void OnDisable()

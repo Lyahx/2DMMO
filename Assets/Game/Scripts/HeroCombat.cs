@@ -28,6 +28,7 @@ public class HeroCombat : MonoBehaviour, IHittable
     bool swingHit, powerStruck;
     int skill;
     Vector3 swingFacing; // the swing's, or the skill's
+    GameObject charge;   // the power strike's windup blink, removed on respawn
 
     public CombatState State { get; private set; }
     public Health Health { get; } = new Health(Tuning.HeroMaxHp);
@@ -174,7 +175,7 @@ public class HeroCombat : MonoBehaviour, IHittable
             powerStruck = false;
             Animator.PlayClip(null, 0f); // stands still through the windup
             SfxPlayer.Play(SfxId.PowerCharge);
-            if (fx != null) fx.Charge(transform, HurtNumberHeight);
+            if (fx != null) charge = fx.Charge(transform, HurtNumberHeight);
         }
     }
 
@@ -217,6 +218,7 @@ public class HeroCombat : MonoBehaviour, IHittable
         if (stop != null) stop.Release();
         var flash = GetComponent<SpriteFlash>();
         if (flash != null) flash.Stop();
+        if (charge != null) Destroy(charge); // dying mid-windup must not blink over the start
         Mover.Push(Vector3.zero, 0f);
         Animator.PlayClip(null, 0f); // back to the move animation
         var controller = GetComponent<CharacterController>();
