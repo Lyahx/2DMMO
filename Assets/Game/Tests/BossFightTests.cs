@@ -211,23 +211,29 @@ public class BossFightTests
     [Test]
     public void RoarsOnceAtHalfHealth()
     {
-        int roars = 0;
-        boss.Roared += () => roars++;
+        using var ear = new SfxEar();
+        int Roars() => ear.Heard.Count(id => id == SfxId.BossRoar);
         Wake(BossPattern.Cone, Away - new Vector3(0f, 0f, 1f)); // awake, out of every area
         Assert.AreEqual(Tuning.BossHp / 2, boss.TakeHit(new HitInfo { damage = Tuning.BossHp / 2 }));
-        Ticks(60);
-        Assert.AreEqual(1, roars);
+        int roarTicks = 0;
+        for (int i = 0; i < 60; i++)
+        {
+            boss.Tick(Dt);
+            if (boss.State == BossState.Roar) roarTicks++;
+        }
+        Assert.Greater(roarTicks, 0, "it roared");
+        Assert.AreEqual(1, Roars());
         Assert.AreEqual(2, boss.Brain.Phase);
         boss.TakeHit(new HitInfo { damage = 100 });
         Ticks(300);
-        Assert.AreEqual(1, roars, "once");
+        Assert.AreEqual(1, Roars(), "once");
     }
 
     [Test]
     public void DeathClearsTheMarksAndTheColliders()
     {
-        int deaths = 0;
-        boss.Died += () => deaths++;
+        using var ear = new SfxEar();
+        int Deaths() => ear.Heard.Count(id => id == SfxId.BossDeath);
         Wake(BossPattern.Rain, Front);
         Assert.Greater(Live, 0);
         Assert.AreEqual(Tuning.BossHp, boss.TakeHit(new HitInfo { damage = Tuning.BossHp }));
@@ -235,13 +241,13 @@ public class BossFightTests
         Assert.IsFalse(boss.Alive);
         Assert.AreEqual(0, Live);
         Assert.IsTrue(bossGo.GetComponentsInChildren<Collider>(true).All(c => !c.enabled));
-        Assert.AreEqual(1, deaths);
+        Assert.AreEqual(1, Deaths());
         Assert.AreEqual(0, boss.TakeHit(new HitInfo { damage = 10 }));
         Ticks(120);
         Assert.AreEqual(BossState.Dead, boss.State);
         Assert.AreEqual(0, Live);
         Assert.AreEqual(Tuning.HeroMaxHp, HeroHp);
-        Assert.AreEqual(1, deaths);
+        Assert.AreEqual(1, Deaths());
     }
 
     [Test]

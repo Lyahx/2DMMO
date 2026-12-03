@@ -11,10 +11,10 @@ namespace Game.Rules
         public const float InputBuffer = 0.3f;      // attack press held while swinging
         public const float ComboReset = 0.6f;       // idle time after a swing before the combo restarts
         public const float ComboStepForward = 0.3f; // units the hero steps per swing
-        public const float HitRange = 1f;           // basic-attack hit area: units from the hero's centre to the target's side (1.4 to a 0.4 body's centre)...
+        public const float HitRange = 1.05f;        // basic-attack hit area: units from the hero's centre to the target's side (1.4 to a slime's or archer's 0.35 body centre)...
         public const float HitArcDegrees = 120f;    // ...across this arc
         public const float AimAngleDegrees = 45f;   // aim assist half-angle
-        public const float AimRange = 1.8f; // the swing reaches a 0.4 body's centre at 1.4 + the 0.3 step: further turned the hero to miss (checkpoint C)
+        public const float AimRange = 1.8f; // the swing reaches a 0.35 body's centre at 1.4 + the 0.3 step: further turned the hero to miss (checkpoint C)
         public static readonly float[] SwingDurations = { 0.28f, 0.28f, 0.38f }; // seconds per combo step
         public const float SwingHitAt = 0.35f;      // the hit lands this far into a swing (swing frame 1); the step forward ends here
         public const float ComboKnockback = 0.5f;   // units a combo hit pushes the target

@@ -33,7 +33,8 @@ namespace Game.Rules
                     break;
                 case EnemyState.Chase:
                     if (distFromHome > Tuning.GiveUpDistance) Go(EnemyState.Return);
-                    else if (_p.Kind == EnemyKind.Ranged && distToHero < _p.RetreatRange) Go(EnemyState.Retreat);
+                    // backing off from a hero it cannot see only loses it again (Chase <-> Retreat at a fence corner): walk on
+                    else if (_p.Kind == EnemyKind.Ranged && distToHero < _p.RetreatRange && lineClear) Go(EnemyState.Retreat);
                     else if (distToHero <= _p.AttackRange && lineClear) Go(_p.Kind == EnemyKind.Ranged ? EnemyState.Draw : EnemyState.Windup);
                     break;
                 case EnemyState.Windup:

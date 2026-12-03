@@ -433,10 +433,7 @@ public static class Kat1SceneBuilder
         {
             var go = Point("Tree_", Parent("Trees"), true);
             DioramaSceneBuilder.AddSprite(go, sprite, a.Shared.SpriteMaterial);
-            var trunk = go.AddComponent<CapsuleCollider>(); // as the diorama's trees
-            trunk.radius = 0.17f;
-            trunk.height = 1f;
-            trunk.center = new Vector3(0f, 0.5f, 0f);
+            DioramaSceneBuilder.AddTrunk(go);
             return go;
         }
     }

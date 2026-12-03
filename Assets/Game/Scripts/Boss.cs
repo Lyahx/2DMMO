@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using Game.Rules;
 using UnityEngine;
@@ -21,11 +20,6 @@ public class Boss : MonoBehaviour, IHittable
     N.Vector2[] rain = { };
     BossState seen;
     float hurtLeft;
-
-    /// <summary>Phase 2 begins (the roar's sound and shake are played here).</summary>
-    public event Action Roared;
-    /// <summary>Health reached 0; the marks are gone and the colliders off.</summary>
-    public event Action Died;
 
     public BossBrain Brain { get; set; } = new BossBrain(); // tests swap in fixed dice
     public BossState State => Brain.State;
@@ -141,7 +135,6 @@ public class Boss : MonoBehaviour, IHittable
     {
         SfxPlayer.Play(SfxId.BossRoar);
         CameraShake.Request(Tuning.ShakeRoar, Tuning.ShakeRoarTime); // spec: the screen shakes briefly
-        Roared?.Invoke();
     }
 
     bool InArea(N.Vector2 p)
@@ -162,7 +155,6 @@ public class Boss : MonoBehaviour, IHittable
         ClearMarkers();
         foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false; // the hero walks over the fallen tree
         SfxPlayer.Play(SfxId.BossDeath);
-        Died?.Invoke();
     }
 
     void ClearMarkers()

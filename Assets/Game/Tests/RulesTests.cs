@@ -558,6 +558,17 @@ public class RulesTests
         Assert.AreEqual(0f, b.StateTime);
     }
 
+    // The hero hidden close by (a fence corner): backing off would only lose it again (task 12's Chase <-> Retreat). Walk on.
+    [Test]
+    public void ArcherWithoutALineKeepsChasingInsteadOfBackingOff()
+    {
+        var b = Chasing(EnemyProfile.Archer);
+        b.Tick(0.1f, 2f, 0f, lineClear: false);
+        Assert.AreEqual(EnemyState.Chase, b.State);
+        b.Tick(0.1f, 2f, 0f, lineClear: true);
+        Assert.AreEqual(EnemyState.Retreat, b.State, "in sight: backs off");
+    }
+
     // A tree or wall between them: the boar would crash into it, the archer's arrow would break on it. Keep chasing.
     [Test]
     public void BoarAndArcherAttackOnlyAlongAClearLine()

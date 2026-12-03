@@ -517,4 +517,31 @@ public class Kat1BuilderTests
         CollectionAssert.AreEqual(buildScenes, EditorBuildSettings.scenes.Select(s => (s.path, s.enabled)).ToArray());
         if (realBytes != null) CollectionAssert.AreEqual(realBytes, File.ReadAllBytes(Kat1SceneBuilder.ScenePath), "the real Kat1.unity was touched");
     }
+
+    // The bake reads its own scene only: the package's "All" reads every loaded scene, and an open Diorama (also at the
+    // origin) put its ground into Kat1's NavMesh (task 3). South of HeroStart Kat1 is hedge and forest; the Diorama is grass.
+    [Test]
+    public void BakeIgnoresAnOpenDiorama()
+    {
+        var diorama = SceneManager.GetSceneByPath(DioramaSceneBuilder.ScenePath);
+        bool opened = !diorama.isLoaded;
+        if (opened) diorama = EditorSceneManager.OpenScene(DioramaSceneBuilder.ScenePath, OpenSceneMode.Additive);
+        var off = Object.FindObjectsByType<NavMeshSurface>().Where(s => s.enabled).ToArray();
+        NavMeshDataInstance built = default;
+        try
+        {
+            Kat1SceneBuilder.BuildAt(TempScene, false);
+            foreach (var s in off) s.enabled = false; // only the built NavMesh answers
+            built = NavMesh.AddNavMeshData(AssetDatabase.LoadAssetAtPath<NavMeshData>(TempDir + "/Kat1Test_NavMesh.asset"));
+            Assert.IsTrue(NavMesh.SamplePosition(Vector3.zero, out _, 0.5f, NavMesh.AllAreas), "Kat1's own floor at HeroStart");
+            foreach (var p in new[] { new Vector3(0f, 0f, -12f), new Vector3(-10f, 0f, -12f), new Vector3(10f, 0f, -12f) })
+                Assert.IsFalse(NavMesh.SamplePosition(p, out _, 1f, NavMesh.AllAreas), $"Diorama ground in Kat1's NavMesh at {p}");
+        }
+        finally
+        {
+            if (built.valid) built.Remove();
+            foreach (var s in off) if (s != null) s.enabled = true;
+            if (opened) EditorSceneManager.CloseScene(diorama, true);
+        }
+    }
 }

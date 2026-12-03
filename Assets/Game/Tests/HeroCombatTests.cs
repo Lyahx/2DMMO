@@ -61,14 +61,27 @@ public class HeroCombatTests
 
     // ---- hit area: HitRange to the target's surface, 120 degree arc, always in world space ----
 
-    const float R = 0.4f; // a slime (0.35) or wolf (0.45) body: its centre is in reach at HitRange + R = 1.4
+    const float R = DioramaSceneBuilder.SmallBodyRadius; // the slime's and the archer's body, the smallest a swing meets
+
+    // Stage 2 spec: 1.4 from the hero to the centre of the smallest enemy, measured with its real body as Strike sees it.
+    [Test]
+    public void SmallestBodyIsInReachAtOnePointFourToItsCentre()
+    {
+        target = new GameObject("CombatTestTarget");
+        var cc = target.AddComponent<CharacterController>();
+        cc.radius = DioramaSceneBuilder.SmallBodyRadius;
+        Physics.SyncTransforms();
+        float r = Mathf.Min(cc.bounds.extents.x, cc.bounds.extents.z);
+        Assert.IsTrue(HeroCombat.InHitArc(Vector3.forward, new Vector3(0f, 0f, 1.39f), r), "in reach at 1.4");
+        Assert.IsFalse(HeroCombat.InHitArc(Vector3.forward, new Vector3(0f, 0f, 1.45f), r), "not much further");
+    }
 
     [Test]
     public void HitArcTakesTheFrontOnly()
     {
         var forward = Vector3.forward;
         Assert.IsTrue(HeroCombat.InHitArc(forward, new Vector3(Mathf.Sin(59f * Mathf.Deg2Rad), 0f, Mathf.Cos(59f * Mathf.Deg2Rad)) * 1.3f, R));
-        Assert.IsTrue(HeroCombat.InHitArc(forward, new Vector3(0f, 0.5f, 1.4f), R), "height does not count");
+        Assert.IsTrue(HeroCombat.InHitArc(forward, new Vector3(0f, 0.5f, 1.3f), R), "height does not count");
         Assert.IsFalse(HeroCombat.InHitArc(forward, new Vector3(0f, 0f, -1f), R), "behind");
         Assert.IsFalse(HeroCombat.InHitArc(forward, new Vector3(Mathf.Sin(70f * Mathf.Deg2Rad), 0f, Mathf.Cos(70f * Mathf.Deg2Rad)), R), "outside the arc");
         Assert.IsFalse(HeroCombat.InHitArc(forward, new Vector3(0f, 0f, 2f), R), "too far");

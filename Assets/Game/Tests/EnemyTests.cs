@@ -436,6 +436,49 @@ public class EnemyTests
         Assert.AreEqual(Tuning.HeroMaxHp - Tuning.ArcherDamage, combat.Health.Current, "the arrow reached the hero");
     }
 
+    // The hero close behind a fence corner (task 12: Archer_2 went Chase <-> Retreat for ~4 s): backing off without a line
+    // only loses the hero again. It walks on round the corner and backs off only once it can see the hero.
+    [Test]
+    public void ArcherBehindACornerWalksOnInsteadOfBackingOffBlind()
+    {
+        Object.DestroyImmediate(floor);
+        Floor(20f, 20f, (new Vector3(0f, 0f, 1f), new Vector3(4f, 1f, 0.4f)));
+        var archer = MakeArcher(Home);
+        PlaceHero(Home + new Vector3(0f, 0f, 2.2f)); // closer than 3, straight behind the wall
+        int solid = ~((1 << HeroCombat.HeroLayer) | (1 << HeroCombat.EnemyLayer));
+        bool Sees()
+        {
+            var from = archer.transform.position + Vector3.up * 0.6f; // bow height
+            var to = hero.transform.position + Vector3.up * 0.6f;
+            return !Physics.Raycast(from, to - from, Vector3.Distance(from, to), solid, QueryTriggerInteraction.Ignore);
+        }
+        var last = archer.State;
+        for (float t = 0f; t < 6f && archer.State != EnemyState.Shoot; t += Dt)
+        {
+            archer.Tick(Dt);
+            if (archer.State == EnemyState.Retreat && last != EnemyState.Retreat) Assert.IsTrue(Sees(), $"backed off blind at {t:F2} s");
+            last = archer.State;
+        }
+        Assert.AreEqual(EnemyState.Shoot, archer.State, "found a line and shot");
+    }
+
+    // A hit-stop sets timeScale 0, so a charging boar ticks with dt 0 and WallAhead casts a zero step (final review).
+    [Test]
+    public void FrozenChargeInTheOpenNeitherCrashesNorMoves()
+    {
+        var boar = MakeBoar(Home);
+        PlaceHero(Home + new Vector3(0f, 0f, 6f));
+        RunUntil(boar, EnemyState.Charge, 10f);
+        using var ear = new SfxEar();
+        var at = boar.transform.position;
+        for (int i = 0; i < 10; i++) boar.Tick(0f);
+        Assert.AreEqual(EnemyState.Charge, boar.State, "no wall here");
+        CollectionAssert.DoesNotContain(ear.Heard, SfxId.BoarCrash);
+        Assert.AreEqual(at, boar.transform.position);
+        boar.Tick(Dt);
+        Assert.AreEqual(EnemyState.Charge, boar.State, "runs on when time does");
+    }
+
     [Test]
     public void ArrowFliesThroughEnemiesAndARollingHeroAndBreaksOnAWall()
     {

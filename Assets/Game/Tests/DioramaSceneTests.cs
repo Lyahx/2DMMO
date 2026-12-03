@@ -447,4 +447,39 @@ public class DioramaBuilderTests
 
         CollectionAssert.AreEqual(sentinel, File.ReadAllBytes(bad));
     }
+
+    // The scene save fails after the new NavMesh replaced the old one: the old scene comes back from its bytes, and so must
+    // the NavMesh it was baked with (final review). Unity gives the re-made asset the same GUID, so only the content differs.
+    [Test]
+    public void FailedSaveKeepsTheNavMeshTheOldSceneUses()
+    {
+        DioramaSceneBuilder.BuildAt(TempScene, false);
+        var navMesh = TempDir + "/DioramaTest_NavMesh.asset";
+        var guid = AssetDatabase.AssetPathToGUID(navMesh);
+        Assert.IsNotEmpty(guid);
+        var oldBake = AssetDatabase.LoadAssetAtPath<NavMeshData>(navMesh);
+        oldBake.name = "OldBake"; // marks the old bytes: a rebuild bakes the same layout into the same bytes
+        EditorUtility.SetDirty(oldBake);
+        AssetDatabase.SaveAssets();
+        var navBytes = File.ReadAllBytes(navMesh);
+        var sceneBytes = File.ReadAllBytes(TempScene);
+
+        SceneSaveBlocker.Path = TempScene;
+        try { StringAssert.Contains("could not save", Assert.Catch(() => DioramaSceneBuilder.BuildAt(TempScene, false)).Message); }
+        finally { SceneSaveBlocker.Path = null; }
+
+        CollectionAssert.AreEqual(sceneBytes, File.ReadAllBytes(TempScene), "the old scene is back");
+        Assert.AreEqual(guid, AssetDatabase.AssetPathToGUID(navMesh), "the NavMesh the old scene points at is gone");
+        CollectionAssert.AreEqual(navBytes, File.ReadAllBytes(navMesh), "the old scene's own bake is back, not the new one");
+        Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<NavMeshData>(navMesh));
+        CollectionAssert.AreEquivalent(new[] { TempScene, navMesh }, AssetDatabase.FindAssets("", new[] { TempDir }).Select(AssetDatabase.GUIDToAssetPath),
+            "nothing half-made is left");
+    }
+}
+
+// Unity skips saving any path OnWillSaveAssets leaves out, so SaveScene fails for Path. Test-only.
+public class SceneSaveBlocker : AssetModificationProcessor
+{
+    public static string Path;
+    static string[] OnWillSaveAssets(string[] paths) => Path == null ? paths : paths.Where(p => p != Path).ToArray();
 }

@@ -137,7 +137,9 @@ public static class DioramaSceneBuilder
         if (stale.isLoaded && SceneManager.sceneCount == 1) throw new InvalidOperationException($"{Path.GetFileNameWithoutExtension(scenePath)} is the only open scene: open another scene, then build");
         if (stale.isLoaded) EditorSceneManager.CloseScene(stale, true);
 
-        var backup = File.Exists(scenePath) ? File.ReadAllBytes(scenePath) : null; // no git: the last good scene is only here
+        var backup = File.Exists(scenePath) ? File.ReadAllBytes(scenePath) : null; // the last good scene, put back on any error
+        var navMesh = Path.ChangeExtension(scenePath, null) + "_NavMesh.asset"; // the data goes next to the scene file
+        var navBackup = File.Exists(navMesh) ? File.ReadAllBytes(navMesh) : null; // ...and the bake that scene was saved with
         try
         {
             Directory.CreateDirectory(Path.GetDirectoryName(scenePath)); // fresh checkout may lack Assets/Scenes
@@ -149,7 +151,7 @@ public static class DioramaSceneBuilder
             {
                 SceneManager.SetActiveScene(scene); // new objects and RenderSettings go to the active scene
                 populate();
-                SaveNavMesh(scenePath);
+                SaveNavMesh(navMesh);
                 AssetDatabase.SaveAssets();
                 if (!EditorSceneManager.SaveScene(scene)) throw new IOException($"could not save {scenePath}");
             }
@@ -167,6 +169,12 @@ public static class DioramaSceneBuilder
                 AssetDatabase.ImportAsset(scenePath);
             }
             else AssetDatabase.DeleteAsset(scenePath); // there was no scene before: do not leave the empty stub
+            if (navBackup != null)
+            {
+                File.WriteAllBytes(navMesh, navBackup); // the re-made asset keeps the path's GUID: the old scene finds it
+                AssetDatabase.ImportAsset(navMesh, ImportAssetOptions.ForceUpdate);
+            }
+            else AssetDatabase.DeleteAsset(navMesh);
             throw;
         }
     }
@@ -263,11 +271,7 @@ public static class DioramaSceneBuilder
                 go.transform.position = Spot(spacing);
                 if (spacing > 0f) big.Add(go.transform.position);
                 AddSprite(go, sprites[i % sprites.Length], inputs.SpriteMaterial);
-                if (!trunk) continue;
-                var capsule = go.AddComponent<CapsuleCollider>(); // the 8 px trunk, about 1 unit tall
-                capsule.radius = 0.17f;
-                capsule.height = 1f;
-                capsule.center = new Vector3(0f, 0.5f, 0f);
+                if (trunk) AddTrunk(go);
             }
         }
 
@@ -275,6 +279,15 @@ public static class DioramaSceneBuilder
         Scatter("Bush", new[] { inputs.Bush }, 16, 2f, false);
         Scatter("Tuft", inputs.Tufts, 60, 0f, false);
         Scatter("Flowers", new[] { inputs.Flowers }, 12, 0f, false);
+    }
+
+    /// <summary>The 8 px trunk, about 1 unit tall: blocks the hero, stops a charging boar and breaks arrows. Kat1's trees too.</summary>
+    internal static void AddTrunk(GameObject tree)
+    {
+        var capsule = tree.AddComponent<CapsuleCollider>();
+        capsule.radius = 0.17f;
+        capsule.height = 1f;
+        capsule.center = new Vector3(0f, 0.5f, 0f);
     }
 
     // ---- navigation ----
@@ -326,12 +339,11 @@ public static class DioramaSceneBuilder
         return surface;
     }
 
-    // The data goes next to the scene file, replaced on every build.
-    static void SaveNavMesh(string scenePath)
+    // Replaced on every build.
+    static void SaveNavMesh(string path)
     {
         // the scene being built is the active one; FindAnyObjectByType could return another open scene's surface
         var surface = SceneManager.GetActiveScene().GetRootGameObjects().Select(g => g.GetComponentInChildren<NavMeshSurface>()).First(s => s != null);
-        var path = Path.ChangeExtension(scenePath, null) + "_NavMesh.asset";
         AssetDatabase.DeleteAsset(path);
         AssetDatabase.CreateAsset(surface.navMeshData, path);
     }
@@ -435,6 +447,7 @@ public static class DioramaSceneBuilder
     // the boar is about as big as the wolf (32x24 px frames) and gets the wolf's body; the archer, a person, the slime's.
 // The alpha wolf is the wolf with the whole object scaled by AlphaScale (body, shadow and controller grow together) and
 // its sprite tinted through SpriteRenderer.color (SpriteFlash only touches the alpha and its own property block).
+    public const float SmallBodyRadius = 0.35f, BigBodyRadius = 0.45f; // slime and archer; wolf, boar and (scaled) alpha
     internal static Enemy BuildEnemy(Inputs inputs, Transform spawn, HeroCombat hero, Enemy.Species species)
     {
         bool slime = species == Enemy.Species.Slime, archer = species == Enemy.Species.Archer, small = slime || archer;
@@ -446,7 +459,7 @@ public static class DioramaSceneBuilder
         var go = new GameObject(species.ToString());
         go.transform.SetParent(spawn, false);
         var controller = go.AddComponent<CharacterController>();
-        controller.radius = small ? 0.35f : 0.45f;
+        controller.radius = small ? SmallBodyRadius : BigBodyRadius;
         controller.height = controller.radius * 2f;
         controller.center = new Vector3(0f, controller.radius + controller.skinWidth, 0f);
         controller.stepOffset = 0f; // never step up onto a mate or the hero
