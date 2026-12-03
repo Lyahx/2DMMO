@@ -20,7 +20,9 @@ namespace Game.Rules
         /// <summary>Seconds in the current state (windup squash progress, etc.).</summary>
         public float StateTime { get; private set; }
 
-        public void Tick(float dt, float distToHero, float distFromHome)
+        /// <param name="lineClear">Nothing solid between it and the hero (the body checks it for the boar and the archer): without it
+        /// the attack waits and the chase goes on, so a boar does not charge a tree and an archer does not shoot a wall.</param>
+        public void Tick(float dt, float distToHero, float distFromHome, bool lineClear = true)
         {
             StateTime += dt;
             _renotice = Math.Max(0f, _renotice - dt);
@@ -32,7 +34,7 @@ namespace Game.Rules
                 case EnemyState.Chase:
                     if (distFromHome > Tuning.GiveUpDistance) Go(EnemyState.Return);
                     else if (_p.Kind == EnemyKind.Ranged && distToHero < _p.RetreatRange) Go(EnemyState.Retreat);
-                    else if (distToHero <= _p.AttackRange) Go(_p.Kind == EnemyKind.Ranged ? EnemyState.Draw : EnemyState.Windup);
+                    else if (distToHero <= _p.AttackRange && lineClear) Go(_p.Kind == EnemyKind.Ranged ? EnemyState.Draw : EnemyState.Windup);
                     break;
                 case EnemyState.Windup:
                     if (StateTime >= _p.Windup) Go(_p.Kind == EnemyKind.Charger ? EnemyState.Charge : EnemyState.Lunge);

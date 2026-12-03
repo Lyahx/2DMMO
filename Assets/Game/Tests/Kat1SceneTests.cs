@@ -390,9 +390,14 @@ public class Kat1SceneTests
         Assert.IsFalse(chest.Opened);
         Assert.AreSame(AssetDatabase.LoadAssetAtPath<Sprite>($"{art}spr_chest_closed.png"), chest.GetComponent<SpriteRenderer>().sprite);
         Assert.AreSame(AssetDatabase.LoadAssetAtPath<Sprite>($"{art}spr_chest_open.png"), new SerializedObject(chest).FindProperty("open").objectReferenceValue);
-        Assert.IsTrue(chest.GetComponents<Collider>().All(c => c.isTrigger) && chest.GetComponent<Collider>() != null, "HeroInteract finds it; the hero is not blocked");
+        var colliders = chest.GetComponents<Collider>();
+        Assert.IsTrue(colliders.Any(c => c.isTrigger), "HeroInteract finds it");
+        var solid = colliders.SingleOrDefault(c => !c.isTrigger);
+        Assert.IsNotNull(solid, "the hero cannot walk through it");
+        Assert.That(solid.bounds.size.x, Is.InRange(0.8f, 1.05f), "as wide as the 24 px sprite");
+        Assert.LessOrEqual(solid.bounds.min.y, chest.transform.position.y + 0.01f, "stands on the ground");
         var modifier = chest.GetComponent<NavMeshModifier>();
-        Assert.IsTrue(modifier != null && modifier.ignoreFromBuild, "the bake would read the trigger as a solid block");
+        Assert.IsTrue(modifier != null && modifier.ignoreFromBuild, "the NavMesh stays as it was");
 
         var spring = Find("Spring").GetComponent<HealingSpring>();
         Assert.IsNotNull(spring);

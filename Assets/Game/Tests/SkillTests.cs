@@ -86,6 +86,55 @@ public class SkillTests
         Assert.IsFalse(Physics.GetIgnoreLayerCollision(HeroCombat.HeroLayer, HeroCombat.EnemyLayer));
     }
 
+    // Stage 2 note: a hit's knockback replaced the dash's push and cut it short. A skill is not cut by a hit (as the power strike).
+    [Test]
+    public void AHitHalfwayThroughTheDashHurtsButTheDashGoesTheWholeWay()
+    {
+        var start = hero.transform.position;
+        combat.UseSkill(0);
+        Run(Tuning.DashTime / 2f);
+        combat.TakeHit(new HitInfo { damage = 10, from = hero.transform.position + Vector3.left, knockback = Tuning.EnemyHitKnockback });
+        Assert.AreEqual(Tuning.HeroMaxHp - 10, combat.Health.Current, "the hit hurts");
+        Run(Tuning.DashTime / 2f + 0.1f);
+        Assert.AreEqual(Tuning.DashDistance, Flat(start, hero.transform.position), 0.05f);
+        Assert.AreEqual(start.x, hero.transform.position.x, 0.05f, "not pushed off the line");
+    }
+
+    // Stage 2 note: a roll or dash that ends inside an enemy lifted the hero onto it once the player walked on (0.28 u after a roll,
+    // 0.98 u, on top of the wolf, after a dash). Walking into a wolf off-centre lifted it 0.37 u too: the controller stepped up the body.
+    [TestCase(-1, 0f, 0f, TestName = "RollEndingInAWolf")]
+    [TestCase(0, 0.3f, 0f, TestName = "DashEndingInAWolf")]
+    [TestCase(9, 0f, 0.3f, TestName = "WalkingIntoAWolfOffCentre")]
+    public void TheHeroNeverClimbsOntoAnEnemy(int skill, float past, float side)
+    {
+        var cc = hero.GetComponent<CharacterController>(); // as the scene builds it: feet at the transform
+        cc.height = 1.2f;
+        cc.center = new Vector3(0f, 0.6f + cc.skinWidth, 0f);
+        floor.transform.position = hero.transform.position + Vector3.down * 0.5f;
+        float distance = skill == 9 ? 2f : skill < 0 ? Tuning.RollDistance : Tuning.DashDistance;
+        target = new GameObject("SkillTestWolf") { layer = HeroCombat.EnemyLayer }; // a wolf's body where the move ends
+        target.transform.position = hero.transform.position + Vector3.back * (distance + past) + Vector3.right * side;
+        var body = target.AddComponent<CharacterController>();
+        body.radius = 0.45f;
+        body.height = 0.9f;
+        body.center = new Vector3(0f, 0.45f + body.skinWidth, 0f);
+        body.stepOffset = 0f;
+        Physics.SyncTransforms();
+        Run(0.2f); // settle on the floor
+        float ground = hero.transform.position.y;
+
+        if (skill < 0) combat.Dodge();
+        else if (skill != 9) combat.UseSkill(skill);
+        float highest = ground;
+        for (float t = 0f; t < 1.5f; t += Dt)
+        {
+            if (combat.State == HeroCombat.CombatState.Free) mover.Push(Vector3.back * 3f, Dt); // the player walks on (-Z)
+            Run(Dt);
+            highest = Mathf.Max(highest, hero.transform.position.y);
+        }
+        Assert.AreEqual(ground, highest, 0.02f, "never lifted");
+    }
+
     [Test]
     public void SpinHitsAnEnemyBehindTheHero()
     {

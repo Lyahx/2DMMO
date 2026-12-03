@@ -7,7 +7,8 @@ using UnityEngine.AI;
 // Its home is the parent EnemySpawn, which also brings it back. Tick runs on scaled time, so hit-stop freezes it.
 // Chase and return walk a NavMesh path (no NavMeshAgent: the CharacterController still moves the body); the windup and
 // lunge go straight on purpose. Enemies closer than SeparationRadius push each other apart.
-// The boar's charge is a long lunge: a wall, rock or tree ahead stuns it (HitWall); other enemies only block it.
+// The boar's charge is a long lunge: a wall, rock or tree ahead stuns it (HitWall); other enemies only block it. The boar
+// and the archer start their attack only on a clear line to the hero (LineClear), else they keep chasing.
 // The archer backs off along the NavMesh (Cornered when it has no room), draws facing the hero and looses one arrow.
 // The alpha wolf is the wolf's body with the whole enemy scaled up (the scene builder does it): reach uses the scaled radius.
 [RequireComponent(typeof(CharacterController))]
@@ -70,7 +71,8 @@ public class Enemy : MonoBehaviour, IHittable
 
         var toHero = ToHero();
         var before = State;
-        Brain.Tick(dt, toHero.magnitude, Flat(Home - transform.position).magnitude);
+        bool clear = State != EnemyState.Chase || Profile.Kind == EnemyKind.Melee || toHero.magnitude > Profile.AttackRange || LineClear(toHero);
+        Brain.Tick(dt, toHero.magnitude, Flat(Home - transform.position).magnitude, clear);
         if (before == EnemyState.Idle && State == EnemyState.Chase) AlertGroup();
         Cue(); // before the switch: a charge into a wall ends on the tick it begins
         if ((State is EnemyState.Lunge or EnemyState.Charge) && before != State)
@@ -92,7 +94,7 @@ public class Enemy : MonoBehaviour, IHittable
             case EnemyState.Draw: Face(toHero); break;
             case EnemyState.Retreat:
                 if (BackOff(toHero, out var away)) velocity = away * Profile.ChaseSpeed;
-                else Brain.Cornered();
+                else if (LineClear(toHero)) Brain.Cornered(); // no line: it stands where it is
                 break;
             case EnemyState.Shoot:
                 Face(toHero);
@@ -236,8 +238,22 @@ public class Enemy : MonoBehaviour, IHittable
     {
         var cc = Controller;
         return Physics.SphereCast(transform.position + cc.center, cc.radius, step.normalized, out _, step.magnitude + cc.skinWidth,
-            ~((1 << HeroCombat.HeroLayer) | (1 << HeroCombat.EnemyLayer)), QueryTriggerInteraction.Ignore);
+            Solid, QueryTriggerInteraction.Ignore);
     }
+
+    // Before the attack starts: the archer's arrow flies from bow height to the hero; the boar's whole body must pass up to
+    // where it meets the hero (WallAhead's cast), else the charge ends in the tree. Once drawn, a lost line still looses the arrow.
+    bool LineClear(Vector3 toHero)
+    {
+        float d = toHero.magnitude;
+        var dir = toHero / d;
+        if (Profile.Kind == EnemyKind.Ranged)
+            return !Physics.Raycast(transform.position + Vector3.up * BowHeight, dir, d, Solid, QueryTriggerInteraction.Ignore);
+        float meet = d - Controller.radius * transform.lossyScale.x - hero.GetComponent<CharacterController>().radius;
+        return meet <= 0f || !WallAhead(dir * meet);
+    }
+
+    static readonly int Solid = ~((1 << HeroCombat.HeroLayer) | (1 << HeroCombat.EnemyLayer));
 
     // A soft push away from every living enemy inside SeparationRadius, stronger the closer it is. A lunge or charge is not pushed.
     Vector3 Separation()

@@ -198,7 +198,7 @@ public class HeroCombat : MonoBehaviour, IHittable
         }
         var away = transform.position - hit.from;
         away.y = 0f;
-        if (hit.knockback > 0f && away != Vector3.zero)
+        if (hit.knockback > 0f && away != Vector3.zero && !(State == CombatState.Skill && skill == Dash)) // hurts but does not cut the dash (nor the power strike)
             Mover.Push(away.normalized * (hit.knockback / Tuning.KnockbackTime), Tuning.KnockbackTime);
         if (Health.Dead)
         {

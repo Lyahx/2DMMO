@@ -38,6 +38,7 @@ public class HeroMover : MonoBehaviour
     void Awake()
     {
         controller = GetComponent<CharacterController>();
+        controller.stepOffset = 0f; // it climbed onto enemies' bodies (a roll ending in one, or walking into one); the floors are flat
         animator = GetComponent<HeroAnimator>();
         combat = GetComponent<HeroCombat>();
         moveAction = move != null ? move.action : null;

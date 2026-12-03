@@ -558,6 +558,20 @@ public class RulesTests
         Assert.AreEqual(0f, b.StateTime);
     }
 
+    // A tree or wall between them: the boar would crash into it, the archer's arrow would break on it. Keep chasing.
+    [Test]
+    public void BoarAndArcherAttackOnlyAlongAClearLine()
+    {
+        foreach (var (p, attack) in new[] { (EnemyProfile.Boar, EnemyState.Windup), (EnemyProfile.Archer, EnemyState.Draw) })
+        {
+            var b = Chasing(p);
+            b.Tick(0.1f, p.AttackRange - 0.5f, 0f, lineClear: false);
+            Assert.AreEqual(EnemyState.Chase, b.State, p.Kind.ToString());
+            b.Tick(0.1f, p.AttackRange - 0.5f, 0f, lineClear: true);
+            Assert.AreEqual(attack, b.State, p.Kind.ToString());
+        }
+    }
+
     [Test]
     public void ArcherHitWhileDrawingCancelsTheShot()
     {

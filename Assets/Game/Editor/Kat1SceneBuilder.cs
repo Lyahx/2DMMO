@@ -346,8 +346,11 @@ public static class Kat1SceneBuilder
                     break;
                 case 'C':
                     go = Prop("Chest", "spr_chest_closed.png");
-                    go.AddComponent<SphereCollider>().isTrigger = true; // HeroInteract finds it; the hero walks through (shortcut: add a solid box if walking into the chest looks wrong)
-                    go.AddComponent<NavMeshModifier>().ignoreFromBuild = true; // the bake would read the trigger as a solid block
+                    go.AddComponent<SphereCollider>().isTrigger = true; // HeroInteract finds it
+                    var lid = go.AddComponent<BoxCollider>(); // solid: the hero walks round it (24 x 20 px sprite)
+                    lid.size = new Vector3(1f, 0.8f, 0.6f);
+                    lid.center = Vector3.up * 0.4f;
+                    go.AddComponent<NavMeshModifier>().ignoreFromBuild = true; // keeps the NavMesh as it was (enemies rub past it)
                     DioramaSceneBuilder.SetRef(go.AddComponent<Chest>(), "open", a.Sprite("spr_chest_open.png"));
                     break;
                 case 'D':

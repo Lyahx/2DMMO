@@ -143,6 +143,15 @@ public class EnemyTests
         Assert.AreEqual(state, enemy.State);
     }
 
+    // A boar winds up only on a clear line, and the charge locks onto where the hero stood when it starts: the hero waits
+    // in the open at `lure` until the pawing starts, then stands behind the wall, so the charge runs into it.
+    void LureIntoTheWall(Enemy boar, Vector3 lure)
+    {
+        PlaceHero(lure);
+        RunUntil(boar, EnemyState.Windup);
+        PlaceHero(Home + new Vector3(0f, 0f, 4.5f)); // behind the wall
+    }
+
     // ---- notice, windup, lunge ----
 
     [Test]
@@ -292,7 +301,7 @@ public class EnemyTests
         Object.DestroyImmediate(floor);
         Floor(20f, 20f, (new Vector3(0f, 0f, 3f), new Vector3(8f, 1f, 0.4f)));
         var boar = MakeBoar(Home);
-        PlaceHero(Home + new Vector3(0f, 0f, 4.5f)); // behind the wall
+        LureIntoTheWall(boar, Home + new Vector3(0f, 0f, 2.5f));
         RunUntil(boar, EnemyState.Charge);
         RunUntil(boar, EnemyState.Stunned, 1f);
         Assert.Less(boar.transform.position.z, Home.z + 2.8f - 0.4f, "stopped at the wall");
@@ -336,6 +345,23 @@ public class EnemyTests
         Assert.AreEqual(EnemyState.Recover, boar.State);
         Assert.AreEqual(Tuning.HeroMaxHp, combat.Health.Current, "the roll's i-frames");
         Assert.Greater(boar.transform.position.z, hero.transform.position.z + 2f, "ran on through the hero");
+    }
+
+    // Play: a boar with a tree between it and the hero pawed, charged, crashed and was stunned, over and over.
+    [Test]
+    public void BoarWalksAroundAWallBeforeItChargesAndHitsTheHeroNotTheWall()
+    {
+        Object.DestroyImmediate(floor);
+        Floor(20f, 20f, (new Vector3(0f, 0f, 2f), new Vector3(4f, 1f, 0.4f)));
+        var boar = MakeBoar(Home);
+        PlaceHero(Home + new Vector3(0f, 0f, 4f)); // inside the charge range, straight behind the wall
+        boar.Tick(Dt);
+        Assert.AreEqual(EnemyState.Chase, boar.State);
+        RunUntil(boar, EnemyState.Windup, 10f);
+        Assert.Greater(Mathf.Abs(boar.transform.position.x - Home.x), 1.5f, "went round the wall's end first");
+        for (float t = 0f; t < 3f && boar.State is EnemyState.Windup or EnemyState.Charge; t += Dt) boar.Tick(Dt);
+        Assert.AreEqual(EnemyState.Recover, boar.State, "no stun: nothing solid was in the way");
+        Assert.AreEqual(Tuning.HeroMaxHp - Tuning.BoarDamage, combat.Health.Current);
     }
 
     // ---- the archer and its arrow ----
@@ -392,6 +418,22 @@ public class EnemyTests
         Assert.IsTrue(arrow.Done);
         Assert.AreEqual(Tuning.HeroMaxHp - Tuning.ArcherDamage, combat.Health.Current);
         Assert.Less(arrow.transform.position.x, hero.transform.position.x, "stopped at the hero");
+    }
+
+    [Test]
+    public void ArcherDoesNotShootIntoAWallButWalksOutToSeeTheHero()
+    {
+        Object.DestroyImmediate(floor);
+        Floor(20f, 20f, (new Vector3(0f, 0f, 3f), new Vector3(4f, 1f, 0.4f)));
+        var archer = MakeArcher(Home);
+        PlaceHero(Home + new Vector3(0f, 0f, 6f)); // in bow range, straight behind the wall
+        archer.Tick(Dt);
+        Assert.AreEqual(EnemyState.Chase, archer.State);
+        RunUntil(archer, EnemyState.Shoot, 10f);
+        Assert.Greater(Mathf.Abs(archer.transform.position.x - Home.x), 1.5f, "walked out past the wall's end first");
+        var arrow = Object.FindObjectsByType<Projectile>()[0];
+        for (float t = 0f; t < 2f && !arrow.Done; t += Dt) arrow.Tick(Dt);
+        Assert.AreEqual(Tuning.HeroMaxHp - Tuning.ArcherDamage, combat.Health.Current, "the arrow reached the hero");
     }
 
     [Test]
@@ -630,7 +672,7 @@ public class EnemyTests
         made.Add(rig.gameObject);
         using var ear = new SfxEar();
         var boar = MakeBoar(Home);
-        PlaceHero(Home + new Vector3(0f, 0f, 4.5f)); // behind the wall
+        LureIntoTheWall(boar, Home + new Vector3(0f, 0f, 2.5f));
         RunUntil(boar, EnemyState.Charge);
         CollectionAssert.AreEqual(new[] { SfxId.BoarPaw, SfxId.BoarCharge }, ear.Heard);
         Assert.AreEqual(0f, rig.Shake.Amplitude);
@@ -647,7 +689,7 @@ public class EnemyTests
         Floor(20f, 20f, (new Vector3(0f, 0f, 3f), new Vector3(8f, 1f, 0.4f)));
         using var ear = new SfxEar();
         var boar = MakeBoar(Home + new Vector3(0f, 0f, 2.3f)); // its front 0.05 u from the wall
-        PlaceHero(Home + new Vector3(0f, 0f, 4.5f));
+        LureIntoTheWall(boar, Home + new Vector3(3f, 0f, 2.3f));
         RunUntil(boar, EnemyState.Stunned);
         CollectionAssert.AreEqual(new[] { SfxId.BoarPaw, SfxId.BoarCharge, SfxId.BoarCrash }, ear.Heard);
     }
