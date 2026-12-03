@@ -57,6 +57,7 @@ public class EnemyTests
         foreach (var go in made) if (go != null) Object.DestroyImmediate(go);
         made.Clear();
         foreach (var o in Object.FindObjectsByType<HitStop>()) Object.DestroyImmediate(o.gameObject);
+        foreach (var o in Object.FindObjectsByType<Projectile>()) Object.DestroyImmediate(o.gameObject);
         Time.timeScale = 1f;
         Physics.IgnoreLayerCollision(HeroCombat.HeroLayer, HeroCombat.EnemyLayer, false);
     }
@@ -107,6 +108,18 @@ public class EnemyTests
         so.ApplyModifiedPropertiesWithoutUndo();
         return boar;
     }
+
+    Enemy MakeArcher(Vector3 at)
+    {
+        var archer = MakeSlime(at, "");
+        var so = new SerializedObject(archer);
+        so.FindProperty("species").enumValueIndex = (int)Enemy.Species.Archer;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        return archer;
+    }
+
+    static Projectile Arrow(Vector3 from, Vector3 direction) =>
+        Projectile.Spawn(null, null, from, direction, Tuning.ArrowSpeed, Tuning.ArrowRange, new HitInfo { damage = Tuning.ArcherDamage, from = from });
 
     static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
 
@@ -275,6 +288,91 @@ public class EnemyTests
         Assert.Greater(boar.transform.position.z, hero.transform.position.z + 2f, "ran on through the hero");
     }
 
+    // ---- the archer and its arrow ----
+
+    [Test]
+    public void ArcherBacksOffInsideThreeThenDrawsAtFive()
+    {
+        var archer = MakeArcher(Home);
+        Assert.AreEqual(Tuning.ArcherHp, archer.Health.Current);
+        PlaceHero(Home + new Vector3(0f, 0f, 2f));
+        RunUntil(archer, EnemyState.Retreat, 0.2f);
+        RunUntil(archer, EnemyState.Draw, 5f);
+        Assert.That(Flat(archer.transform.position, hero.transform.position), Is.InRange(Tuning.ArcherSafe - 0.05f, Tuning.ArcherRange));
+        Assert.Less(archer.transform.position.z, Home.z - 2.5f, "walked away from the hero");
+        archer.Tick(Dt);
+        Assert.Greater(archer.Facing.z, 0.99f, "turned to the hero to draw");
+        Assert.AreEqual(0, Object.FindObjectsByType<Projectile>().Length, "nothing shot yet");
+    }
+
+    [Test]
+    public void CorneredArcherDrawsInsteadOfBackingOff()
+    {
+        Object.DestroyImmediate(floor);
+        Floor(20f, 20f, (new Vector3(0f, 0f, -0.8f), new Vector3(20f, 1f, 0.4f))); // a wall right behind it
+        var archer = MakeArcher(Home);
+        PlaceHero(Home + new Vector3(0f, 0f, 2f));
+        RunUntil(archer, EnemyState.Draw, 0.2f); // at 2 u only a cornered retreat draws (a free one backs off to 5), same tick
+        Assert.Less(Flat(archer.transform.position, Home), 0.05f, "did not grind into the wall");
+    }
+
+    [Test]
+    public void ArcherShootsOneArrowFromBowHeightThatHitsTheHeroForTen()
+    {
+        var archer = MakeArcher(Home);
+        PlaceHero(Home + new Vector3(6f, 0f, 0f));
+        RunUntil(archer, EnemyState.Draw);
+        float draw = 0f;
+        for (; draw < 2f && archer.State == EnemyState.Draw; draw += Dt) archer.Tick(Dt);
+        Assert.AreEqual(EnemyState.Shoot, archer.State);
+        Assert.AreEqual(Tuning.ArcherDraw, draw, 2 * Dt, "draws 0.6 s");
+        var arrows = Object.FindObjectsByType<Projectile>();
+        Assert.AreEqual(1, arrows.Length);
+        var arrow = arrows[0];
+        Assert.AreEqual(Home.y + 0.6f, arrow.transform.position.y, 1e-3f, "leaves the bow");
+        archer.Tick(Dt);
+        Assert.AreEqual(EnemyState.Recover, archer.State);
+        Assert.AreEqual(1, Object.FindObjectsByType<Projectile>().Length, "one arrow a shot");
+
+        var before = arrow.transform.position;
+        arrow.Tick(Dt);
+        Assert.AreEqual(Tuning.ArrowSpeed * Dt, Flat(arrow.transform.position, before), 1e-4f, "8 u/s");
+        Assert.AreEqual(Home.z, arrow.transform.position.z, 1e-3f, "straight at the hero");
+        for (float t = 0f; t < 2f && !arrow.Done; t += Dt) arrow.Tick(Dt);
+        Assert.IsTrue(arrow.Done);
+        Assert.AreEqual(Tuning.HeroMaxHp - Tuning.ArcherDamage, combat.Health.Current);
+        Assert.Less(arrow.transform.position.x, hero.transform.position.x, "stopped at the hero");
+    }
+
+    [Test]
+    public void ArrowFliesThroughEnemiesAndARollingHeroAndBreaksOnAWall()
+    {
+        Object.DestroyImmediate(floor);
+        Floor(20f, 20f, (new Vector3(0f, 0f, 8f), new Vector3(8f, 1f, 0.4f)));
+        var slime = MakeSlime(Home + new Vector3(0f, 0f, 1f));
+        PlaceHero(Home + new Vector3(0f, 0f, 2.5f));
+        combat.Dodge();
+        Assert.AreEqual(HeroCombat.CombatState.Dodge, combat.State);
+        var arrow = Arrow(Home + Vector3.up * 0.6f, Vector3.forward);
+        for (float t = 0f; t < 2f && !arrow.Done; t += Dt) arrow.Tick(Dt);
+        Assert.IsTrue(arrow.Done);
+        Assert.AreEqual(Tuning.HeroMaxHp, combat.Health.Current, "the roll's i-frames");
+        Assert.AreEqual(slime.Profile.MaxHp, slime.Health.Current, "enemies are not in its way");
+        Assert.AreEqual(Home.z + 7.8f, arrow.transform.position.z, 0.15f, "broke on the wall");
+    }
+
+    [Test]
+    public void ArrowThatHitsNothingFallsAfterTwelveUnits()
+    {
+        var from = Home + Vector3.up * 0.6f;
+        var arrow = Arrow(from, Vector3.left);
+        for (float t = 0f; t < Tuning.ArrowRange / Tuning.ArrowSpeed - 0.05f; t += Dt) arrow.Tick(Dt);
+        Assert.IsFalse(arrow.Done);
+        for (float t = 0f; t < 0.1f && !arrow.Done; t += Dt) arrow.Tick(Dt);
+        Assert.IsTrue(arrow.Done);
+        Assert.AreEqual(Tuning.ArrowRange, Flat(arrow.transform.position, from), 0.01f); // float steps 600 u out drift ~0.003
+    }
+
     // ---- NavMesh pathing, separation ----
 
     [Test]
@@ -399,6 +497,9 @@ public class EnemyTests
         Assert.AreEqual("idle", anim.ClipFor(EnemyState.Recover));
         Assert.AreEqual("leap", anim.ClipFor(EnemyState.Charge));
         Assert.AreEqual("hurt", anim.ClipFor(EnemyState.Stunned), "only the boar has a stun clip");
+        Assert.AreEqual("hop", anim.ClipFor(EnemyState.Retreat));
+        Assert.AreEqual("windup", anim.ClipFor(EnemyState.Draw));
+        Assert.AreEqual("leap", anim.ClipFor(EnemyState.Shoot));
     }
 
     // ---- the hero's death (review focus 5) ----

@@ -8,13 +8,15 @@ using UnityEngine.AI;
 // Chase and return walk a NavMesh path (no NavMeshAgent: the CharacterController still moves the body); the windup and
 // lunge go straight on purpose. Enemies closer than SeparationRadius push each other apart.
 // The boar's charge is a long lunge: a wall, rock or tree ahead stuns it (HitWall); other enemies only block it.
+// The archer backs off along the NavMesh (Cornered when it has no room), draws facing the hero and looses one arrow.
 [RequireComponent(typeof(CharacterController))]
 public class Enemy : MonoBehaviour, IHittable
 {
-    public enum Species { Slime, Wolf, Boar }
+    public enum Species { Slime, Wolf, Boar, Archer }
 
     [SerializeField] Species species;
     [SerializeField] SpriteRenderer body;
+    [SerializeField] Sprite arrow; // the archer's
     public HeroCombat hero;
 
     EnemyBrain brain;
@@ -25,6 +27,9 @@ public class Enemy : MonoBehaviour, IHittable
 
     const float SampleReach = 0.5f;  // a body or target this close to the NavMesh counts as on it
     const float CornerReached = 0.2f; // the wolf (0.45) rubs past corners baked for radius 0.35: close enough is reached
+    const float BackOffLook = 0.5f;   // a retreat needs this much NavMesh ahead...
+    static readonly float[] BackOffTurns = { 0f, 45f, -45f }; // ...straight away from the hero, else slanting along a wall
+    const float BowHeight = 0.6f;
     static readonly Collider[] Near = new Collider[8];
     NavMeshPath path;
     readonly Vector3[] corners = new Vector3[32];
@@ -32,7 +37,7 @@ public class Enemy : MonoBehaviour, IHittable
     float repathIn;
     EnemyState pathFor = EnemyState.Dead; // the state the corners were found for; a new state finds new ones
 
-    public EnemyProfile Profile => species switch { Species.Wolf => EnemyProfile.Wolf, Species.Boar => EnemyProfile.Boar, _ => EnemyProfile.Slime };
+    public EnemyProfile Profile => species switch { Species.Wolf => EnemyProfile.Wolf, Species.Boar => EnemyProfile.Boar, Species.Archer => EnemyProfile.Archer, _ => EnemyProfile.Slime };
     EnemyBrain Brain => brain ??= new EnemyBrain(Profile);
     public Health Health => health ??= new Health(Profile.MaxHp, 0f); // no invulnerability: every combo hit lands
     public EnemyState State => Brain.State;
@@ -80,7 +85,17 @@ public class Enemy : MonoBehaviour, IHittable
                 if (Steer(hero.transform.position, dt, out var way)) velocity = Towards(way) * Profile.ChaseSpeed;
                 else Brain.NoPath();
                 break;
-            case EnemyState.Windup: Face(toHero); break;
+            case EnemyState.Windup:
+            case EnemyState.Draw: Face(toHero); break;
+            case EnemyState.Retreat:
+                if (BackOff(toHero, out var away)) velocity = away * Profile.ChaseSpeed;
+                else Brain.Cornered();
+                break;
+            case EnemyState.Shoot:
+                Face(toHero);
+                Projectile.Spawn(arrow, body != null ? body.sharedMaterial : null, transform.position + Vector3.up * BowHeight, Facing,
+                    Tuning.ArrowSpeed, Tuning.ArrowRange, new HitInfo { damage = Profile.Damage, from = transform.position });
+                break;
             case EnemyState.Lunge: velocity = lungeDir * Profile.LungeSpeed; break;
             case EnemyState.Charge:
                 velocity = lungeDir * Profile.LungeSpeed;
@@ -183,6 +198,20 @@ public class Enemy : MonoBehaviour, IHittable
         while (corner < cornerCount - 1 && Flat(corners[corner] - from).magnitude < CornerReached) corner++;
         offset = Flat(corners[Mathf.Min(corner, cornerCount - 1)] - from);
         return true;
+    }
+
+    // Away from the hero with BackOffLook of NavMesh ahead: straight back, else 45 degrees to either side. False when cornered.
+    bool BackOff(Vector3 toHero, out Vector3 way)
+    {
+        way = Vector3.zero;
+        if (!NavMesh.SamplePosition(transform.position, out var start, SampleReach, NavMesh.AllAreas)) return false;
+        var back = toHero.sqrMagnitude > 1e-6f ? -toHero.normalized : -Facing;
+        foreach (float turn in BackOffTurns)
+        {
+            way = Quaternion.Euler(0f, turn, 0f) * back;
+            if (!NavMesh.Raycast(start.position, start.position + way * BackOffLook, out _, NavMesh.AllAreas)) return true;
+        }
+        return false;
     }
 
     // Something solid (not the hero, not an enemy) within this step of the body's capsule.

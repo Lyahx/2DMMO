@@ -98,6 +98,8 @@ namespace Game.Rules
         public const float ArcherRetreat = 3f;      // backs off when the hero is closer than this...
         public const float ArcherSafe = 5f;         // ...until this far
         public const float ArcherRange = 7f;        // draws inside this distance, walks in from farther
+        public const float ArrowSpeed = 8f;
+        public const float ArrowRange = 12f;        // flies this far when it hits nothing
 
         // Boss: tree guardian
         public const int BossHp = 800;

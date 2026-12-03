@@ -92,6 +92,12 @@ namespace Game.Rules
             if (State == EnemyState.Charge) Go(EnemyState.Recover);
         }
 
+        /// <summary>The archer has no room to back off (wall behind): it stands and draws instead.</summary>
+        public void Cornered()
+        {
+            if (State == EnemyState.Retreat) Go(EnemyState.Draw);
+        }
+
         /// <summary>Any hit staggers (cutting a windup, lunge, charge or draw) and re-times the stagger when hit again.
         /// A stunned enemy stays stunned on its own clock.</summary>
         public void Hit()

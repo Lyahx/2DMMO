@@ -1,0 +1,85 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4aaf50c28aabd4fde84cf1a63e1fb8a8, type: 3}
+  m_Name: ArcherClips
+  m_EditorClassIdentifier: Game::DirectionalClips
+  clips:
+  - name: idle
+    down:
+    - {fileID: 21300000, guid: 55a7cf39791374c3cb66459ed4163d67, type: 3}
+    - {fileID: 21300000, guid: f7a2861835878413783ad7061c4995c3, type: 3}
+    up:
+    - {fileID: 21300000, guid: 77662c978e5e1491796d7a2e6f09f71a, type: 3}
+    - {fileID: 21300000, guid: 5bd936c94d19c4028b7d34378eddf8a1, type: 3}
+    side:
+    - {fileID: 21300000, guid: e9b1fe2b597984613b8a2838a6f86b4d, type: 3}
+    - {fileID: 21300000, guid: d8e8c30d4c84f449d85939f52b3f10c8, type: 3}
+    diagDown: []
+    diagUp: []
+    fps: 3
+    loop: 1
+  - name: walk
+    down:
+    - {fileID: 21300000, guid: d993d1236aa3a45eea7fdcfe1d4f73ab, type: 3}
+    - {fileID: 21300000, guid: 1234dab488dc84f8ab001eaba85d80df, type: 3}
+    - {fileID: 21300000, guid: 1250f19b5d8a842d6bf0891af19fc18b, type: 3}
+    - {fileID: 21300000, guid: a8401064ac865453aa223145c0fc3e93, type: 3}
+    up:
+    - {fileID: 21300000, guid: ee9a13f78c28f42a2b2f0a0979447480, type: 3}
+    - {fileID: 21300000, guid: 8a5677978da9947eebcdb06df8c5e11a, type: 3}
+    - {fileID: 21300000, guid: 712dbc28a2ca14e21afc96e3834a8ecf, type: 3}
+    - {fileID: 21300000, guid: 8015da781072b4b33a98b1bb62f102a6, type: 3}
+    side:
+    - {fileID: 21300000, guid: bcfc11f0a01a043ceae1173da64f4eee, type: 3}
+    - {fileID: 21300000, guid: 472e432bfd5a444cbbfb65b35af8e6d6, type: 3}
+    - {fileID: 21300000, guid: e3a0ce6afc13e4dc688183000a620937, type: 3}
+    - {fileID: 21300000, guid: e261839084a3240cdacd9208389e8be0, type: 3}
+    diagDown: []
+    diagUp: []
+    fps: 8
+    loop: 1
+  - name: draw
+    down:
+    - {fileID: 21300000, guid: 5ffb0fe157bdb485da1828ee584f264e, type: 3}
+    - {fileID: 21300000, guid: 22d26e701063740d6b623bdfbeac7366, type: 3}
+    up:
+    - {fileID: 21300000, guid: 081cd1bce5b8c42b0bec2b37cb76a5e2, type: 3}
+    - {fileID: 21300000, guid: ea01d08fa4919471981b63485e1ea83f, type: 3}
+    side:
+    - {fileID: 21300000, guid: f160eb7af9bfb483c8bf2a78d5458f63, type: 3}
+    - {fileID: 21300000, guid: ef4a56dd16b36413fae0b45cfa5fe103, type: 3}
+    diagDown: []
+    diagUp: []
+    fps: 4
+    loop: 0
+  - name: shoot
+    down:
+    - {fileID: 21300000, guid: f0a7b7a5337eb47a3bc9af62639b9921, type: 3}
+    up:
+    - {fileID: 21300000, guid: 99a9a1567610e4d009464a1fe77be28f, type: 3}
+    side:
+    - {fileID: 21300000, guid: 9b145a126594e48c3b06d7eb22d08324, type: 3}
+    diagDown: []
+    diagUp: []
+    fps: 8
+    loop: 0
+  - name: hurt
+    down:
+    - {fileID: 21300000, guid: 6ae0799c6c71d40e19c381fa1e976878, type: 3}
+    up:
+    - {fileID: 21300000, guid: fe2dbd0e0558443019dde9a10a0b4879, type: 3}
+    side:
+    - {fileID: 21300000, guid: 90953749f09e54272a805ef4fe79206d, type: 3}
+    diagDown: []
+    diagUp: []
+    fps: 8
+    loop: 0

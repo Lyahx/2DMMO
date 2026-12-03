@@ -36,6 +36,12 @@ public static class CombatAssetsBuilder
             ThreeViews("Enemies", "boar", "charge", 2, 12f, true),
             ThreeViews("Enemies", "boar", "stun", 2, 4f, true),
             ThreeViews("Enemies", "boar", "hurt", 1, 8f, false));
+        Save("ArcherClips",
+            ThreeViews("Enemies", "archer", "idle", 2, 3f, true),
+            ThreeViews("Enemies", "archer", "walk", 4, 8f, true),
+            ThreeViews("Enemies", "archer", "draw", 2, 4f, false),  // stretched over the 0.6 s draw
+            ThreeViews("Enemies", "archer", "shoot", 1, 8f, false), // held through the recover
+            ThreeViews("Enemies", "archer", "hurt", 1, 8f, false));
 
         var fx = LoadOrCreate<FxSprites>("FxSprites");
         fx.slash = Strip("Fx", "fx_slash", 3);

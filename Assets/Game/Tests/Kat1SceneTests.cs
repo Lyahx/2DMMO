@@ -296,6 +296,29 @@ public class Kat1SceneTests
     }
 
     [Test]
+    public void ArchersAreWired()
+    {
+        var clips = AssetDatabase.LoadAssetAtPath<DirectionalClips>("Assets/Game/Data/ArcherClips.asset");
+        var arrow = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Enemies/arrow.png");
+        Assert.IsNotNull(arrow);
+        Assert.GreaterOrEqual(Named("Spawn_Archer_").Length, 3);
+        foreach (var t in Named("Spawn_Archer_"))
+        {
+            var archer = t.GetComponent<EnemySpawn>().enemy;
+            Assert.AreSame(Game.Rules.EnemyProfile.Archer, archer.Profile, t.name);
+            Assert.AreSame(Root("Hero").GetComponent<HeroCombat>(), archer.hero, t.name);
+            Assert.AreSame(t, archer.transform.parent, t.name);
+            Assert.AreSame(arrow, new SerializedObject(archer).FindProperty("arrow").objectReferenceValue, t.name);
+            var animator = archer.GetComponent<EnemyAnimator>();
+            foreach (Game.Rules.EnemyState state in System.Enum.GetValues(typeof(Game.Rules.EnemyState)))
+                Assert.IsNotNull(clips.Find(animator.ClipFor(state)), $"{t.name}: no clip for {state}");
+            Assert.AreEqual("draw", animator.ClipFor(Game.Rules.EnemyState.Draw));
+            Assert.AreEqual("shoot", animator.ClipFor(Game.Rules.EnemyState.Recover), "holds the release after the shot");
+            Assert.AreEqual(1, archer.GetComponentsInChildren<Collider>(true).Length, t.name + ": one collider, else a swing hits twice");
+        }
+    }
+
+    [Test]
     public void HeroCameraHudAndSoundAreWired()
     {
         var hero = Root("Hero");
@@ -330,7 +353,7 @@ public class Kat1SceneTests
             Assert.AreSame(AssetDatabase.LoadAssetAtPath<Sprite>($"{art}{sprite}.png"), t.GetComponent<SpriteRenderer>().sprite, name);
             Assert.IsTrue(t.GetComponents<Component>().All(c => c is Transform || c is SpriteRenderer || c is Billboard), $"{name}: sprite only (Tasks 8-10 add behaviour)");
         }
-        foreach (var t in Named("Spawn_").Where(t => !t.name.StartsWith("Spawn_Boar_"))) // the boars came in Task 6
+        foreach (var t in Named("Spawn_").Where(t => !t.name.StartsWith("Spawn_Boar_") && !t.name.StartsWith("Spawn_Archer_"))) // boars: Task 6, archers: Task 7
             Assert.AreEqual(1, t.GetComponents<Component>().Length, $"{t.name} is an empty point");
         Assert.AreEqual(1, Named("Spawn_AlphaWolf").Length);
         Assert.AreEqual(3, Named("Spawn_EliteWolf_").Length);

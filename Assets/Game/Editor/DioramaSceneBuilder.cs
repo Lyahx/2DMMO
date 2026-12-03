@@ -29,6 +29,8 @@ public static class DioramaSceneBuilder
     const string SlimeClipsPath = "Assets/Game/Data/SlimeClips.asset";
     const string WolfClipsPath = "Assets/Game/Data/WolfClips.asset";
     const string BoarClipsPath = "Assets/Game/Data/BoarClips.asset";
+    const string ArcherClipsPath = "Assets/Game/Data/ArcherClips.asset";
+    const string ArrowPath = "Assets/Art/Enemies/arrow.png";
     const string ControlsPath = "Assets/Game/Input/Controls.inputactions";
     const string UiDir = "Assets/Game/UI/";
     const string HudPanelPath = UiDir + "HudPanel.asset";
@@ -72,6 +74,8 @@ public static class DioramaSceneBuilder
         public readonly DirectionalClips SlimeClips = Load<DirectionalClips>(SlimeClipsPath);
         public readonly DirectionalClips WolfClips = Load<DirectionalClips>(WolfClipsPath);
         public readonly DirectionalClips BoarClips = Load<DirectionalClips>(BoarClipsPath);
+        public readonly DirectionalClips ArcherClips = Load<DirectionalClips>(ArcherClipsPath);
+        public readonly Sprite Arrow = Load<Sprite>(ArrowPath);
         public readonly VolumeProfile Volume = Load<VolumeProfile>(HD2DProjectSetup.VolumePath);
         public readonly Sprite Tree = Load<Sprite>(ArtDir + "spr_tree.png");
         public readonly Sprite Bush = Load<Sprite>(ArtDir + "spr_bush.png");
@@ -424,15 +428,19 @@ public static class DioramaSceneBuilder
 
     // One collider only (the CharacterController): a second one would take every swing twice.
     // The slime's jelly is 20 px (0.83 units) wide and 14 px tall; the wolf is 23 px (0.96 units) wide face on, 31 px long;
-    // the boar is about as big as the wolf (32x24 px frames) and gets the wolf's body.
+    // the boar is about as big as the wolf (32x24 px frames) and gets the wolf's body; the archer, a person, the slime's.
     internal static Enemy BuildEnemy(Inputs inputs, Transform spawn, HeroCombat hero, Enemy.Species species)
     {
-        bool slime = species == Enemy.Species.Slime;
-        var clips = species switch { Enemy.Species.Wolf => inputs.WolfClips, Enemy.Species.Boar => inputs.BoarClips, _ => inputs.SlimeClips };
+        bool slime = species == Enemy.Species.Slime, archer = species == Enemy.Species.Archer, small = slime || archer;
+        var clips = species switch
+        {
+            Enemy.Species.Wolf => inputs.WolfClips, Enemy.Species.Boar => inputs.BoarClips, Enemy.Species.Archer => inputs.ArcherClips,
+            _ => inputs.SlimeClips,
+        };
         var go = new GameObject(species.ToString());
         go.transform.SetParent(spawn, false);
         var controller = go.AddComponent<CharacterController>();
-        controller.radius = slime ? 0.35f : 0.45f;
+        controller.radius = small ? 0.35f : 0.45f;
         controller.height = controller.radius * 2f;
         controller.center = new Vector3(0f, controller.radius + controller.skinWidth, 0f);
         controller.stepOffset = 0f; // never step up onto a mate or the hero
@@ -440,7 +448,7 @@ public static class DioramaSceneBuilder
         var body = new GameObject("Body");
         body.transform.SetParent(go.transform, false);
         var renderer = AddSprite(body, clips.Find("idle").down[0], inputs.SpriteMaterial);
-        AddContactShadow(go, inputs, slime ? 0.8f : 1.1f);
+        AddContactShadow(go, inputs, small ? 0.8f : 1.1f);
 
         var enemy = go.AddComponent<Enemy>();
         SetRef(enemy, "body", renderer);
@@ -452,12 +460,14 @@ public static class DioramaSceneBuilder
         {
             var so = new SerializedObject(enemy);
             so.FindProperty("species").enumValueIndex = (int)species;
+            if (archer) so.FindProperty("arrow").objectReferenceValue = inputs.Arrow;
             so.ApplyModifiedPropertiesWithoutUndo();
             bool boar = species == Enemy.Species.Boar;
             so = new SerializedObject(animator); // idle, hurt and stun keep their names
-            so.FindProperty("move").stringValue = "run";
-            so.FindProperty("windup").stringValue = boar ? "paw" : "crouch";
-            so.FindProperty("lunge").stringValue = boar ? "charge" : "bite";
+            so.FindProperty("move").stringValue = archer ? "walk" : "run";
+            so.FindProperty("windup").stringValue = boar ? "paw" : archer ? "draw" : "crouch";
+            so.FindProperty("lunge").stringValue = boar ? "charge" : archer ? "shoot" : "bite";
+            if (archer) so.FindProperty("recover").stringValue = "shoot";
             if (boar)
             {
                 so.FindProperty("stun").stringValue = "stun";

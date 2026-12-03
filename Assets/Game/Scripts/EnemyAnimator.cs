@@ -4,20 +4,22 @@ using UnityEngine;
 // Shows the clip for the enemy's brain state, turned by its facing and the camera like the hero. The windup and the
 // lunge are stretched over their real time (the slime's squash reads as a countdown); loops run on the clock.
 // The boar's charge uses the lunge clip; while it is stunned the stars (if it has them) turn over its head.
+// The archer's draw is its windup, the shot its lunge; recover shows the release pose for the archer, idle for the rest.
 [RequireComponent(typeof(Enemy))]
 public class EnemyAnimator : MonoBehaviour
 {
     [SerializeField] DirectionalClips clips;
-    [SerializeField] string idle = "idle", move = "hop", windup = "windup", lunge = "leap", hurt = "hurt", stun = "hurt"; // the wolf: run, crouch, bite; the boar: run, paw, charge, stun (only the boar is stunned)
+    [SerializeField] string idle = "idle", move = "hop", windup = "windup", lunge = "leap", hurt = "hurt", stun = "hurt", recover = "idle"; // the wolf: run, crouch, bite; the boar: run, paw, charge, stun (only the boar is stunned); the archer: walk, draw, shoot, recover shoot
     [SerializeField] SpriteRenderer stars;
     [SerializeField] Sprite[] starFrames;
     const float StarFps = 8f;
 
     public string ClipFor(EnemyState state) => state switch
     {
-        EnemyState.Chase or EnemyState.Return => move,
-        EnemyState.Windup => windup,
-        EnemyState.Lunge or EnemyState.Charge => lunge,
+        EnemyState.Chase or EnemyState.Return or EnemyState.Retreat => move,
+        EnemyState.Windup or EnemyState.Draw => windup,
+        EnemyState.Lunge or EnemyState.Charge or EnemyState.Shoot => lunge,
+        EnemyState.Recover => recover,
         EnemyState.Stunned => stun,
         EnemyState.Hurt or EnemyState.Dead => hurt,
         _ => idle,
@@ -54,7 +56,7 @@ public class EnemyAnimator : MonoBehaviour
         var facing = HeroAnimator.ViewFacing(enemy.Facing, cameraYaw);
         var frames = clips.Get(clip.name, facing);
         if (frames == null || frames.Length == 0) return;
-        float duration = state == EnemyState.Windup ? enemy.Profile.Windup : state == EnemyState.Lunge ? enemy.Profile.LungeTime : 0f;
+        float duration = state is EnemyState.Windup or EnemyState.Draw ? enemy.Profile.Windup : state == EnemyState.Lunge ? enemy.Profile.LungeTime : 0f;
         body.sprite = frames[FrameOf(clip, frames.Length, clip.loop ? Time.time : enemy.StateTime, duration)];
         body.flipX = facing == Facing.Left;
     }

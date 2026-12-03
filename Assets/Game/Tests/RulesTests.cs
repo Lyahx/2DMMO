@@ -546,6 +546,19 @@ public class RulesTests
     }
 
     [Test]
+    public void CorneredArcherDrawsInsteadOfBackingOff()
+    {
+        var b = Chasing(EnemyProfile.Archer);
+        b.Cornered();
+        Assert.AreEqual(EnemyState.Chase, b.State, "only a retreat can be cornered");
+        b.Tick(0.1f, 2f, 0f);
+        Assert.AreEqual(EnemyState.Retreat, b.State);
+        b.Cornered();
+        Assert.AreEqual(EnemyState.Draw, b.State);
+        Assert.AreEqual(0f, b.StateTime);
+    }
+
+    [Test]
     public void ArcherHitWhileDrawingCancelsTheShot()
     {
         var p = EnemyProfile.Archer;

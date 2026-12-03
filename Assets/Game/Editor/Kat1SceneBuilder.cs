@@ -30,7 +30,7 @@ public static class Kat1SceneBuilder
     // Ground: '.' grass, '=' dirt path, ',' forest floor, '#' hedge wall (trees on top where they hide nothing).
     // On the ground (the cell takes its neighbours' ground): 't' meadow tree, 'T' dark tree, 'i' thin tree, 'o' rock,
     // 'L' light shaft, 'H' HeroStart, 'd' BossDoorStart, 'D' root wall, 'K' boss, 'G' 2nd floor gate, 'P' spring, 'C' chest,
-    // 'B' boar, 'R' archer, 'A' alpha wolf, 'E' elite wolf (points only, Tasks 7-10), 'a' 'b' 'c' slime groups, 'w' 'v' wolf pairs.
+    // 'B' boar, 'R' archer, 'A' alpha wolf, 'E' elite wolf (points only, Tasks 8-10), 'a' 'b' 'c' slime groups, 'w' 'v' wolf pairs.
     public static readonly string[] Map =
     {
         "################################",
@@ -305,12 +305,12 @@ public static class Kat1SceneBuilder
             {
                 case 'd': go = Point("BossDoorStart", null, false); break;
                 case 'K': go = Point("Spawn_Boss", Parent("Spawns"), false); break;
-                case 'B':
-                    go = Point("Spawn_Boar_", Parent("Spawns"), true);
+                case 'B': case 'R':
+                    bool boar = ch == 'B';
+                    go = Point(boar ? "Spawn_Boar_" : "Spawn_Archer_", Parent("Spawns"), true);
                     go.transform.position = at; // before the enemy: it is placed at its parent
-                    go.AddComponent<EnemySpawn>().enemy = DioramaSceneBuilder.BuildEnemy(a.Shared, go.transform, combat, Enemy.Species.Boar); // alone: no group
+                    go.AddComponent<EnemySpawn>().enemy = DioramaSceneBuilder.BuildEnemy(a.Shared, go.transform, combat, boar ? Enemy.Species.Boar : Enemy.Species.Archer); // alone: no group
                     break;
-                case 'R': go = Point("Spawn_Archer_", Parent("Spawns"), true); break;
                 case 'A': go = Point("Spawn_AlphaWolf", Parent("Spawns"), false); break;
                 case 'E': go = Point("Spawn_EliteWolf_", Parent("Spawns"), true); break;
                 case 'P': go = Prop("Spring", "spr_spring_0.png"); break;
