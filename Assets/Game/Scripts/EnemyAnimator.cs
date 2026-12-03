@@ -28,14 +28,20 @@ public class EnemyAnimator : MonoBehaviour
 
     void LateUpdate()
     {
-        var enemy = GetComponent<Enemy>();
         var cam = Camera.main;
+        if (cam != null) Show(cam.transform.eulerAngles.y);
+    }
+
+    /// <summary>Puts the current frame on the body as seen from a camera at this yaw (4 views, Karar #40).</summary>
+    public void Show(float cameraYaw)
+    {
+        var enemy = GetComponent<Enemy>();
         var body = enemy.Body;
-        if (clips == null || body == null || cam == null) return;
+        if (clips == null || body == null) return;
         var state = enemy.State;
         var clip = clips.Find(ClipFor(state));
         if (clip == null) return;
-        var facing = HeroAnimator.ViewFacing(enemy.Facing, cam.transform.eulerAngles.y);
+        var facing = HeroAnimator.ViewFacing(enemy.Facing, cameraYaw);
         var frames = clips.Get(clip.name, facing);
         if (frames == null || frames.Length == 0) return;
         float duration = state == EnemyState.Windup ? enemy.Profile.Windup : state == EnemyState.Lunge ? enemy.Profile.LungeTime : 0f;

@@ -26,7 +26,7 @@ namespace Game.Rules
         {
             MaxHp = Tuning.WolfHp, Damage = Tuning.WolfDamage, Notice = Tuning.WolfNotice, Windup = Tuning.WolfWindup,
             AttackRange = 1.8f, LungeTime = 0.3f, Recover = 0.7f, HurtTime = 0.25f,
-            ChaseSpeed = 3.5f, LungeSpeed = 7f, ReturnSpeed = 4f,
+            ChaseSpeed = 4.5f, LungeSpeed = 2.5f / 0.3f, ReturnSpeed = 4f, // a running hero (5) gets away; the bite covers 2.5 units
         };
     }
 }

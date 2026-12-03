@@ -2,7 +2,7 @@ using Game.Rules;
 using UnityEngine;
 
 // Where one enemy (its child) lives: its home, its group (mates within GroupAlertRadius join a chase) and its respawn,
-// RespawnSeconds after it died. An empty spawn (enemy null) is a spot waiting for its enemy (the wolves, Task 8).
+// RespawnSeconds after it died.
 public class EnemySpawn : MonoBehaviour
 {
     public string group;

@@ -274,6 +274,18 @@ public class RulesTests
         Assert.AreEqual(0.35f, EnemyProfile.Wolf.Windup);
     }
 
+    [Test]
+    public void WolfProfileMatchesThePlan()
+    {
+        var w = EnemyProfile.Wolf;
+        Assert.AreEqual(50, w.MaxHp);
+        Assert.AreEqual(10, w.Damage);
+        Assert.AreEqual(7f, w.Notice);
+        Assert.AreEqual(0.35f, w.Windup);
+        Assert.AreEqual(4.5f, w.ChaseSpeed, "faster than a walking hero (3), slower than a running one (5)");
+        Assert.AreEqual(2.5f, w.LungeSpeed * w.LungeTime, 1e-3f, "the bite lunges 2.5 units");
+    }
+
     [TestCaseSource(nameof(Profiles))]
     public void IdleOutsideNoticeRangeThenChaseInside(EnemyProfile p)
     {

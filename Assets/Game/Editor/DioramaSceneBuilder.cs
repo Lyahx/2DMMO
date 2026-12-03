@@ -24,6 +24,7 @@ public static class DioramaSceneBuilder
     const string HeroClipsPath = "Assets/Game/Data/HeroCombatClips.asset";
     const string FxSpritesPath = "Assets/Game/Data/FxSprites.asset";
     const string SlimeClipsPath = "Assets/Game/Data/SlimeClips.asset";
+    const string WolfClipsPath = "Assets/Game/Data/WolfClips.asset";
     const string ControlsPath = "Assets/Game/Input/Controls.inputactions";
 
     // A 32 px tile is 32/24 units (PPU 24), so one texel is 1/24 unit when a texture repeats this often per unit.
@@ -40,7 +41,7 @@ public static class DioramaSceneBuilder
     };
 
     // Enemy homes outside their notice radius from HeroStart (the origin): slimes >= 6 units, in the start camera's view
-    // (top corners) so the player sees them at once; wolves >= 8 (wolves come in Task 8).
+    // (top corners) so the player sees them at once; wolves >= 8, off screen to the top right.
     static readonly (string name, float x, float z, string group, bool slime)[] Spawns =
     {
         ("Slime_A0", -6f, 4.8f, "SlimesA", true), ("Slime_A1", -3.2f, 5.6f, "SlimesA", true),
@@ -62,6 +63,7 @@ public static class DioramaSceneBuilder
         public readonly DirectionalClips HeroClips = Load<DirectionalClips>(HeroClipsPath);
         public readonly FxSprites Fx = Load<FxSprites>(FxSpritesPath);
         public readonly DirectionalClips SlimeClips = Load<DirectionalClips>(SlimeClipsPath);
+        public readonly DirectionalClips WolfClips = Load<DirectionalClips>(WolfClipsPath);
         public readonly VolumeProfile Volume = Load<VolumeProfile>(HD2DProjectSetup.VolumePath);
         public readonly Sprite Tree = Load<Sprite>(ArtDir + "spr_tree.png");
         public readonly Sprite Bush = Load<Sprite>(ArtDir + "spr_bush.png");
@@ -326,31 +328,45 @@ public static class DioramaSceneBuilder
             spawnGo.transform.position = new Vector3(x, 0f, z);
             var spawn = spawnGo.AddComponent<EnemySpawn>();
             spawn.group = group;
-            if (slime) spawn.enemy = BuildSlime(inputs, spawnGo.transform, hero);
+            spawn.enemy = BuildEnemy(inputs, spawnGo.transform, hero, slime);
         }
     }
 
     // One collider only (the CharacterController): a second one would take every swing twice.
-    static Enemy BuildSlime(Inputs inputs, Transform spawn, HeroCombat hero)
+    // The slime's jelly is 20 px (0.83 units) wide and 14 px tall; the wolf is 23 px (0.96 units) wide face on, 31 px long.
+    static Enemy BuildEnemy(Inputs inputs, Transform spawn, HeroCombat hero, bool slime)
     {
-        var go = new GameObject("Slime");
+        var clips = slime ? inputs.SlimeClips : inputs.WolfClips;
+        var go = new GameObject(slime ? "Slime" : "Wolf");
         go.transform.SetParent(spawn, false);
         var controller = go.AddComponent<CharacterController>();
-        controller.radius = 0.35f; // the jelly is 20 px (0.83 units) wide and 14 px tall
-        controller.height = 0.7f;
-        controller.center = new Vector3(0f, 0.35f + controller.skinWidth, 0f);
+        controller.radius = slime ? 0.35f : 0.45f;
+        controller.height = controller.radius * 2f;
+        controller.center = new Vector3(0f, controller.radius + controller.skinWidth, 0f);
         controller.stepOffset = 0f; // never step up onto a mate or the hero
 
         var body = new GameObject("Body");
         body.transform.SetParent(go.transform, false);
-        var renderer = AddSprite(body, inputs.SlimeClips.Find("idle").down[0], inputs.SpriteMaterial);
-        AddContactShadow(go, inputs, 0.8f);
+        var renderer = AddSprite(body, clips.Find("idle").down[0], inputs.SpriteMaterial);
+        AddContactShadow(go, inputs, slime ? 0.8f : 1.1f);
 
         var enemy = go.AddComponent<Enemy>();
         SetRef(enemy, "body", renderer);
         enemy.hero = hero;
         SetRef(go.AddComponent<SpriteFlash>(), "body", renderer);
-        SetRef(go.AddComponent<EnemyAnimator>(), "clips", inputs.SlimeClips);
+        var animator = go.AddComponent<EnemyAnimator>();
+        SetRef(animator, "clips", clips);
+        if (!slime)
+        {
+            var so = new SerializedObject(enemy);
+            so.FindProperty("species").enumValueIndex = (int)Enemy.Species.Wolf;
+            so.ApplyModifiedPropertiesWithoutUndo();
+            so = new SerializedObject(animator); // idle and hurt keep their names
+            so.FindProperty("move").stringValue = "run";
+            so.FindProperty("windup").stringValue = "crouch";
+            so.FindProperty("lunge").stringValue = "bite";
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
         foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = HeroCombat.EnemyLayer;
         return enemy;
     }

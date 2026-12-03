@@ -182,11 +182,12 @@ public class DioramaSceneTests
 
         var spawns = Root("Enemies").GetComponentsInChildren<EnemySpawn>(true);
         Assert.AreEqual(6, spawns.Length);
-        var slimes = spawns.Where(s => s.enemy != null).ToArray();
+        Assert.IsTrue(spawns.All(s => s.enemy != null), "every spawn has its enemy");
+        var slimes = spawns.Where(s => s.enemy.Profile == Game.Rules.EnemyProfile.Slime).ToArray();
         Assert.AreEqual(4, slimes.Length, "4 slimes");
         CollectionAssert.AreEquivalent(new[] { 2, 2 }, slimes.GroupBy(s => s.group).Select(g => g.Count()), "in two groups of two");
-        var wolves = spawns.Where(s => s.enemy == null).ToArray(); // wolves come in Task 8
-        Assert.AreEqual(2, wolves.Length);
+        var wolves = spawns.Where(s => s.enemy.Profile == Game.Rules.EnemyProfile.Wolf).ToArray();
+        Assert.AreEqual(2, wolves.Length, "2 wolves");
         Assert.AreEqual(1, wolves.Select(s => s.group).Distinct().Count(), "the wolves stand together");
         Assert.IsFalse(wolves.Any(w => slimes.Any(s => s.group == w.group)));
 
@@ -196,7 +197,7 @@ public class DioramaSceneTests
         {
             var p = spawn.transform.position;
             // outside the notice radius (slime 5, wolf 7) with a unit to spare: a respawned hero is never jumped at once
-            Assert.GreaterOrEqual(Flat(p, start.position), spawn.enemy != null ? 6f : 8f, spawn.name);
+            Assert.GreaterOrEqual(Flat(p, start.position), wolves.Contains(spawn) ? 8f : 6f, spawn.name);
             Assert.Less(Mathf.Max(Mathf.Abs(p.x), Mathf.Abs(p.z)), 14f, spawn.name + " on the ground");
             foreach (Transform rock in Root("Rocks").transform)
                 Assert.Greater(Flat(p, rock.position), rock.localScale.x + 0.5f, $"{spawn.name} inside {rock.name}");
@@ -205,14 +206,22 @@ public class DioramaSceneTests
     }
 
     [Test]
-    public void SlimesAreWired()
+    public void EnemiesAreWired()
     {
         var heroCombat = Root("Hero").GetComponent<HeroCombat>();
-        var clips = AssetDatabase.LoadAssetAtPath<DirectionalClips>("Assets/Game/Data/SlimeClips.asset");
+        var slimeClips = AssetDatabase.LoadAssetAtPath<DirectionalClips>("Assets/Game/Data/SlimeClips.asset");
+        var wolfClips = AssetDatabase.LoadAssetAtPath<DirectionalClips>("Assets/Game/Data/WolfClips.asset");
         var material = AssetDatabase.LoadAssetAtPath<Material>("Assets/Game/Materials/HD2DSprite.mat");
-        foreach (var spawn in Root("Enemies").GetComponentsInChildren<EnemySpawn>(true).Where(s => s.enemy != null))
+        foreach (var spawn in Root("Enemies").GetComponentsInChildren<EnemySpawn>(true))
         {
             var enemy = spawn.enemy;
+            Assert.IsNotNull(enemy, spawn.name);
+            bool wolf = spawn.name.StartsWith("Wolf");
+            Assert.AreSame(wolf ? Game.Rules.EnemyProfile.Wolf : Game.Rules.EnemyProfile.Slime, enemy.Profile, spawn.name);
+            var clips = wolf ? wolfClips : slimeClips;
+            var animator = enemy.GetComponent<EnemyAnimator>();
+            foreach (Game.Rules.EnemyState state in System.Enum.GetValues(typeof(Game.Rules.EnemyState)))
+                Assert.IsNotNull(clips.Find(animator.ClipFor(state)), $"{spawn.name}: no clip for {state}");
             Assert.AreSame(spawn.transform, enemy.transform.parent, spawn.name);
             Assert.AreEqual(Vector3.zero, enemy.transform.localPosition, spawn.name);
             Assert.AreSame(heroCombat, enemy.hero, spawn.name);
@@ -220,7 +229,7 @@ public class DioramaSceneTests
             Assert.AreEqual(0f, enemy.GetComponent<CharacterController>().stepOffset, spawn.name + " never steps up onto a body");
             foreach (var t in enemy.GetComponentsInChildren<Transform>(true)) Assert.AreEqual(HeroCombat.EnemyLayer, t.gameObject.layer, t.name);
             Assert.IsNotNull(enemy.GetComponent<SpriteFlash>(), spawn.name);
-            Assert.AreSame(clips, Field(enemy.GetComponent<EnemyAnimator>(), "clips"), spawn.name);
+            Assert.AreSame(clips, Field(animator, "clips"), spawn.name);
             var body = enemy.Body;
             Assert.IsNotNull(body.sprite, spawn.name);
             Assert.AreSame(material, body.sharedMaterial, spawn.name);
@@ -228,6 +237,24 @@ public class DioramaSceneTests
             Assert.AreSame(body, Field(enemy.GetComponent<SpriteFlash>(), "body"), spawn.name);
             Assert.IsNotNull(enemy.transform.Find("Shadow"), spawn.name + " contact shadow");
         }
+    }
+
+    [Test]
+    public void WolfTurnsWithTheCamera()
+    {
+        var wolf = Root("Enemies").GetComponentsInChildren<EnemySpawn>(true).First(s => s.name == "Wolf_0").enemy;
+        var clips = AssetDatabase.LoadAssetAtPath<DirectionalClips>("Assets/Game/Data/WolfClips.asset").Find("idle");
+        var animator = wolf.GetComponent<EnemyAnimator>();
+        Assert.AreEqual(Vector3.back, wolf.Facing, "idle wolves look at the start camera");
+        animator.Show(0f);
+        CollectionAssert.Contains(clips.down, wolf.Body.sprite, "yaw 0: faces the camera");
+        // the camera turned 90 (looking along +x): a wolf looking along -z is seen side on, heading screen right
+        animator.Show(90f);
+        CollectionAssert.Contains(clips.side, wolf.Body.sprite, "yaw 90: side view");
+        Assert.IsFalse(wolf.Body.flipX, "yaw 90: heads right");
+        animator.Show(270f);
+        CollectionAssert.Contains(clips.side, wolf.Body.sprite, "yaw 270: side view");
+        Assert.IsTrue(wolf.Body.flipX, "yaw 270: heads left");
     }
 
     [Test]
