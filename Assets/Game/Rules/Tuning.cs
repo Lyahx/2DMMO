@@ -38,6 +38,8 @@ namespace Game.Rules
 
         // Skills
         public const float DashDistance = 5f;
+        public const float DashTime = 0.2f;        // seconds the dash takes
+        public const float DashHitRadius = 1f;     // enemies this close to the dashing hero are hit (once per dash)
         public const float DashMultiplier = 1.5f;
         public const float DashCooldown = 4f;
         public const float SpinRadius = 2f;
@@ -46,7 +48,9 @@ namespace Game.Rules
         public const float PowerWindup = 0.5f;
         public const float PowerMultiplier = 3f;
         public const float PowerCooldown = 10f;
-        public const float PowerKnockback = 6f;
+        public const float PowerKnockback = 6f;     // units the power strike launches its target
+        public const float SkillSwingTime = 0.3f;  // the spin, and the power strike's blow, play the swing this long
+        public const float SpinFxSeconds = 0.25f;  // the spin ring stays on the ground this long
 
         // Enemies (EnemyProfile adds the numbers the spec leaves open: speeds, recover/hurt times, attack range)
         public const int SlimeHp = 30;

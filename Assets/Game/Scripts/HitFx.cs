@@ -18,6 +18,20 @@ public class HitFx : MonoBehaviour
     public GameObject Slash(int step, Vector3 center, Vector3 facing) =>
         SpriteFx.Spawn("Slash", new[] { sprites.slash[step] }, Tuning.SlashSeconds, center, SlashRotation(facing), false);
 
+    public GameObject Spin(Vector3 center) =>
+        SpriteFx.Spawn("Spin", new[] { sprites.spin }, Tuning.SpinFxSeconds, center, SlashRotation(Vector3.right), false);
+
+    public GameObject Shock(Vector3 center, Vector3 facing) =>
+        SpriteFx.Spawn("Shock", new[] { sprites.shock }, Tuning.SkillSwingTime, center, SlashRotation(facing), false);
+
+    // Blinks above the hero's head for the whole windup and moves with it (a knockback during the windup).
+    public GameObject Charge(Transform hero, float height)
+    {
+        var go = SpriteFx.Spawn("Charge", sprites.charge, Tuning.PowerWindup, hero.position + Vector3.up * height, Quaternion.identity, true);
+        go.transform.SetParent(hero, true);
+        return go;
+    }
+
     public GameObject Spark(Vector3 point) =>
         SpriteFx.Spawn("Spark", sprites.spark, Tuning.SparkSeconds, Forward(point), Quaternion.identity, true);
 

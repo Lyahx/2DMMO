@@ -56,29 +56,31 @@ public class HeroMover : MonoBehaviour
         runAction?.Disable();
     }
 
-    void Update()
+    void Update() => Tick(Time.deltaTime);
+
+    public void Tick(float dt)
     {
         float speed = runAction != null && runAction.IsPressed() ? runSpeed : walkSpeed;
         bool free = combat == null || combat.State == HeroCombat.CombatState.Free;
         var input = InputDirection;
         var velocity = free ? input * speed : Vector3.zero;
-        var step = velocity * Time.deltaTime;
+        var step = velocity * dt;
         bool pushed = pushLeft > 0f;
         if (pushed)
         {
-            step = pushVelocity * Mathf.Min(pushLeft, Time.deltaTime); // the last frame covers only what is left: exact distance
-            pushLeft -= Time.deltaTime;
+            step = pushVelocity * Mathf.Min(pushLeft, dt); // the last frame covers only what is left: exact distance
+            pushLeft -= dt;
         }
 
         // small downward push while grounded keeps isGrounded true on the next frame
-        fallSpeed = controller.isGrounded ? -1f : fallSpeed + Gravity * Time.deltaTime;
-        controller.Move(step + Vector3.up * fallSpeed * Time.deltaTime);
+        fallSpeed = controller.isGrounded ? -1f : fallSpeed + Gravity * dt;
+        controller.Move(step + Vector3.up * fallSpeed * dt);
 
         // face where the player pushes, but pick walk/idle from the real speed so pushing into a rock idles
         var moved = controller.velocity;
         moved.y = 0f;
         // a push (roll, swing step) plays its own clip: its speed must not leak into a run frame when the clip ends
-        animSpeed = SmoothSpeed(animSpeed, pushed ? 0f : moved.magnitude, Time.deltaTime);
+        animSpeed = SmoothSpeed(animSpeed, pushed ? 0f : moved.magnitude, dt);
         if (animator != null) animator.Drive(velocity, AnimSpeed(animSpeed, velocity.magnitude, free ? input.magnitude : 0f));
     }
 

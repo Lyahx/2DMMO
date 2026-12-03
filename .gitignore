@@ -22,3 +22,6 @@ __pycache__/
 
 # Pre-git folder snapshots (git history replaces them)
 .superpowers/sdd/*/snap-*/
+
+# Test runner output (regenerated each run)
+.superpowers/sdd/*/last_test.json

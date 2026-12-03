@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 
 // The hero's fighting: the 3-hit combo and the roll, and taking hits. Rules (ComboTracker, Cooldown, Health) decide,
 // this applies them through HeroMover.Push and HeroAnimator.PlayClip. Every direction here is the hero's world
-// facing, never the camera's. Skills come in Task 7 (their inputs and cooldowns are already here for the HUD).
+// facing, never the camera's. The three skills (1 dash, 2 spin, 3 power strike) cut the combo like the roll does.
 [DefaultExecutionOrder(-10)] // before HeroMover, so a swing started this frame already stops the walk
 public class HeroCombat : MonoBehaviour, IHittable
 {
@@ -14,6 +14,8 @@ public class HeroCombat : MonoBehaviour, IHittable
     public const int HeroLayer = 8, EnemyLayer = 9;
     const float HurtNumberHeight = 1.4f; // above the hero's head
     static readonly Color HurtNumberColor = new Color(1f, 0.3f, 0.3f);
+    static readonly float[] SkillCooldowns = { Tuning.DashCooldown, Tuning.SpinCooldown, Tuning.PowerCooldown };
+    const int Dash = 0, Spin = 1, Power = 2;
 
     [SerializeField] InputActionReference attack, dodge, skill1, skill2, skill3;
 
@@ -21,9 +23,11 @@ public class HeroCombat : MonoBehaviour, IHittable
     readonly Cooldown[] skillCooldowns = { new Cooldown(), new Cooldown(), new Cooldown() };
     readonly List<System.Numerics.Vector2> aimOffsets = new List<System.Numerics.Vector2>();
     readonly List<Vector3> aimDirections = new List<Vector3>();
+    readonly HashSet<IHittable> dashHit = new HashSet<IHittable>(); // each enemy once per dash
     float stateTime, swingDuration;
-    bool swingHit;
-    Vector3 swingFacing;
+    bool swingHit, powerStruck;
+    int skill;
+    Vector3 swingFacing; // the swing's, or the skill's
 
     public CombatState State { get; private set; }
     public Health Health { get; } = new Health(Tuning.HeroMaxHp);
@@ -53,6 +57,9 @@ public class HeroCombat : MonoBehaviour, IHittable
     {
         if (attack != null && attack.action.WasPressedThisFrame()) Attack();
         if (dodge != null && dodge.action.WasPressedThisFrame()) Dodge();
+        if (skill1 != null && skill1.action.WasPressedThisFrame()) UseSkill(Dash);
+        if (skill2 != null && skill2.action.WasPressedThisFrame()) UseSkill(Spin);
+        if (skill3 != null && skill3.action.WasPressedThisFrame()) UseSkill(Power);
         Tick(Time.deltaTime);
     }
 
@@ -84,6 +91,29 @@ public class HeroCombat : MonoBehaviour, IHittable
             Physics.IgnoreLayerCollision(HeroLayer, EnemyLayer, false);
             State = CombatState.Free;
         }
+        else if (State == CombatState.Skill) TickSkill();
+    }
+
+    void TickSkill()
+    {
+        if (skill == Dash)
+        {
+            if (Strike(Tuning.DashHitRadius, Tuning.DashMultiplier, Tuning.ComboKnockback, 0f, null, dashHit)) HitStop.Request(Tuning.HitStopNormal);
+            if (stateTime < Tuning.DashTime) return;
+            Physics.IgnoreLayerCollision(HeroLayer, EnemyLayer, false);
+        }
+        else if (skill == Power && !powerStruck)
+        {
+            if (stateTime < Tuning.PowerWindup) return;
+            powerStruck = true;
+            Animator.PlayClip("swing", Tuning.SkillSwingTime);
+            var fx = GetComponent<HitFx>();
+            if (fx != null) fx.Shock(transform.position + swingFacing * (Tuning.HitRange / 2f), swingFacing);
+            if (Strike(Tuning.HitRange, Tuning.PowerMultiplier, 0f, Tuning.PowerKnockback, o => InHitArc(swingFacing, o))) HitStop.Request(Tuning.HitStopHeavy);
+            return;
+        }
+        else if (stateTime < (skill == Power ? Tuning.PowerWindup : 0f) + Tuning.SkillSwingTime) return; // the spin or the blow plays out
+        State = CombatState.Free;
     }
 
     // A press mid-swing is queued by the combo; anywhere else but Free it is dropped.
@@ -106,6 +136,41 @@ public class HeroCombat : MonoBehaviour, IHittable
         Physics.IgnoreLayerCollision(HeroLayer, EnemyLayer, true);
         Mover.Push(dir * (Tuning.RollDistance / Tuning.RollDuration), Tuning.RollDuration);
         Animator.PlayClip("roll", Tuning.RollDuration);
+    }
+
+    /// <summary>0 dash, 1 spin, 2 power strike. Starts from Free or mid-combo (cutting it); on cooldown it does nothing.</summary>
+    public void UseSkill(int index)
+    {
+        if ((State != CombatState.Free && State != CombatState.Swing) || !skillCooldowns[index].Ready) return;
+        combo.Cancel(); // the queued press goes with it
+        skillCooldowns[index].Start(SkillCooldowns[index]);
+        skill = index;
+        State = CombatState.Skill;
+        stateTime = 0f;
+        swingFacing = index == Power ? AimAssisted(Heading()) : Heading();
+        Animator.Drive(swingFacing, 0f);
+        Mover.Push(Vector3.zero, 0f); // a combo step stops here
+        var fx = GetComponent<HitFx>();
+        if (index == Dash)
+        {
+            dashHit.Clear();
+            Physics.IgnoreLayerCollision(HeroLayer, EnemyLayer, true);
+            Mover.Push(swingFacing * (Tuning.DashDistance / Tuning.DashTime), Tuning.DashTime);
+            Animator.PlayClip("swing", Tuning.DashTime);
+            if (fx != null) fx.Slash(Tuning.ComboMultipliers.Length - 1, transform.position + Vector3.up * Tuning.SlashHeight, swingFacing);
+        }
+        else if (index == Spin)
+        {
+            Animator.PlayClip("swing", Tuning.SkillSwingTime);
+            if (fx != null) fx.Spin(transform.position + Vector3.up * 0.05f);
+            if (Strike(Tuning.SpinRadius, Tuning.SpinMultiplier, Tuning.ComboKnockback, 0f, null)) HitStop.Request(Tuning.HitStopNormal);
+        }
+        else
+        {
+            powerStruck = false;
+            Animator.PlayClip(null, 0f); // stands still through the windup
+            if (fx != null) fx.Charge(transform, HurtNumberHeight);
+        }
     }
 
     public int TakeHit(HitInfo hit)
@@ -198,17 +263,27 @@ public class HeroCombat : MonoBehaviour, IHittable
         if (fx != null) fx.Slash(combo.Step, transform.position + Vector3.up * Tuning.SlashHeight, swingFacing);
     }
 
-    // shortcut: an enemy with two colliders in the arc is hit twice; fine while every enemy has one, dedupe if that changes.
     void HitInFront()
     {
-        int damage = Damage.Of(Tuning.HeroAttack, Tuning.ComboMultipliers[combo.Step]);
+        // the last combo step hits harder, so it freezes longer
+        if (Strike(Tuning.HitRange, Tuning.ComboMultipliers[combo.Step], Tuning.ComboKnockback, 0f, o => InHitArc(swingFacing, o)))
+            HitStop.Request(combo.Step == Tuning.ComboMultipliers.Length - 1 ? Tuning.HitStopHeavy : Tuning.HitStopNormal);
+    }
+
+    // Hits every live enemy within radius whose offset (collider centre minus hero) passes inArea (null: all), each one
+    // at most once if `once` is given, with the combo's flash, spark and number. True if any blow landed.
+    // shortcut: an enemy with two colliders in range is hit twice (without `once`); fine while every enemy has one.
+    bool Strike(float radius, float multiplier, float knockback, float launch, System.Predicate<Vector3> inArea, HashSet<IHittable> once = null)
+    {
+        int damage = Damage.Of(Tuning.HeroAttack, multiplier);
         var fx = GetComponent<HitFx>();
         bool landed = false;
-        foreach (var c in Physics.OverlapSphere(transform.position, Tuning.HitRange, 1 << EnemyLayer))
+        foreach (var c in Physics.OverlapSphere(transform.position, radius, 1 << EnemyLayer))
         {
             var target = c.GetComponentInParent<IHittable>();
-            if (target == null || !target.Alive || !InHitArc(swingFacing, c.bounds.center - transform.position)) continue;
-            int dealt = target.TakeHit(new HitInfo { damage = damage, from = transform.position, knockback = Tuning.ComboKnockback });
+            if (target == null || !target.Alive || (inArea != null && !inArea(c.bounds.center - transform.position))) continue;
+            if (once != null && !once.Add(target)) continue;
+            int dealt = target.TakeHit(new HitInfo { damage = damage, from = transform.position, knockback = knockback, launch = launch });
             if (dealt <= 0) continue;
             landed = true;
             var flash = c.GetComponentInParent<SpriteFlash>();
@@ -218,8 +293,7 @@ public class HeroCombat : MonoBehaviour, IHittable
             fx.Spark(b.center);
             fx.Number(dealt, new Vector3(b.center.x, b.max.y, b.center.z), Color.white);
         }
-        // the last combo step hits harder, so it freezes longer
-        if (landed) HitStop.Request(combo.Step == Tuning.ComboMultipliers.Length - 1 ? Tuning.HitStopHeavy : Tuning.HitStopNormal);
+        return landed;
     }
 
     /// <summary>Offset is target minus hero; height is ignored. In front within HitRange and half of HitArcDegrees either side.</summary>
