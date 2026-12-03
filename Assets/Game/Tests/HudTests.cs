@@ -1,0 +1,111 @@
+using System.Linq;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.UIElements;
+
+// The HUD's layout (Hud.uxml) and what Hud draws from HeroCombat. The tree is cloned without a panel, so the checks read
+// the styles Hud writes (art pixels), not a computed layout.
+public class HudTests
+{
+    const string UxmlPath = "Assets/Game/UI/Hud.uxml";
+    const int FillWidth = 60, CoverHeight = 16; // ui_hp_fill width, the slot's 16 x 16 icon area
+
+    GameObject heroGo, hudGo;
+    HeroCombat combat;
+    Hud hud;
+    VisualElement root;
+
+    [SetUp]
+    public void Make()
+    {
+        heroGo = new GameObject("HudTestHero");
+        combat = heroGo.AddComponent<HeroCombat>();
+        hudGo = new GameObject("HudTestHud");
+        hud = hudGo.AddComponent<Hud>();
+        root = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>(UxmlPath).Instantiate();
+        hud.Attach(root);
+    }
+
+    [TearDown]
+    public void Clean()
+    {
+        Object.DestroyImmediate(heroGo);
+        Object.DestroyImmediate(hudGo);
+    }
+
+    static float Px(StyleLength length)
+    {
+        Assert.AreEqual(LengthUnit.Pixel, length.value.unit);
+        return length.value.value;
+    }
+
+    VisualElement Cover(string slot) => root.Q(slot).Q(className: "hud-cover");
+
+    [Test]
+    public void UxmlHasHealthBarAndFourSlots()
+    {
+        Assert.IsNotNull(root.Q("hpFrame"));
+        Assert.IsNotNull(root.Q("hpFill"));
+        var slots = root.Query(className: "hud-slot").ToList();
+        CollectionAssert.AreEqual(new[] { "slotDodge", "slotDash", "slotSpin", "slotPower" }, slots.Select(s => s.name));
+        CollectionAssert.AreEqual(new[] { "Space", "1", "2", "3" }, slots.Select(s => s.Q<Label>(className: "hud-key").text));
+        foreach (var s in slots)
+        {
+            Assert.IsNotNull(s.Q(className: "hud-icon"), s.name);
+            Assert.IsNotNull(s.Q(className: "hud-cover"), s.name);
+            Assert.IsNotNull(s.Q(className: "hud-flash"), s.name);
+        }
+    }
+
+    [Test]
+    public void FillFollowsHealth()
+    {
+        hud.Bind(combat);
+        Assert.AreEqual(FillWidth, Px(root.Q("hpFill").style.width));
+
+        combat.Health.TakeDamage(combat.Health.Max / 2);
+        hud.Refresh(0f);
+        Assert.AreEqual(FillWidth / 2, Px(root.Q("hpFill").style.width), "50% health = half the bar");
+    }
+
+    [Test]
+    public void CooldownCoversItsShareOfTheSlot()
+    {
+        var spin = combat.SkillCooldown(1);
+        spin.Start(2f);
+        spin.Tick(1f); // Fraction01 0.5
+        hud.Bind(combat);
+        Assert.AreEqual(CoverHeight / 2, Px(Cover("slotSpin").style.height), "half the wait left = half the slot covered");
+        foreach (var ready in new[] { "slotDodge", "slotDash", "slotPower" })
+            Assert.AreEqual(0f, Px(Cover(ready).style.height), $"{ready} is ready: no cover");
+    }
+
+    [Test]
+    public void SlotFlashesBrieflyWhenReady()
+    {
+        var flash = root.Q("slotDodge").Q(className: "hud-flash");
+        combat.DodgeCooldown.Start(1f);
+        hud.Bind(combat);
+        Assert.IsFalse(flash.ClassListContains("hud-flash--on"), "no flash while cooling");
+
+        combat.DodgeCooldown.Tick(1f);
+        hud.Refresh(0.02f);
+        Assert.IsTrue(flash.ClassListContains("hud-flash--on"), "flash the frame it becomes ready");
+        hud.Refresh(0.1f);
+        Assert.IsTrue(flash.ClassListContains("hud-flash--on"), "still flashing at 0.12 s");
+        hud.Refresh(0.1f);
+        Assert.IsFalse(flash.ClassListContains("hud-flash--on"), "flash over after ~0.15 s");
+        hud.Refresh(0.1f);
+        Assert.IsFalse(flash.ClassListContains("hud-flash--on"), "staying ready does not flash again");
+    }
+
+    [TestCase(360, 1)]
+    [TestCase(719, 1)]
+    [TestCase(720, 2)]
+    [TestCase(857, 2)] // the Editor's Free Aspect Game view
+    [TestCase(1080, 3)]
+    [TestCase(1440, 4)]
+    [TestCase(200, 1)]
+    public void ScaleIsAWholeNumber(int height, int expected) => Assert.AreEqual(expected, Hud.ScaleFor(height));
+}

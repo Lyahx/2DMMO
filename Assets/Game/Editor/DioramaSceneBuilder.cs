@@ -9,6 +9,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
 using Object = UnityEngine.Object;
 
 // Rebuilds Assets/Scenes/Diorama.unity from scratch. The scene is made, saved and closed again as an additive
@@ -26,6 +27,8 @@ public static class DioramaSceneBuilder
     const string SlimeClipsPath = "Assets/Game/Data/SlimeClips.asset";
     const string WolfClipsPath = "Assets/Game/Data/WolfClips.asset";
     const string ControlsPath = "Assets/Game/Input/Controls.inputactions";
+    const string UiDir = "Assets/Game/UI/";
+    const string HudPanelPath = UiDir + "HudPanel.asset";
 
     // A 32 px tile is 32/24 units (PPU 24), so one texel is 1/24 unit when a texture repeats this often per unit.
     const float TilesPerUnit = 24f / 32f;
@@ -79,6 +82,8 @@ public static class DioramaSceneBuilder
         public readonly InputActionReference Skill1 = ActionReference("Player/Skill1"), Skill2 = ActionReference("Player/Skill2"), Skill3 = ActionReference("Player/Skill3");
         public readonly Material Grass = LitMaterial("Ground_Grass", "tex_grass.png", Vector2.one * GroundSize * TilesPerUnit);
         public readonly Material Dirt = LitMaterial("Ground_Dirt", "tex_dirt.png", new Vector2(PathWidth, GroundSize) * TilesPerUnit);
+        public readonly VisualTreeAsset HudTree = Load<VisualTreeAsset>(UiDir + "Hud.uxml");
+        public readonly PanelSettings HudPanel = HudPanelSettings();
         public readonly Material[] RockMaterials = Rocks.Select((r, i) => LitMaterial($"Rock_{i}", "tex_rock.png", Vector2.one * r.size * TilesPerUnit)).ToArray();
 
         public Inputs()
@@ -153,6 +158,7 @@ public static class DioramaSceneBuilder
         var hero = BuildHero(inputs);
         BuildEnemies(inputs, hero.GetComponent<HeroCombat>());
         BuildCameraRig(inputs, hero);
+        BuildHud(inputs, hero.GetComponent<HeroCombat>());
     }
 
     // ---- terrain ----
@@ -397,7 +403,33 @@ public static class DioramaSceneBuilder
         SetRef(mover, "cameraPivot", rigGo.transform);
     }
 
+    static void BuildHud(Inputs inputs, HeroCombat hero)
+    {
+        var go = new GameObject("Hud");
+        var doc = go.AddComponent<UIDocument>(); // before Hud: its OnEnable makes the tree Hud.OnEnable queries
+        doc.panelSettings = inputs.HudPanel;
+        doc.visualTreeAsset = inputs.HudTree;
+        SetRef(go.AddComponent<Hud>(), "hero", hero);
+    }
+
     // ---- helpers ----
+
+    // Constant pixel size; Hud picks a whole-number scale from the screen height at runtime. Reuses the asset when it exists.
+    static PanelSettings HudPanelSettings()
+    {
+        var panel = AssetDatabase.LoadAssetAtPath<PanelSettings>(HudPanelPath);
+        if (panel == null)
+        {
+            panel = ScriptableObject.CreateInstance<PanelSettings>();
+            AssetDatabase.CreateAsset(panel, HudPanelPath);
+        }
+        panel.themeStyleSheet = Load<ThemeStyleSheet>(UiDir + "HudTheme.tss"); // the default runtime theme: the labels' font
+        panel.scaleMode = PanelScaleMode.ConstantPixelSize;
+        panel.scale = 1f;
+        panel.referenceSpritePixelsPerUnit = 24f; // PPU of the art
+        EditorUtility.SetDirty(panel);
+        return panel;
+    }
 
     static T Load<T>(string path) where T : Object
     {

@@ -286,6 +286,21 @@ public class DioramaSceneTests
     }
 
     [Test]
+    public void HudShowsTheHero()
+    {
+        var hudGo = Root("Hud");
+        var doc = hudGo.GetComponent<UnityEngine.UIElements.UIDocument>();
+        Assert.IsNotNull(doc);
+        Assert.AreSame(AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.VisualTreeAsset>("Assets/Game/UI/Hud.uxml"), doc.visualTreeAsset);
+        var panel = doc.panelSettings;
+        Assert.AreSame(AssetDatabase.LoadAssetAtPath<UnityEngine.UIElements.PanelSettings>("Assets/Game/UI/HudPanel.asset"), panel);
+        Assert.IsNotNull(panel.themeStyleSheet, "no theme = no font for the key labels");
+        // constant pixel size: Hud sets a whole-number scale at runtime (Hud.ScaleFor), so the pixel art stays sharp
+        Assert.AreEqual(UnityEngine.UIElements.PanelScaleMode.ConstantPixelSize, panel.scaleMode);
+        Assert.AreSame(Root("Hero").GetComponent<HeroCombat>(), Field(hudGo.GetComponent<Hud>(), "hero"));
+    }
+
+    [Test]
     public void SunCastsSoftShadows()
     {
         var lights = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Light>(true)).ToArray();

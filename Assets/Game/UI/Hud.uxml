@@ -1,0 +1,36 @@
+<ui:UXML xmlns:ui="UnityEngine.UIElements">
+    <ui:Style src="Hud.uss" />
+    <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
+        <ui:VisualElement name="hpFrame" class="hud-hp" picking-mode="Ignore">
+            <ui:VisualElement name="hpFill" class="hud-hp-fill" picking-mode="Ignore">
+                <ui:VisualElement class="hud-hp-fill-image" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="slots" class="hud-slots" picking-mode="Ignore">
+            <ui:VisualElement name="slotDodge" class="hud-slot" picking-mode="Ignore">
+                <ui:VisualElement name="iconDodge" class="hud-icon" picking-mode="Ignore" />
+                <ui:VisualElement class="hud-cover" picking-mode="Ignore" />
+                <ui:VisualElement class="hud-flash" picking-mode="Ignore" />
+                <ui:Label text="Space" class="hud-key" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="slotDash" class="hud-slot" picking-mode="Ignore">
+                <ui:VisualElement name="iconDash" class="hud-icon" picking-mode="Ignore" />
+                <ui:VisualElement class="hud-cover" picking-mode="Ignore" />
+                <ui:VisualElement class="hud-flash" picking-mode="Ignore" />
+                <ui:Label text="1" class="hud-key" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="slotSpin" class="hud-slot" picking-mode="Ignore">
+                <ui:VisualElement name="iconSpin" class="hud-icon" picking-mode="Ignore" />
+                <ui:VisualElement class="hud-cover" picking-mode="Ignore" />
+                <ui:VisualElement class="hud-flash" picking-mode="Ignore" />
+                <ui:Label text="2" class="hud-key" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="slotPower" class="hud-slot" picking-mode="Ignore">
+                <ui:VisualElement name="iconPower" class="hud-icon" picking-mode="Ignore" />
+                <ui:VisualElement class="hud-cover" picking-mode="Ignore" />
+                <ui:VisualElement class="hud-flash" picking-mode="Ignore" />
+                <ui:Label text="3" class="hud-key" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+    </ui:VisualElement>
+</ui:UXML>

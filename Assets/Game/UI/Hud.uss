@@ -1,0 +1,102 @@
+/* Sizes are art pixels: HudPanel scales 640x360 by a whole number, so pixels stay square. */
+.hud {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+}
+
+.hud-hp {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    width: 64px;
+    height: 10px;
+    background-image: url("project://database/Assets/Art/Ui/ui_hp_frame.png");
+}
+
+.hud-hp-fill {
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 60px;
+    height: 6px;
+    overflow: hidden;
+}
+
+.hud-hp-fill-image {
+    width: 60px;
+    height: 6px;
+    flex-shrink: 0;
+    background-image: url("project://database/Assets/Art/Ui/ui_hp_fill.png");
+}
+
+.hud-slots {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 8px;
+    flex-direction: row;
+    justify-content: center;
+}
+
+.hud-slot {
+    width: 20px;
+    height: 20px;
+    margin: 0 3px;
+    background-image: url("project://database/Assets/Art/Ui/ui_slot.png");
+}
+
+.hud-icon {
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 16px;
+    height: 16px;
+}
+
+#iconDodge { background-image: url("project://database/Assets/Art/Ui/ui_icon_dodge.png"); }
+#iconDash { background-image: url("project://database/Assets/Art/Ui/ui_icon_dash.png"); }
+#iconSpin { background-image: url("project://database/Assets/Art/Ui/ui_icon_spin.png"); }
+#iconPower { background-image: url("project://database/Assets/Art/Ui/ui_icon_power.png"); }
+
+/* bottom-anchored: its top edge starts at the slot's top and moves down as the wait runs out */
+.hud-cover {
+    position: absolute;
+    left: 2px;
+    bottom: 2px;
+    width: 16px;
+    height: 0;
+    border-top-width: 1px;
+    border-color: rgb(210, 218, 228);
+    background-color: rgba(8, 4, 12, 0.85);
+}
+
+.hud-flash {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    border-width: 1px;
+    border-color: rgb(255, 255, 255);
+    background-color: rgba(255, 255, 255, 0.35);
+    visibility: hidden;
+}
+
+.hud-flash--on {
+    visibility: visible;
+}
+
+.hud-key {
+    position: absolute;
+    right: -2px;
+    bottom: -3px;
+    padding: 0;
+    margin: 0;
+    font-size: 7px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
