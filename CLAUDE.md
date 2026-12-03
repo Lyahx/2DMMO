@@ -17,5 +17,5 @@ Bu dosya kullanıcının kalıcı talimatlarıdır. Silinmez, sadece kullanıcı
 ## Proje
 - Bu proje v1 HD-2D oyunun asıl projesi (URP 3D, Unity 6000.6.8f1), 2026-12-01'de açıldı (Karar #29).
 - Eski 2D prototip `/Users/heath/UnityProjects/2DExp` ayrı bir proje olarak olduğu gibi duruyor. Buraya kod taşınmaz, sadece referans.
-- Git yok (kullanıcı kararı). İlerleme ledger'larla tutulur: `.superpowers/sdd/<plan>/progress.md`.
+- Yerel git (Karar #41, 2026-12-03): uzak depo yok, push yok. Her görev bitince bir commit atılır. İlerleme ayrıca ledger'larda tutulur: `.superpowers/sdd/<plan>/progress.md`.
 - Editör Unity CLI ile sürülür. İki editör açık olabilir: her komutta `--project-path /Users/heath/UnityProjects/2DMMO` ver.
