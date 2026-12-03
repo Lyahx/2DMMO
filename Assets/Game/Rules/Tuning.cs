@@ -77,5 +77,46 @@ namespace Game.Rules
         public const float DirectChaseRange = 2f;     // closer than this with a clear line, an enemy walks straight at its target
         public const float SeparationRadius = 0.8f;   // enemies closer than this push each other apart...
         public const float SeparationSpeed = 1.5f;    // ...at up to this speed (units/s) when right on top of each other
+        public const float RenoticeDelay = 2f;        // after giving up on an unreachable hero, this long before noticing again
+
+        // Floor 1 enemies
+        public const int AlphaWolfHp = 150;
+        public const int AlphaWolfDamage = 16;
+        public const float AlphaWolfNotice = 7f;
+        public const float AlphaWolfChase = 4.5f;
+        public const float AlphaWolfWindup = 0.35f;
+        public const int BoarHp = 80;
+        public const int BoarDamage = 14;
+        public const float BoarWindup = 0.6f;       // pawing the ground
+        public const float BoarChargeRange = 6f;    // starts the windup inside this distance
+        public const float BoarChargeSpeed = 9f;
+        public const float BoarChargeMax = 8f;      // units a charge runs when it hits nothing
+        public const float BoarStun = 1.5f;         // after charging into a wall or tree
+        public const int ArcherHp = 50;
+        public const int ArcherDamage = 10;         // per arrow
+        public const float ArcherDraw = 0.6f;
+        public const float ArcherRetreat = 3f;      // backs off when the hero is closer than this...
+        public const float ArcherSafe = 5f;         // ...until this far
+        public const float ArcherRange = 7f;        // draws inside this distance, walks in from farther
+
+        // Boss: tree guardian
+        public const int BossHp = 800;
+        public const float BossTelegraph = 0.8f;    // red ground marker before every strike
+        public const float BossCooldown = 1.6f;     // between patterns
+        public const float BossPhase2Cooldown = 0.6f; // cooldown multiplier after the roar
+        public const float BossRoar = 1.2f;
+        public const float BossConeDegrees = 90f;   // root strike: full angle ahead...
+        public const float BossConeRange = 4f;      // ...this far
+        public const int BossConeDamage = 24;
+        public const float BossRingInner = 1.5f;    // ground slam hits between these distances
+        public const float BossRingOuter = 4f;
+        public const int BossRingDamage = 20;
+        public const int BossRainPoints = 5;        // one right on the hero, the rest round it
+        public const float BossRainRadius = 1f;
+        public const float BossRainSpread = 2.5f;   // distance of the other drops from the hero
+        public const int BossRainDamage = 18;
+        public const int BossMaxRepeat = 2;         // same pattern at most this many times in a row
+        public static readonly int[] BossWeights = { 1, 1, 1 };       // by BossPattern: cone, ring, rain
+        public static readonly int[] BossWeightsPhase2 = { 1, 1, 2 };
     }
 }

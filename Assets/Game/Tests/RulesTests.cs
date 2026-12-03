@@ -249,7 +249,7 @@ public class RulesTests
     }
 
     // ---- EnemyBrain ----
-    public static EnemyProfile[] Profiles = { EnemyProfile.Slime, EnemyProfile.Wolf };
+    public static EnemyProfile[] Profiles = { EnemyProfile.Slime, EnemyProfile.Wolf, EnemyProfile.AlphaWolf }; // the melee kind
 
     static EnemyBrain Chasing(EnemyProfile p)
     {
@@ -389,5 +389,188 @@ public class RulesTests
         Assert.AreEqual(EnemyState.Dead, b.State);
         b.Respawn();
         Assert.AreEqual(EnemyState.Idle, b.State);
+    }
+
+    // ---- Floor 1 enemies ----
+    [Test]
+    public void Floor1ProfilesMatchSpecNumbers()
+    {
+        Assert.AreEqual(EnemyKind.Melee, EnemyProfile.Slime.Kind);
+        Assert.AreEqual(EnemyKind.Melee, EnemyProfile.Wolf.Kind);
+
+        var a = EnemyProfile.AlphaWolf;
+        Assert.AreEqual(EnemyKind.Melee, a.Kind);
+        Assert.AreEqual(150, a.MaxHp);
+        Assert.AreEqual(16, a.Damage);
+        Assert.AreEqual(7f, a.Notice);
+        Assert.AreEqual(4.5f, a.ChaseSpeed);
+        Assert.AreEqual(0.35f, a.Windup);
+
+        var b = EnemyProfile.Boar;
+        Assert.AreEqual(EnemyKind.Charger, b.Kind);
+        Assert.AreEqual(80, b.MaxHp);
+        Assert.AreEqual(14, b.Damage);
+        Assert.AreEqual(0.6f, b.Windup);
+        Assert.AreEqual(9f, b.LungeSpeed, "charge speed");
+        Assert.AreEqual(1.5f, b.StunTime);
+        Assert.Greater(b.Notice, b.AttackRange);
+
+        var r = EnemyProfile.Archer;
+        Assert.AreEqual(EnemyKind.Ranged, r.Kind);
+        Assert.AreEqual(50, r.MaxHp);
+        Assert.AreEqual(10, r.Damage);
+        Assert.AreEqual(0.6f, r.Windup, "draw time");
+        Assert.AreEqual(3f, r.RetreatRange);
+        Assert.AreEqual(5f, r.SafeRange);
+        Assert.AreEqual(7f, r.AttackRange);
+        Assert.Greater(r.Notice, r.AttackRange);
+    }
+
+    static EnemyBrain Charging()
+    {
+        var b = Winding(EnemyProfile.Boar);
+        b.Tick(EnemyProfile.Boar.Windup + 0.01f, 3f, 0f);
+        Assert.AreEqual(EnemyState.Charge, b.State);
+        return b;
+    }
+
+    [Test]
+    public void BoarWindsUpInsideChargeRangeThenChargesEightUnits()
+    {
+        var p = EnemyProfile.Boar;
+        var b = Chasing(p);
+        b.Tick(0.1f, 6.1f, 0f);
+        Assert.AreEqual(EnemyState.Chase, b.State);
+        b.Tick(0.1f, 5.9f, 0f);
+        Assert.AreEqual(EnemyState.Windup, b.State);
+        b.Tick(p.Windup - 0.02f, 3f, 0f);
+        Assert.AreEqual(EnemyState.Windup, b.State);
+        b.Tick(0.03f, 3f, 0f);
+        Assert.AreEqual(EnemyState.Charge, b.State);
+
+        const float dt = 0.01f;
+        float run = 0f;
+        while (b.State == EnemyState.Charge && run < 20f) { b.Tick(dt, 3f, 0f); run += p.LungeSpeed * dt; }
+        Assert.AreEqual(EnemyState.Recover, b.State, "a charge that hits nothing ends on its distance");
+        Assert.AreEqual(8f, run, p.LungeSpeed * dt + 1e-3f);
+        b.Tick(p.Recover + 0.01f, 3f, 0f);
+        Assert.AreEqual(EnemyState.Chase, b.State);
+    }
+
+    [Test]
+    public void BoarHitWallStunsThenChases()
+    {
+        var b = Charging();
+        b.HitWall();
+        Assert.AreEqual(EnemyState.Stunned, b.State);
+        b.Tick(1.49f, 3f, 0f);
+        Assert.AreEqual(EnemyState.Stunned, b.State);
+        b.Tick(0.02f, 3f, 0f);
+        Assert.AreEqual(EnemyState.Chase, b.State);
+    }
+
+    [Test]
+    public void BoarHitHeroRecoversWithoutStun()
+    {
+        var b = Charging();
+        b.HitHero();
+        Assert.AreEqual(EnemyState.Recover, b.State);
+    }
+
+    [Test]
+    public void HitWallAndHitHeroOnlyMeanSomethingInACharge()
+    {
+        var b = Winding(EnemyProfile.Boar);
+        b.HitWall();
+        b.HitHero();
+        Assert.AreEqual(EnemyState.Windup, b.State);
+    }
+
+    [Test]
+    public void StunnedBoarHitStaysStunnedAndKeepsItsClock()
+    {
+        var b = Charging();
+        b.HitWall();
+        b.Tick(1f, 3f, 0f);
+        b.Hit();
+        Assert.AreEqual(EnemyState.Stunned, b.State, "a hit does not wake a stunned boar");
+        Assert.AreEqual(1f, b.StateTime, 1e-4f, "nor re-time the stun");
+        b.Tick(0.51f, 3f, 0f);
+        Assert.AreEqual(EnemyState.Chase, b.State);
+    }
+
+    [Test]
+    public void ArcherRetreatsInsideThreeUntilFiveThenDrawsAndShootsOnce()
+    {
+        var p = EnemyProfile.Archer;
+        var b = Chasing(p);
+        b.Tick(0.1f, 7.5f, 0f);
+        Assert.AreEqual(EnemyState.Chase, b.State, "too far: walks in");
+        b.Tick(0.1f, 2.9f, 0f);
+        Assert.AreEqual(EnemyState.Retreat, b.State);
+        b.Tick(0.1f, 4.5f, 1f);
+        Assert.AreEqual(EnemyState.Retreat, b.State, "backs off until 5");
+        b.Tick(0.1f, 5f, 2f);
+        Assert.AreEqual(EnemyState.Chase, b.State);
+        b.Tick(0.1f, 6f, 2f);
+        Assert.AreEqual(EnemyState.Draw, b.State);
+        b.Tick(p.Windup - 0.02f, 6f, 2f);
+        Assert.AreEqual(EnemyState.Draw, b.State);
+        b.Tick(0.03f, 6f, 2f);
+        Assert.AreEqual(EnemyState.Shoot, b.State, "the arrow leaves on this tick");
+        b.Tick(0.01f, 6f, 2f);
+        Assert.AreEqual(EnemyState.Recover, b.State, "one tick of Shoot: one arrow");
+        b.Tick(p.Recover + 0.01f, 6f, 2f);
+        Assert.AreEqual(EnemyState.Chase, b.State);
+    }
+
+    [Test]
+    public void ArcherDrawsFromThreeToSeven()
+    {
+        foreach (float d in new[] { 3f, 4f, 7f })
+        {
+            var b = Chasing(EnemyProfile.Archer);
+            b.Tick(0.1f, d, 0f);
+            Assert.AreEqual(EnemyState.Draw, b.State, $"at {d}");
+        }
+    }
+
+    [Test]
+    public void ArcherRetreatKeepsTheLeash()
+    {
+        var b = Chasing(EnemyProfile.Archer);
+        b.Tick(0.1f, 2f, 0f);
+        Assert.AreEqual(EnemyState.Retreat, b.State);
+        b.Tick(0.1f, 2f, Tuning.GiveUpDistance + 0.1f);
+        Assert.AreEqual(EnemyState.Return, b.State);
+    }
+
+    [Test]
+    public void ArcherHitWhileDrawingCancelsTheShot()
+    {
+        var p = EnemyProfile.Archer;
+        var b = Chasing(p);
+        b.Tick(0.1f, 6f, 0f);
+        b.Tick(p.Windup - 0.1f, 6f, 0f);
+        Assert.AreEqual(EnemyState.Draw, b.State);
+        b.Hit();
+        Assert.AreEqual(EnemyState.Hurt, b.State);
+        while (b.State == EnemyState.Hurt) b.Tick(0.01f, 6f, 0f);
+        Assert.AreEqual(EnemyState.Chase, b.State, "no Shoot: the draw starts over");
+    }
+
+    [TestCaseSource(nameof(Profiles))]
+    public void NoPathKeepsTheEnemyFromRenoticingForTwoSeconds(EnemyProfile p)
+    {
+        var b = Chasing(p);
+        b.NoPath();
+        b.Tick(0.1f, 1f, Tuning.HomeArrive * 0.5f);
+        Assert.AreEqual(EnemyState.Idle, b.State);
+        b.Tick(Tuning.RenoticeDelay - 0.2f, 1f, 0f);
+        Assert.AreEqual(EnemyState.Idle, b.State, "hero right there, still not noticed");
+        b.Alert();
+        Assert.AreEqual(EnemyState.Idle, b.State, "nor woken by a mate");
+        b.Tick(0.11f, 1f, 0f);
+        Assert.AreEqual(EnemyState.Chase, b.State);
     }
 }

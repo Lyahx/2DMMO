@@ -1,6 +1,9 @@
+using System;
+
 namespace Game.Rules
 {
-    public enum EnemyState { Idle, Chase, Windup, Lunge, Recover, Hurt, Return, Dead }
+    /// <summary>Charge/Stunned: the charger (boar). Retreat/Draw/Shoot: the ranged kind (archer); Shoot lasts one Tick.</summary>
+    public enum EnemyState { Idle, Chase, Windup, Lunge, Recover, Hurt, Return, Dead, Charge, Stunned, Retreat, Draw, Shoot }
 
     /// <summary>
     /// Enemy state machine, no movement. The caller moves the body by State (chase/lunge/return speeds in the profile)
@@ -9,6 +12,7 @@ namespace Game.Rules
     public sealed class EnemyBrain
     {
         readonly EnemyProfile _p;
+        float _renotice; // after NoPath: no noticing (or waking by a mate) until this runs out, so an unreachable hero doesn't flicker it
 
         public EnemyBrain(EnemyProfile profile) => _p = profile;
 
@@ -19,20 +23,36 @@ namespace Game.Rules
         public void Tick(float dt, float distToHero, float distFromHome)
         {
             StateTime += dt;
+            _renotice = Math.Max(0f, _renotice - dt);
             switch (State)
             {
                 case EnemyState.Idle:
-                    if (distToHero <= _p.Notice) Go(EnemyState.Chase);
+                    if (distToHero <= _p.Notice && _renotice <= 0f) Go(EnemyState.Chase);
                     break;
                 case EnemyState.Chase:
                     if (distFromHome > Tuning.GiveUpDistance) Go(EnemyState.Return);
-                    else if (distToHero <= _p.AttackRange) Go(EnemyState.Windup);
+                    else if (_p.Kind == EnemyKind.Ranged && distToHero < _p.RetreatRange) Go(EnemyState.Retreat);
+                    else if (distToHero <= _p.AttackRange) Go(_p.Kind == EnemyKind.Ranged ? EnemyState.Draw : EnemyState.Windup);
                     break;
                 case EnemyState.Windup:
-                    if (StateTime >= _p.Windup) Go(EnemyState.Lunge);
+                    if (StateTime >= _p.Windup) Go(_p.Kind == EnemyKind.Charger ? EnemyState.Charge : EnemyState.Lunge);
                     break;
                 case EnemyState.Lunge:
+                case EnemyState.Charge: // LungeTime x LungeSpeed is the charge's full run
                     if (StateTime >= _p.LungeTime) Go(EnemyState.Recover);
+                    break;
+                case EnemyState.Stunned:
+                    if (StateTime >= _p.StunTime) Go(EnemyState.Chase);
+                    break;
+                case EnemyState.Retreat:
+                    if (distFromHome > Tuning.GiveUpDistance) Go(EnemyState.Return);
+                    else if (distToHero >= _p.SafeRange) Go(EnemyState.Chase);
+                    break;
+                case EnemyState.Draw:
+                    if (StateTime >= _p.Windup) Go(EnemyState.Shoot);
+                    break;
+                case EnemyState.Shoot:
+                    Go(EnemyState.Recover);
                     break;
                 case EnemyState.Recover:
                     if (StateTime >= _p.Recover) Go(EnemyState.Chase);
@@ -49,23 +69,43 @@ namespace Game.Rules
         /// <summary>A group mate noticed the hero.</summary>
         public void Alert()
         {
-            if (State == EnemyState.Idle) Go(EnemyState.Chase);
+            if (State == EnemyState.Idle && _renotice <= 0f) Go(EnemyState.Chase);
         }
 
         /// <summary>The NavMesh has no way to the hero: give the chase up. The windup and lunge go straight and ignore it.</summary>
         public void NoPath()
         {
-            if (State == EnemyState.Chase) Go(EnemyState.Return);
+            if (State != EnemyState.Chase) return;
+            Go(EnemyState.Return);
+            _renotice = Tuning.RenoticeDelay;
         }
 
-        /// <summary>Any hit staggers (cutting a windup or lunge) and re-times the stagger when hit again.</summary>
+        /// <summary>The charge ran into a wall or tree: stunned.</summary>
+        public void HitWall()
+        {
+            if (State == EnemyState.Charge) Go(EnemyState.Stunned);
+        }
+
+        /// <summary>The charge ran into the hero (the body deals the damage): it ends without a stun.</summary>
+        public void HitHero()
+        {
+            if (State == EnemyState.Charge) Go(EnemyState.Recover);
+        }
+
+        /// <summary>Any hit staggers (cutting a windup, lunge, charge or draw) and re-times the stagger when hit again.
+        /// A stunned enemy stays stunned on its own clock.</summary>
         public void Hit()
         {
-            if (State != EnemyState.Dead) Go(EnemyState.Hurt);
+            if (State != EnemyState.Dead && State != EnemyState.Stunned) Go(EnemyState.Hurt);
         }
 
         public void Die() => Go(EnemyState.Dead);
-        public void Respawn() => Go(EnemyState.Idle);
+
+        public void Respawn()
+        {
+            Go(EnemyState.Idle);
+            _renotice = 0f;
+        }
 
         void Go(EnemyState s)
         {
