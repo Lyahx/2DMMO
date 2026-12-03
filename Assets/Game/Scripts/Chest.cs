@@ -1,0 +1,26 @@
+using Game.Rules;
+using UnityEngine;
+
+// Opens once with E: the open sprite, a spark and a thud, then it takes no more presses (the hint goes). What it holds
+// comes in Aşama 4. Opened lasts until the scene loads again (no saves yet).
+[RequireComponent(typeof(SpriteRenderer))]
+public class Chest : Interactable
+{
+    const float SparkHeight = 0.6f; // over the lid
+
+    [SerializeField] Sprite open;
+
+    public bool Opened { get; private set; }
+
+    public override bool CanInteract => !Opened;
+
+    public override void Interact(HeroCombat hero)
+    {
+        if (Opened) return;
+        Opened = true;
+        GetComponent<SpriteRenderer>().sprite = open;
+        SfxPlayer.Play(SfxId.HeavyHit);
+        var fx = hero.GetComponent<HitFx>();
+        if (fx != null) fx.Spark(transform.position + Vector3.up * SparkHeight);
+    }
+}

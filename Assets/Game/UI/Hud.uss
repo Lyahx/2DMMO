@@ -100,3 +100,12 @@
     color: rgb(255, 255, 255);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
+
+/* The E over the nearest usable thing; Hud places its bottom centre at the thing's screen point. */
+.hud-hint {
+    right: auto;
+    bottom: auto;
+    translate: -50% -100%;
+    font-size: 9px;
+    visibility: hidden;
+}

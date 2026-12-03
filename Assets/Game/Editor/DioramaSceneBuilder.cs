@@ -41,6 +41,8 @@ public static class DioramaSceneBuilder
     const float PathWidth = 2f;
     const float PathLift = 0.01f; // path floats above the ground so the two never z-fight
     const float StarsHeight = 1.05f; // the stun stars' centre: just over the boar's 24 px (1 unit) frame
+    const float AlphaScale = 1.5f;   // the alpha wolf: the wolf, 1.5x and darker (spec)
+    static readonly Color AlphaTint = new(0.72f, 0.66f, 0.78f); // 0.55 read as a black blob in shade
 
     // x, z, size (cubes), yaw. Hand placed: off the path and clear of the enemy homes. The first five are the 20 x 20 diorama's.
     static readonly (float x, float z, float size, float yaw)[] Rocks =
@@ -88,6 +90,7 @@ public static class DioramaSceneBuilder
         public readonly InputActionReference Move = ActionReference("Player/Move"), Run = ActionReference("Player/Run");
         public readonly InputActionReference Attack = ActionReference("Player/Attack"), Dodge = ActionReference("Player/Dodge");
         public readonly InputActionReference Skill1 = ActionReference("Player/Skill1"), Skill2 = ActionReference("Player/Skill2"), Skill3 = ActionReference("Player/Skill3");
+        public readonly InputActionReference Interact = ActionReference("Player/Interact");
         public readonly Material Grass = LitMaterial("Ground_Grass", ArtDir + "tex_grass.png", Vector2.one * GroundSize * TilesPerUnit);
         public readonly Material Dirt = LitMaterial("Ground_Dirt", ArtDir + "tex_dirt.png", new Vector2(PathWidth, GroundSize) * TilesPerUnit);
         public readonly VisualTreeAsset HudTree = Load<VisualTreeAsset>(UiDir + "Hud.uxml");
@@ -390,6 +393,7 @@ public static class DioramaSceneBuilder
         SetRef(combat, "skill1", inputs.Skill1);
         SetRef(combat, "skill2", inputs.Skill2);
         SetRef(combat, "skill3", inputs.Skill3);
+        SetRef(hero.AddComponent<HeroInteract>(), "interact", inputs.Interact);
         hero.AddComponent<HeroRespawn>().start = start;
         foreach (var t in hero.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = HeroCombat.HeroLayer; // enemies find the hero here
         return hero;
@@ -429,12 +433,14 @@ public static class DioramaSceneBuilder
     // One collider only (the CharacterController): a second one would take every swing twice.
     // The slime's jelly is 20 px (0.83 units) wide and 14 px tall; the wolf is 23 px (0.96 units) wide face on, 31 px long;
     // the boar is about as big as the wolf (32x24 px frames) and gets the wolf's body; the archer, a person, the slime's.
+// The alpha wolf is the wolf with the whole object scaled by AlphaScale (body, shadow and controller grow together) and
+// its sprite tinted through SpriteRenderer.color (SpriteFlash only touches the alpha and its own property block).
     internal static Enemy BuildEnemy(Inputs inputs, Transform spawn, HeroCombat hero, Enemy.Species species)
     {
         bool slime = species == Enemy.Species.Slime, archer = species == Enemy.Species.Archer, small = slime || archer;
         var clips = species switch
         {
-            Enemy.Species.Wolf => inputs.WolfClips, Enemy.Species.Boar => inputs.BoarClips, Enemy.Species.Archer => inputs.ArcherClips,
+            Enemy.Species.Wolf or Enemy.Species.AlphaWolf => inputs.WolfClips, Enemy.Species.Boar => inputs.BoarClips, Enemy.Species.Archer => inputs.ArcherClips,
             _ => inputs.SlimeClips,
         };
         var go = new GameObject(species.ToString());
@@ -484,6 +490,11 @@ public static class DioramaSceneBuilder
                 for (int i = 0; i < frames.arraySize; i++) frames.GetArrayElementAtIndex(i).objectReferenceValue = inputs.Fx.stun[i];
             }
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+        if (species == Enemy.Species.AlphaWolf)
+        {
+            go.transform.localScale = Vector3.one * AlphaScale;
+            renderer.color = AlphaTint;
         }
         foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = HeroCombat.EnemyLayer;
         return enemy;

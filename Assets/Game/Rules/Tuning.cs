@@ -66,6 +66,7 @@ namespace Game.Rules
         public const float HomeArrive = 0.3f;    // Return ends inside this distance from home
         public const float RespawnSeconds = 30f;
         public const float GroupAlertRadius = 4f;     // a noticing enemy wakes its group mates this close
+        public const float EliteAlertRadius = 6f;     // the elite group guarding the chest: whoever notices, all four come (5.66 apart at most)
         public const float ReturnHealPerSecond = 0.2f; // share of max health refilled per second while walking home
         public const float LungeContactSlack = 0.2f;  // a lunge lands when the bodies are this close past touching
         public const float EnemyHitKnockback = 1.2f;  // units a landed lunge pushes the hero

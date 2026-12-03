@@ -109,6 +109,20 @@ public class EnemyTests
         return boar;
     }
 
+    // As the scene builds it: the wolf's body, the whole enemy scaled up, the sprite darkened.
+    Enemy MakeAlphaWolf(Vector3 at)
+    {
+        var alpha = MakeSlime(at, "");
+        alpha.GetComponent<CharacterController>().radius = 0.45f;
+        alpha.transform.localScale = Vector3.one * 1.5f;
+        alpha.Body.color = new Color(0.5f, 0.5f, 0.55f);
+        var so = new SerializedObject(alpha);
+        so.FindProperty("species").enumValueIndex = (int)Enemy.Species.AlphaWolf;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        Physics.SyncTransforms();
+        return alpha;
+    }
+
     Enemy MakeArcher(Vector3 at)
     {
         var archer = MakeSlime(at, "");
@@ -154,6 +168,42 @@ public class EnemyTests
         }
         Assert.AreEqual(EnemyState.Recover, slime.State);
         Assert.AreEqual(Tuning.HeroMaxHp - Tuning.SlimeDamage, combat.Health.Current, "one lunge, one hit");
+    }
+
+    [Test]
+    public void AlphaWolfIsTheWolfWithMoreHealthAndABiteThatReachesPastItsBiggerBody()
+    {
+        var alpha = MakeAlphaWolf(Home);
+        Assert.AreSame(EnemyProfile.AlphaWolf, alpha.Profile);
+        Assert.AreEqual(150, alpha.Health.Max);
+        Assert.Greater(EnemyProfile.AlphaWolf.AttackRange, EnemyProfile.Wolf.AttackRange, "the reach grows with the body");
+        PlaceHero(Home + new Vector3(0f, 0f, 3f));
+        alpha.Tick(Dt);
+        RunUntil(alpha, EnemyState.Lunge);
+        while (alpha.State == EnemyState.Lunge)
+        {
+            combat.Health.Tick(1f);
+            alpha.Tick(Dt);
+        }
+        Assert.AreEqual(Tuning.HeroMaxHp - 16, combat.Health.Current, "the 1.5x body stops the lunge farther out: it must still land");
+    }
+
+    [Test]
+    public void AlphaWolfStaysDarkAfterAHitFlashAndBlink()
+    {
+        var alpha = MakeAlphaWolf(Home);
+        var dark = alpha.Body.color;
+        var flash = alpha.GetComponent<SpriteFlash>();
+        flash.Flash(Color.white, 0.1f);
+        flash.Blink(0.3f);
+        flash.Tick(0.15f);
+        flash.Tick(0.3f);
+        Assert.AreEqual(dark, alpha.Body.color);
+        alpha.TakeHit(new HitInfo { damage = 1000, from = Home });
+        for (int i = 0; i < 120; i++) alpha.Tick(Dt);
+        alpha.Respawn();
+        Assert.AreEqual(dark, alpha.Body.color, "respawn keeps the tint");
+        Assert.AreEqual(Vector3.one * 1.5f, alpha.transform.localScale, "and the size");
     }
 
     [Test]
@@ -426,6 +476,18 @@ public class EnemyTests
         Assert.AreEqual(EnemyState.Chase, mate.State);
         Assert.AreEqual(EnemyState.Idle, farMate.State, "same group but 4.5 units away");
         Assert.AreEqual(EnemyState.Idle, stranger.State, "another group");
+    }
+
+    [Test]
+    public void AWiderAlertRadiusWakesFartherMates() // the elite group
+    {
+        var noticer = MakeSlime(Home, "Elite");
+        var mate = MakeSlime(Home + new Vector3(4f, 0f, 4f), "Elite"); // 5.66 away
+        foreach (var e in new[] { noticer, mate }) e.GetComponentInParent<EnemySpawn>().alertRadius = Tuning.EliteAlertRadius;
+        PlaceHero(Home + new Vector3(-4f, 0f, 0f));
+        noticer.Tick(Dt);
+        Assert.AreEqual(EnemyState.Chase, noticer.State);
+        Assert.AreEqual(EnemyState.Chase, mate.State);
     }
 
     [Test]

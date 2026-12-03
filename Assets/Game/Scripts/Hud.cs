@@ -1,8 +1,8 @@
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// Bottom-left health bar and the four cooldown slots (Space roll, 1 dash, 2 spin, 3 power). Reads HeroCombat every frame,
-// no events. Sizes are art pixels (see Hud.uss); widths and heights are whole pixels so edges stay crisp.
+// Bottom-left health bar and the four cooldown slots (Space roll, 1 dash, 2 spin, 3 power), and the E hint over
+// HeroInteract's target. Reads HeroCombat every frame, no events. Sizes are art pixels (see Hud.uss); widths and heights are whole pixels so edges stay crisp.
 [DefaultExecutionOrder(-200)] // Awake before the UIDocument enables, so it starts on this Hud's own panel copy
 public class Hud : MonoBehaviour
 {
@@ -12,7 +12,7 @@ public class Hud : MonoBehaviour
 
     [SerializeField] HeroCombat hero;
 
-    VisualElement fill;
+    VisualElement fill, hint;
     readonly VisualElement[] covers = new VisualElement[4], flashes = new VisualElement[4];
     readonly bool[] wasReady = { true, true, true, true };
     readonly float[] flashLeft = new float[4];
@@ -42,6 +42,7 @@ public class Hud : MonoBehaviour
     public void Attach(VisualElement root)
     {
         fill = root.Q("hpFill");
+        hint = root.Q("interactHint");
         for (int i = 0; i < SlotNames.Length; i++)
         {
             var slot = root.Q(SlotNames[i]);
@@ -70,5 +71,18 @@ public class Hud : MonoBehaviour
             wasReady[i] = cooldown.Ready;
             flashes[i].EnableInClassList("hud-flash--on", flashLeft[i] > 0f);
         }
+        ShowHint();
+    }
+
+    void ShowHint()
+    {
+        var interact = hero.GetComponent<HeroInteract>();
+        var target = interact != null ? interact.Target : null;
+        var cam = Camera.main;
+        hint.visible = target != null && hint.panel != null && cam != null; // no panel: a test's detached tree
+        if (!hint.visible) return;
+        var at = RuntimePanelUtils.CameraTransformWorldToPanel(hint.panel, target.HintPoint, cam);
+        hint.style.left = Mathf.Round(at.x); // whole art pixels
+        hint.style.top = Mathf.Round(at.y);
     }
 }

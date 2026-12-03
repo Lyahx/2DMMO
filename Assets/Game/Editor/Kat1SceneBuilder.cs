@@ -7,6 +7,7 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
+using Game.Rules;
 using Object = UnityEngine.Object;
 
 // Rebuilds Assets/Scenes/Kat1.unity (floor 1) from the ASCII Map below: edit the map, run Tools/HD2D/Build Kat1 Scene.
@@ -30,7 +31,7 @@ public static class Kat1SceneBuilder
     // Ground: '.' grass, '=' dirt path, ',' forest floor, '#' hedge wall (trees on top where they hide nothing).
     // On the ground (the cell takes its neighbours' ground): 't' meadow tree, 'T' dark tree, 'i' thin tree, 'o' rock,
     // 'L' light shaft, 'H' HeroStart, 'd' BossDoorStart, 'D' root wall, 'K' boss, 'G' 2nd floor gate, 'P' spring, 'C' chest,
-    // 'B' boar, 'R' archer, 'A' alpha wolf, 'E' elite wolf (points only, Tasks 8-10), 'a' 'b' 'c' slime groups, 'w' 'v' wolf pairs.
+    // 'B' boar, 'R' archer, 'A' alpha wolf + 'E' elite wolves (one group, EliteAlertRadius), 'a' 'b' 'c' slime groups, 'w' 'v' wolf pairs.
     public static readonly string[] Map =
     {
         "################################",
@@ -311,10 +312,31 @@ public static class Kat1SceneBuilder
                     go.transform.position = at; // before the enemy: it is placed at its parent
                     go.AddComponent<EnemySpawn>().enemy = DioramaSceneBuilder.BuildEnemy(a.Shared, go.transform, combat, boar ? Enemy.Species.Boar : Enemy.Species.Archer); // alone: no group
                     break;
-                case 'A': go = Point("Spawn_AlphaWolf", Parent("Spawns"), false); break;
-                case 'E': go = Point("Spawn_EliteWolf_", Parent("Spawns"), true); break;
-                case 'P': go = Prop("Spring", "spr_spring_0.png"); break;
-                case 'C': go = Prop("Chest", "spr_chest_closed.png"); break;
+                case 'A': case 'E':
+                    bool alpha = ch == 'A';
+                    go = Point(alpha ? "Spawn_AlphaWolf" : "Spawn_EliteWolf_", Parent("Spawns"), !alpha);
+                    go.transform.position = at; // before the enemy: it is placed at its parent
+                    var elite = go.AddComponent<EnemySpawn>();
+                    elite.group = "Elite";
+                    elite.alertRadius = Tuning.EliteAlertRadius; // the room is two rows apart across the path: 4 would miss the far corner
+                    elite.enemy = DioramaSceneBuilder.BuildEnemy(a.Shared, go.transform, combat, alpha ? Enemy.Species.AlphaWolf : Enemy.Species.Wolf);
+                    break;
+                case 'P':
+                    go = Prop("Spring", "spr_spring_0.png");
+                    var spring = go.AddComponent<HealingSpring>();
+                    spring.hero = combat;
+                    var frames = new SerializedObject(spring);
+                    var list = frames.FindProperty("frames");
+                    list.arraySize = 3;
+                    for (int i = 0; i < 3; i++) list.GetArrayElementAtIndex(i).objectReferenceValue = a.Sprite($"spr_spring_{i}.png");
+                    frames.ApplyModifiedPropertiesWithoutUndo();
+                    break;
+                case 'C':
+                    go = Prop("Chest", "spr_chest_closed.png");
+                    go.AddComponent<SphereCollider>().isTrigger = true; // HeroInteract finds it; the hero walks through (shortcut: add a solid box if walking into the chest looks wrong)
+                    go.AddComponent<NavMeshModifier>().ignoreFromBuild = true; // the bake would read the trigger as a solid block
+                    DioramaSceneBuilder.SetRef(go.AddComponent<Chest>(), "open", a.Sprite("spr_chest_open.png"));
+                    break;
                 case 'D': go = Prop("RootWall", "spr_root_wall_0.png"); break;
                 case 'G': go = Prop("Gate", "spr_gate_closed.png"); break;
                 case 'L':

@@ -32,5 +32,6 @@
                 <ui:Label text="3" class="hud-key" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:Label name="interactHint" text="E" class="hud-key hud-hint" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

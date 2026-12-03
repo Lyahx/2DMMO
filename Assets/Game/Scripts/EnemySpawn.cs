@@ -1,11 +1,12 @@
 using Game.Rules;
 using UnityEngine;
 
-// Where one enemy (its child) lives: its home, its group (mates within GroupAlertRadius join a chase) and its respawn,
-// RespawnSeconds after it died.
+// Where one enemy (its child) lives: its home, its group (mates within alertRadius of the one that notices join the
+// chase) and its respawn, RespawnSeconds after it died.
 public class EnemySpawn : MonoBehaviour
 {
     public string group;
+    public float alertRadius = Tuning.GroupAlertRadius;
     public Enemy enemy;
 
     float deadFor;

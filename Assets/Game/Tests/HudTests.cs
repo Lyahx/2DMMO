@@ -59,6 +59,17 @@ public class HudTests
     }
 
     [Test]
+    public void EHintStartsHidden()
+    {
+        var hint = root.Q<Label>("interactHint");
+        Assert.IsNotNull(hint);
+        Assert.AreEqual("E", hint.text);
+        Assert.IsTrue(hint.ClassListContains("hud-key"), "styled like the slots' key labels");
+        hud.Bind(combat);
+        Assert.IsFalse(hint.visible, "no HeroInteract target");
+    }
+
+    [Test]
     public void FillFollowsHealth()
     {
         hud.Bind(combat);

@@ -344,19 +344,79 @@ public class Kat1SceneTests
     }
 
     [Test]
+    public void EliteGroupIsOneAlphaAndThreeWolvesThatWakeTogether()
+    {
+        var alpha = Find("Spawn_AlphaWolf").GetComponent<EnemySpawn>();
+        var elites = Named("Spawn_EliteWolf_").Select(t => t.GetComponent<EnemySpawn>()).ToArray();
+        Assert.AreEqual(3, elites.Length);
+        var group = elites.Append(alpha).ToArray();
+        Assert.IsFalse(string.IsNullOrEmpty(alpha.group));
+        Assert.IsTrue(group.All(s => s.group == alpha.group), "one group");
+        var all = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<EnemySpawn>(true));
+        Assert.AreEqual(4, all.Count(s => s.group == alpha.group), "nobody else in it");
+        foreach (var a in group)
+            foreach (var b in group)
+                Assert.LessOrEqual(Flat(a.transform.position, b.transform.position), a.alertRadius, $"{a.name} wakes {b.name}: whoever notices, all four come");
+
+        var clips = AssetDatabase.LoadAssetAtPath<DirectionalClips>("Assets/Game/Data/WolfClips.asset");
+        var hero = Root("Hero").GetComponent<HeroCombat>();
+        foreach (var s in group)
+        {
+            Assert.AreSame(s == alpha ? Game.Rules.EnemyProfile.AlphaWolf : Game.Rules.EnemyProfile.Wolf, s.enemy.Profile, s.name);
+            Assert.AreSame(hero, s.enemy.hero, s.name);
+            Assert.AreSame(s.transform, s.enemy.transform.parent, s.name);
+            Assert.AreEqual(1, s.enemy.GetComponentsInChildren<Collider>(true).Length, s.name + ": one collider");
+            var animator = s.enemy.GetComponent<EnemyAnimator>();
+            foreach (Game.Rules.EnemyState state in System.Enum.GetValues(typeof(Game.Rules.EnemyState)))
+                Assert.IsNotNull(clips.Find(animator.ClipFor(state)), $"{s.name}: no clip for {state}");
+        }
+        var big = alpha.enemy;
+        Assert.AreEqual(Vector3.one * 1.5f, big.transform.localScale, "the alpha is 1.5x the wolf");
+        Assert.Less(big.Body.color.maxColorComponent, 0.8f, "and darker");
+        Assert.AreEqual(1f, big.Body.color.a);
+        Assert.AreEqual(Color.white, elites[0].enemy.Body.color);
+    }
+
+    [Test]
+    public void ChestSpringAndEAreWired()
+    {
+        var art = "Assets/Art/Floor1/";
+        var hero = Root("Hero");
+        var interact = hero.GetComponent<HeroInteract>();
+        Assert.IsNotNull(interact);
+        var action = (UnityEngine.InputSystem.InputActionReference)new SerializedObject(interact).FindProperty("interact").objectReferenceValue;
+        Assert.AreEqual("Interact", action.action.name);
+
+        var chest = Find("Chest").GetComponent<Chest>();
+        Assert.IsNotNull(chest);
+        Assert.IsFalse(chest.Opened);
+        Assert.AreSame(AssetDatabase.LoadAssetAtPath<Sprite>($"{art}spr_chest_closed.png"), chest.GetComponent<SpriteRenderer>().sprite);
+        Assert.AreSame(AssetDatabase.LoadAssetAtPath<Sprite>($"{art}spr_chest_open.png"), new SerializedObject(chest).FindProperty("open").objectReferenceValue);
+        Assert.IsTrue(chest.GetComponents<Collider>().All(c => c.isTrigger) && chest.GetComponent<Collider>() != null, "HeroInteract finds it; the hero is not blocked");
+        var modifier = chest.GetComponent<NavMeshModifier>();
+        Assert.IsTrue(modifier != null && modifier.ignoreFromBuild, "the bake would read the trigger as a solid block");
+
+        var spring = Find("Spring").GetComponent<HealingSpring>();
+        Assert.IsNotNull(spring);
+        Assert.AreSame(hero.GetComponent<HeroCombat>(), spring.hero);
+        var frames = new SerializedObject(spring).FindProperty("frames");
+        Assert.AreEqual(3, frames.arraySize);
+        for (int i = 0; i < 3; i++)
+            Assert.AreSame(AssetDatabase.LoadAssetAtPath<Sprite>($"{art}spr_spring_{i}.png"), frames.GetArrayElementAtIndex(i).objectReferenceValue);
+        Assert.IsEmpty(spring.GetComponentsInChildren<Collider>(), "no collider: it checks the hero's distance");
+    }
+
+    [Test]
     public void PlaceholdersHaveNoBehaviourYet()
     {
         var art = "Assets/Art/Floor1/";
-        foreach (var (name, sprite) in new[] { ("Spring", "spr_spring_0"), ("Chest", "spr_chest_closed"), ("RootWall", "spr_root_wall_0"), ("Gate", "spr_gate_closed") })
+        foreach (var (name, sprite) in new[] { ("RootWall", "spr_root_wall_0"), ("Gate", "spr_gate_closed") })
         {
             var t = Find(name);
             Assert.AreSame(AssetDatabase.LoadAssetAtPath<Sprite>($"{art}{sprite}.png"), t.GetComponent<SpriteRenderer>().sprite, name);
-            Assert.IsTrue(t.GetComponents<Component>().All(c => c is Transform || c is SpriteRenderer || c is Billboard), $"{name}: sprite only (Tasks 8-10 add behaviour)");
+            Assert.IsTrue(t.GetComponents<Component>().All(c => c is Transform || c is SpriteRenderer || c is Billboard), $"{name}: sprite only (Tasks 9-10 add behaviour)");
         }
-        foreach (var t in Named("Spawn_").Where(t => !t.name.StartsWith("Spawn_Boar_") && !t.name.StartsWith("Spawn_Archer_"))) // boars: Task 6, archers: Task 7
-            Assert.AreEqual(1, t.GetComponents<Component>().Length, $"{t.name} is an empty point");
-        Assert.AreEqual(1, Named("Spawn_AlphaWolf").Length);
-        Assert.AreEqual(3, Named("Spawn_EliteWolf_").Length);
+        Assert.AreEqual(1, Find("Spawn_Boss").GetComponents<Component>().Length, "Spawn_Boss is an empty point (Task 10)");
     }
 
     [Test]

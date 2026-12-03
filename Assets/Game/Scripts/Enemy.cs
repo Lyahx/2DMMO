@@ -9,10 +9,11 @@ using UnityEngine.AI;
 // lunge go straight on purpose. Enemies closer than SeparationRadius push each other apart.
 // The boar's charge is a long lunge: a wall, rock or tree ahead stuns it (HitWall); other enemies only block it.
 // The archer backs off along the NavMesh (Cornered when it has no room), draws facing the hero and looses one arrow.
+// The alpha wolf is the wolf's body with the whole enemy scaled up (the scene builder does it): reach uses the scaled radius.
 [RequireComponent(typeof(CharacterController))]
 public class Enemy : MonoBehaviour, IHittable
 {
-    public enum Species { Slime, Wolf, Boar, Archer }
+    public enum Species { Slime, Wolf, Boar, Archer, AlphaWolf }
 
     [SerializeField] Species species;
     [SerializeField] SpriteRenderer body;
@@ -37,7 +38,7 @@ public class Enemy : MonoBehaviour, IHittable
     float repathIn;
     EnemyState pathFor = EnemyState.Dead; // the state the corners were found for; a new state finds new ones
 
-    public EnemyProfile Profile => species switch { Species.Wolf => EnemyProfile.Wolf, Species.Boar => EnemyProfile.Boar, Species.Archer => EnemyProfile.Archer, _ => EnemyProfile.Slime };
+    public EnemyProfile Profile => species switch { Species.Wolf => EnemyProfile.Wolf, Species.Boar => EnemyProfile.Boar, Species.Archer => EnemyProfile.Archer, Species.AlphaWolf => EnemyProfile.AlphaWolf, _ => EnemyProfile.Slime };
     EnemyBrain Brain => brain ??= new EnemyBrain(Profile);
     public Health Health => health ??= new Health(Profile.MaxHp, 0f); // no invulnerability: every combo hit lands
     public EnemyState State => Brain.State;
@@ -115,7 +116,7 @@ public class Enemy : MonoBehaviour, IHittable
 
         if ((State is EnemyState.Lunge or EnemyState.Charge) && !lungeLanded && hero != null && hero.Alive)
         {
-            float reach = Controller.radius + hero.GetComponent<CharacterController>().radius + Tuning.LungeContactSlack;
+            float reach = Controller.radius * transform.lossyScale.x + hero.GetComponent<CharacterController>().radius + Tuning.LungeContactSlack;
             if (ToHero().magnitude <= reach)
             {
                 lungeLanded = true; // a rolled-through lunge is spent too; a rolled-through charge runs on
@@ -289,7 +290,7 @@ public class Enemy : MonoBehaviour, IHittable
         foreach (var other in FindObjectsByType<EnemySpawn>())
         {
             if (other == mine || other.group != mine.group || other.enemy == null || !other.enemy.gameObject.activeInHierarchy) continue;
-            if (Flat(other.enemy.transform.position - transform.position).magnitude <= Tuning.GroupAlertRadius) other.enemy.Alert();
+            if (Flat(other.enemy.transform.position - transform.position).magnitude <= mine.alertRadius) other.enemy.Alert();
         }
     }
 }

@@ -40,7 +40,7 @@ namespace Game.Rules
         {
             MaxHp = Tuning.AlphaWolfHp, Damage = Tuning.AlphaWolfDamage, Notice = Tuning.AlphaWolfNotice,
             Windup = Tuning.AlphaWolfWindup, ChaseSpeed = Tuning.AlphaWolfChase,
-            AttackRange = 1.8f, LungeTime = 0.3f, Recover = 0.7f, HurtTime = 0.25f, // the wolf's; Task 8 may widen the reach for the bigger body
+            AttackRange = 2f, LungeTime = 0.3f, Recover = 0.7f, HurtTime = 0.25f, // the wolf's, but the reach: its 1.5x body is 0.225 wider
             LungeSpeed = 2.5f / 0.3f, ReturnSpeed = 4f,
         };
 
