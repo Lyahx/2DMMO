@@ -61,7 +61,7 @@ public static class DioramaSceneBuilder
 
     // Everything the scene needs from the project. Loaded (and materials created) BEFORE the scene file is touched,
     // so a missing asset fails the build while the last good scene is still on disk.
-    sealed class Inputs
+    internal sealed class Inputs
     {
         public readonly Material SpriteMaterial = Load<Material>(SpriteMaterialPath);
         public readonly DirectionalSpriteSet HeroSet = Load<DirectionalSpriteSet>(HeroSetPath);
@@ -81,11 +81,11 @@ public static class DioramaSceneBuilder
         public readonly InputActionReference Move = ActionReference("Player/Move"), Run = ActionReference("Player/Run");
         public readonly InputActionReference Attack = ActionReference("Player/Attack"), Dodge = ActionReference("Player/Dodge");
         public readonly InputActionReference Skill1 = ActionReference("Player/Skill1"), Skill2 = ActionReference("Player/Skill2"), Skill3 = ActionReference("Player/Skill3");
-        public readonly Material Grass = LitMaterial("Ground_Grass", "tex_grass.png", Vector2.one * GroundSize * TilesPerUnit);
-        public readonly Material Dirt = LitMaterial("Ground_Dirt", "tex_dirt.png", new Vector2(PathWidth, GroundSize) * TilesPerUnit);
+        public readonly Material Grass = LitMaterial("Ground_Grass", ArtDir + "tex_grass.png", Vector2.one * GroundSize * TilesPerUnit);
+        public readonly Material Dirt = LitMaterial("Ground_Dirt", ArtDir + "tex_dirt.png", new Vector2(PathWidth, GroundSize) * TilesPerUnit);
         public readonly VisualTreeAsset HudTree = Load<VisualTreeAsset>(UiDir + "Hud.uxml");
         public readonly PanelSettings HudPanel = HudPanelSettings();
-        public readonly Material[] RockMaterials = Rocks.Select((r, i) => LitMaterial($"Rock_{i}", "tex_rock.png", Vector2.one * r.size * TilesPerUnit)).ToArray();
+        public readonly Material[] RockMaterials = Rocks.Select((r, i) => LitMaterial($"Rock_{i}", ArtDir + "tex_rock.png", Vector2.one * r.size * TilesPerUnit)).ToArray();
 
         public Inputs()
         {
@@ -111,9 +111,20 @@ public static class DioramaSceneBuilder
         }
 
         var inputs = new Inputs(); // throws before anything is touched
+        BuildScene(scenePath, () => Populate(inputs));
+
+        if (!addToBuildSettings) return;
+        var others = EditorBuildSettings.scenes.Where(s => s.path != scenePath);
+        EditorBuildSettings.scenes = others.Prepend(new EditorBuildSettingsScene(scenePath, true)).ToArray();
+    }
+
+    /// <summary>Writes a fresh scene at scenePath, fills it with populate (it ends by baking the NavMesh) and saves it,
+    /// without touching the scenes open in the Editor. On any error the previous file is put back. Shared with Kat1.</summary>
+    internal static void BuildScene(string scenePath, Action populate)
+    {
         var stale = SceneManager.GetSceneByPath(scenePath);
         // A loaded copy would clash with the file about to be overwritten. It cannot be closed when it is the only scene.
-        if (stale.isLoaded && SceneManager.sceneCount == 1) throw new InvalidOperationException("Diorama is the only open scene: open another scene, then build");
+        if (stale.isLoaded && SceneManager.sceneCount == 1) throw new InvalidOperationException($"{Path.GetFileNameWithoutExtension(scenePath)} is the only open scene: open another scene, then build");
         if (stale.isLoaded) EditorSceneManager.CloseScene(stale, true);
 
         var backup = File.Exists(scenePath) ? File.ReadAllBytes(scenePath) : null; // no git: the last good scene is only here
@@ -127,7 +138,7 @@ public static class DioramaSceneBuilder
             try
             {
                 SceneManager.SetActiveScene(scene); // new objects and RenderSettings go to the active scene
-                Populate(inputs);
+                populate();
                 SaveNavMesh(scenePath);
                 AssetDatabase.SaveAssets();
                 if (!EditorSceneManager.SaveScene(scene)) throw new IOException($"could not save {scenePath}");
@@ -148,10 +159,6 @@ public static class DioramaSceneBuilder
             else AssetDatabase.DeleteAsset(scenePath); // there was no scene before: do not leave the empty stub
             throw;
         }
-
-        if (!addToBuildSettings) return;
-        var others = EditorBuildSettings.scenes.Where(s => s.path != scenePath);
-        EditorBuildSettings.scenes = others.Prepend(new EditorBuildSettingsScene(scenePath, true)).ToArray();
     }
 
     static void Populate(Inputs inputs)
@@ -166,6 +173,11 @@ public static class DioramaSceneBuilder
         BuildCameraRig(inputs, hero);
         BuildHud(inputs, hero.GetComponent<HeroCombat>());
         BakeNavMesh(new GameObject("NavMesh"), CollectObjects.All); // last: every collider is in place
+        BuildSfx();
+    }
+
+    internal static void BuildSfx()
+    {
         var sfx = new GameObject("Sfx").AddComponent<SfxPlayer>().GetComponent<AudioSource>(); // RequireComponent adds it
         sfx.playOnAwake = false;
         sfx.spatialBlend = 0f;
@@ -275,14 +287,40 @@ public static class DioramaSceneBuilder
         surface.layerMask = ~((1 << HeroCombat.HeroLayer) | (1 << HeroCombat.EnemyLayer));
         surface.overrideVoxelSize = true;
         surface.voxelSize = AgentRadius / 3f; // the default (radius 0.5 / 3) would round the erosion up to 0.5
-        surface.BuildNavMesh();
+        if (collect != CollectObjects.All)
+        {
+            surface.BuildNavMesh();
+            return surface;
+        }
+
+        // In the Editor the package's "All" reads every loaded scene: an open Diorama leaked its ground and walls into Kat1.
+        // So collect from the owner's scene only, with its NavMeshModifiers, and build the data the way the surface would.
+        var roots = owner.scene.GetRootGameObjects();
+        var markups = roots.SelectMany(r => r.GetComponentsInChildren<NavMeshModifier>()).Select(m => new NavMeshBuildMarkup
+        {
+            root = m.transform, overrideArea = m.overrideArea, area = m.area, ignoreFromBuild = m.ignoreFromBuild, applyToChildren = m.applyToChildren,
+        }).ToList();
+        var sources = new List<NavMeshBuildSource>();
+        foreach (var root in roots)
+        {
+            var part = new List<NavMeshBuildSource>();
+            NavMeshBuilder.CollectSources(root.transform, surface.layerMask, surface.useGeometry, surface.defaultArea, false, markups, false, part);
+            sources.AddRange(part);
+        }
+        var bounds = new Bounds(owner.transform.position, Vector3.zero);
+        foreach (var s in sources) bounds.Encapsulate(((Collider)s.component).bounds);
+        bounds.Expand(1f);
+        surface.navMeshData = NavMeshBuilder.BuildNavMeshData(surface.GetBuildSettings(), sources, bounds, Vector3.zero, Quaternion.identity);
+        surface.navMeshData.name = owner.scene.name + "_NavMesh";
+        surface.AddData();
         return surface;
     }
 
     // The data goes next to the scene file, replaced on every build.
     static void SaveNavMesh(string scenePath)
     {
-        var surface = Object.FindAnyObjectByType<NavMeshSurface>();
+        // the scene being built is the active one; FindAnyObjectByType could return another open scene's surface
+        var surface = SceneManager.GetActiveScene().GetRootGameObjects().Select(g => g.GetComponentInChildren<NavMeshSurface>()).First(s => s != null);
         var path = Path.ChangeExtension(scenePath, null) + "_NavMesh.asset";
         AssetDatabase.DeleteAsset(path);
         AssetDatabase.CreateAsset(surface.navMeshData, path);
@@ -290,7 +328,7 @@ public static class DioramaSceneBuilder
 
     // ---- light ----
 
-    static void BuildLighting(Inputs inputs)
+    internal static void BuildLighting(Inputs inputs)
     {
         var go = new GameObject("Sun");
         go.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
@@ -313,7 +351,7 @@ public static class DioramaSceneBuilder
 
     // ---- hero and camera ----
 
-    static GameObject BuildHero(Inputs inputs)
+    internal static GameObject BuildHero(Inputs inputs)
     {
         var set = inputs.HeroSet;
         var start = new GameObject("HeroStart").transform; // the respawn point; the hero starts here too
@@ -352,7 +390,7 @@ public static class DioramaSceneBuilder
 
     // Contact shadow (Karar #33): backlit, the thin legs' real shadow fades and the body looks detached.
     // Flat on the ground, unlit, casts nothing. The sprite pivot is its bottom edge, so shift back half its height to centre it.
-    static void AddContactShadow(GameObject owner, Inputs inputs, float scale)
+    internal static void AddContactShadow(GameObject owner, Inputs inputs, float scale)
     {
         var shadow = new GameObject("Shadow");
         shadow.transform.SetParent(owner.transform, false);
@@ -383,7 +421,7 @@ public static class DioramaSceneBuilder
 
     // One collider only (the CharacterController): a second one would take every swing twice.
     // The slime's jelly is 20 px (0.83 units) wide and 14 px tall; the wolf is 23 px (0.96 units) wide face on, 31 px long.
-    static Enemy BuildEnemy(Inputs inputs, Transform spawn, HeroCombat hero, bool slime)
+    internal static Enemy BuildEnemy(Inputs inputs, Transform spawn, HeroCombat hero, bool slime)
     {
         var clips = slime ? inputs.SlimeClips : inputs.WolfClips;
         var go = new GameObject(slime ? "Slime" : "Wolf");
@@ -420,7 +458,7 @@ public static class DioramaSceneBuilder
         return enemy;
     }
 
-    static void BuildCameraRig(Inputs inputs, GameObject hero)
+    internal static void BuildCameraRig(Inputs inputs, GameObject hero)
     {
         // Rig root starts at the hero so the first frame does not glide; HeroMover steers by this root's yaw.
         var rigGo = new GameObject("CameraRig");
@@ -443,7 +481,7 @@ public static class DioramaSceneBuilder
         SetRef(mover, "cameraPivot", rigGo.transform);
     }
 
-    static void BuildHud(Inputs inputs, HeroCombat hero)
+    internal static void BuildHud(Inputs inputs, HeroCombat hero)
     {
         var go = new GameObject("Hud");
         var doc = go.AddComponent<UIDocument>(); // before Hud: its OnEnable makes the tree Hud.OnEnable queries
@@ -471,15 +509,15 @@ public static class DioramaSceneBuilder
         return panel;
     }
 
-    static T Load<T>(string path) where T : Object
+    internal static T Load<T>(string path) where T : Object
     {
         var asset = AssetDatabase.LoadAssetAtPath<T>(path);
-        if (asset == null) throw new FileNotFoundException($"DioramaSceneBuilder needs {path}");
+        if (asset == null) throw new FileNotFoundException($"scene builder needs {path}");
         return asset;
     }
 
     // CreatePrimitive puts the object in the active scene, which is the Diorama while it is built.
-    static GameObject Primitive(PrimitiveType type, string name, Material material, bool collider = true)
+    internal static GameObject Primitive(PrimitiveType type, string name, Material material, bool collider = true)
     {
         var go = GameObject.CreatePrimitive(type);
         go.name = name;
@@ -489,9 +527,9 @@ public static class DioramaSceneBuilder
     }
 
     // Matte URP Lit material with a crisp (Point, set by the importer) texture; reuses the asset when it exists.
-    static Material LitMaterial(string name, string textureFile, Vector2 tiling)
+    internal static Material LitMaterial(string name, string texturePath, Vector2 tiling)
     {
-        var texture = Load<Texture2D>(ArtDir + textureFile);
+        var texture = Load<Texture2D>(texturePath);
         var path = $"{MaterialDir}{name}.mat";
         var material = AssetDatabase.LoadAssetAtPath<Material>(path);
         if (material == null)
@@ -506,7 +544,7 @@ public static class DioramaSceneBuilder
         return material;
     }
 
-    static SpriteRenderer AddSprite(GameObject go, Sprite sprite, Material material)
+    internal static SpriteRenderer AddSprite(GameObject go, Sprite sprite, Material material)
     {
         var renderer = go.AddComponent<SpriteRenderer>();
         renderer.sprite = sprite;
@@ -527,7 +565,7 @@ public static class DioramaSceneBuilder
     }
 
     // Private [SerializeField]s are set through SerializedObject.
-    static void SetRef(Component component, string field, Object value)
+    internal static void SetRef(Component component, string field, Object value)
     {
         var so = new SerializedObject(component);
         so.FindProperty(field).objectReferenceValue = value;
