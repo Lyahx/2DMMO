@@ -26,7 +26,9 @@ public class BossArena : MonoBehaviour
     {
         if (boss == null) return;
         if (boss.State == BossState.Idle && hero != null && hero.Alive && Depth(hero.transform.position) >= EnterDepth) boss.Begin();
-        GetComponent<BoxCollider>().enabled = boss.Fighting;
+        var box = GetComponent<BoxCollider>();
+        if (box.enabled != boss.Fighting) SfxPlayer.Play(boss.Fighting ? SfxId.WallShut : SfxId.WallOpen);
+        box.enabled = boss.Fighting;
         sunk = Mathf.MoveTowards(sunk, boss.Fighting ? 0f : 1f, dt / RiseTime);
         if (frames.Length > 0) GetComponent<SpriteRenderer>().sprite = frames[Mathf.RoundToInt(sunk * (frames.Length - 1))];
     }

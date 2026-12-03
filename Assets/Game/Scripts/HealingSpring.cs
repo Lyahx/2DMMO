@@ -39,7 +39,7 @@ public class HealingSpring : MonoBehaviour
     void Heal()
     {
         hero.Health.Heal(hero.Health.Max);
-        SfxPlayer.Play(SfxId.PowerCharge);
+        SfxPlayer.Play(SfxId.SpringHeal);
         var flash = hero.GetComponent<SpriteFlash>();
         if (flash != null) flash.Flash(HealColor, FlashTime, FlashPeak);
     }

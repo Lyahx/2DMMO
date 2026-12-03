@@ -19,7 +19,7 @@ public class Chest : Interactable
         if (Opened) return;
         Opened = true;
         GetComponent<SpriteRenderer>().sprite = open;
-        SfxPlayer.Play(SfxId.HeavyHit);
+        SfxPlayer.Play(SfxId.ChestOpen);
         var fx = hero.GetComponent<HitFx>();
         if (fx != null) fx.Spark(transform.position + Vector3.up * SparkHeight);
     }

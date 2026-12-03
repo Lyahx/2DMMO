@@ -167,4 +167,20 @@ public class InteractTests
         Assert.IsFalse(combat.Alive, "the dead are not raised");
         Assert.AreEqual(0, combat.Health.Current);
     }
+
+    [Test]
+    public void ChestAndSpringHaveTheirOwnSounds()
+    {
+        using var ear = new SfxEar();
+        MakeChest(Home + new Vector3(0.8f, 0f, 0f));
+        Assert.IsTrue(interact.TryInteract());
+        CollectionAssert.AreEqual(new[] { SfxId.ChestOpen }, ear.Heard);
+
+        var spring = MakeSpring(Home + new Vector3(5f, 0f, 0f));
+        combat.TakeHit(new HitInfo { damage = 40, from = Home });
+        ear.Heard.Clear();
+        PlaceHero(spring.transform.position);
+        spring.Tick();
+        CollectionAssert.AreEqual(new[] { SfxId.SpringHeal }, ear.Heard);
+    }
 }

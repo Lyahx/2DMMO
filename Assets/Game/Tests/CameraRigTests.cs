@@ -76,4 +76,79 @@ public class CameraRigTests
             Object.DestroyImmediate(target);
         }
     }
+
+    // ---- shake ----
+
+    [Test]
+    public void ShakeFadesAndStopsWhenItsTimeIsUp()
+    {
+        var shake = new CameraShake();
+        shake.Add(0.2f, 0.5f);
+        Assert.AreEqual(0.2f, shake.Amplitude, 1e-5f);
+        shake.Tick(0.1f);
+        Assert.AreEqual(0.2f * 0.4f / 0.5f, shake.Amplitude, 1e-5f, "fades with the time left");
+        Assert.Greater(shake.Offset.magnitude, 0f);
+        Assert.LessOrEqual(shake.Offset.magnitude, shake.Amplitude * 1.4143f);
+        Assert.AreEqual(0f, shake.Offset.z, "only across the screen plane");
+        shake.Tick(0.4f);
+        Assert.AreEqual(0f, shake.Amplitude);
+        Assert.AreEqual(Vector3.zero, shake.Offset, "nothing left when the time is up");
+    }
+
+    [Test]
+    public void TheStrongerShakeWins()
+    {
+        var shake = new CameraShake();
+        shake.Add(0.05f, 2f);
+        shake.Add(0.15f, 0.5f);
+        Assert.AreEqual(0.15f, shake.Amplitude, 1e-5f, "a stronger one takes over");
+        shake.Add(0.05f, 3f);
+        Assert.AreEqual(0.15f, shake.Amplitude, 1e-5f, "a weaker one does not cut it down");
+        shake.Tick(0.5f);
+        Assert.AreEqual(0f, shake.Amplitude, "and was dropped, not queued");
+        shake.Add(0.3f, 1f);
+        shake.Stop();
+        Assert.AreEqual(0f, shake.Amplitude);
+        Assert.AreEqual(Vector3.zero, shake.Offset);
+    }
+
+    // A hit-stop sets timeScale 0 (rig.Tick gets dt 0): the shake still runs on real time and sits on top of the follow.
+    [Test]
+    public void ShakeMovesOnlyTheCameraAndRunsThroughAHitStop()
+    {
+        var target = new GameObject("target");
+        var rigGo = new GameObject("rig");
+        var camGo = new GameObject("cam", typeof(Camera));
+        try
+        {
+            target.transform.position = new Vector3(3f, 0f, -2f);
+            camGo.transform.SetParent(rigGo.transform, false);
+            var rig = rigGo.AddComponent<CameraRig>();
+            rig.target = target.transform;
+            rig.Tick(100f);
+
+            CameraShake.Request(0.2f, 0.5f);
+            Assert.AreEqual(0.2f, rig.Shake.Amplitude, 1e-5f, "the static request finds the rig");
+            Time.timeScale = 0f;
+            rig.Shake.Tick(0.1f);
+            Assert.Less(rig.Shake.Amplitude, 0.2f, "fades while the game is frozen");
+            rig.Tick(0f);
+            Assert.AreEqual(0f, Vector3.Distance(target.transform.position, rigGo.transform.position), 1e-4f, "the follow is untouched");
+            Assert.AreEqual(0f, Quaternion.Angle(Quaternion.identity, rigGo.transform.rotation), 1e-3f);
+            Assert.AreEqual(0f, camGo.transform.eulerAngles.y, 1e-3f, "yaw 0");
+            var normal = CameraRig.CameraOffset(35f, 0f, 18f);
+            Assert.Greater(Vector3.Distance(normal, camGo.transform.localPosition), 1e-3f, "the camera shakes");
+            Assert.AreEqual(0f, Vector3.Distance(normal + rig.Shake.Offset, camGo.transform.localPosition), 1e-4f);
+
+            rig.Shake.Tick(0.5f);
+            rig.Tick(0f);
+            Assert.AreEqual(0f, Vector3.Distance(normal, camGo.transform.localPosition), 1e-4f, "back in place");
+        }
+        finally
+        {
+            Time.timeScale = 1f;
+            Object.DestroyImmediate(rigGo);
+            Object.DestroyImmediate(target);
+        }
+    }
 }

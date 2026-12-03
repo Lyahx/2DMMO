@@ -618,4 +618,83 @@ public class EnemyTests
             Assert.Less(Flat(enemy.transform.position, home), 1e-3f, enemy.name);
         }
     }
+
+    // ---- sounds (Task 11) ----
+
+    [Test]
+    public void BoarPawsChargesAndCrashesWithItsOwnSoundsAndAShake()
+    {
+        Object.DestroyImmediate(floor);
+        Floor(20f, 20f, (new Vector3(0f, 0f, 3f), new Vector3(8f, 1f, 0.4f)));
+        var rig = new GameObject("EnemyTestRig").AddComponent<CameraRig>();
+        made.Add(rig.gameObject);
+        using var ear = new SfxEar();
+        var boar = MakeBoar(Home);
+        PlaceHero(Home + new Vector3(0f, 0f, 4.5f)); // behind the wall
+        RunUntil(boar, EnemyState.Charge);
+        CollectionAssert.AreEqual(new[] { SfxId.BoarPaw, SfxId.BoarCharge }, ear.Heard);
+        Assert.AreEqual(0f, rig.Shake.Amplitude);
+        RunUntil(boar, EnemyState.Stunned, 1f);
+        CollectionAssert.AreEqual(new[] { SfxId.BoarPaw, SfxId.BoarCharge, SfxId.BoarCrash }, ear.Heard);
+        Assert.AreEqual(Tuning.ShakeCrash, rig.Shake.Amplitude, 1e-5f);
+    }
+
+    // Pressed against the wall, the charge ends on the tick it begins: it still squeals before the crash.
+    [Test]
+    public void ABoarChargingStraightIntoAWallStillSquealsFirst()
+    {
+        Object.DestroyImmediate(floor);
+        Floor(20f, 20f, (new Vector3(0f, 0f, 3f), new Vector3(8f, 1f, 0.4f)));
+        using var ear = new SfxEar();
+        var boar = MakeBoar(Home + new Vector3(0f, 0f, 2.3f)); // its front 0.05 u from the wall
+        PlaceHero(Home + new Vector3(0f, 0f, 4.5f));
+        RunUntil(boar, EnemyState.Stunned);
+        CollectionAssert.AreEqual(new[] { SfxId.BoarPaw, SfxId.BoarCharge, SfxId.BoarCrash }, ear.Heard);
+    }
+
+    [Test]
+    public void TheSlimesWindupIsQuiet()
+    {
+        using var ear = new SfxEar();
+        var slime = MakeSlime(Home);
+        PlaceHero(Home + new Vector3(2f, 0f, 0f));
+        RunUntil(slime, EnemyState.Windup);
+        CollectionAssert.IsEmpty(ear.Heard, "only the boar paws");
+    }
+
+    [Test]
+    public void ArcherDrawsAndLoosesWithItsOwnSounds()
+    {
+        using var ear = new SfxEar();
+        var archer = MakeArcher(Home);
+        PlaceHero(Home + new Vector3(6f, 0f, 0f));
+        RunUntil(archer, EnemyState.Draw);
+        CollectionAssert.AreEqual(new[] { SfxId.BowDraw }, ear.Heard);
+        RunUntil(archer, EnemyState.Shoot, 1f);
+        CollectionAssert.AreEqual(new[] { SfxId.BowDraw, SfxId.ArrowLoose }, ear.Heard);
+    }
+
+    [Test]
+    public void ArrowSnapsOnAWallButNotOnTheHeroOrWhenItFalls()
+    {
+        Object.DestroyImmediate(floor);
+        Floor(20f, 20f, (new Vector3(0f, 0f, 8f), new Vector3(8f, 1f, 0.4f)));
+        Physics.SyncTransforms(); // the new wall, before the raycasts see it
+        using var ear = new SfxEar();
+        var arrow = Arrow(Home + Vector3.up * 0.6f, Vector3.forward);
+        for (float t = 0f; t < 2f && !arrow.Done; t += Dt) arrow.Tick(Dt);
+        CollectionAssert.AreEqual(new[] { SfxId.ArrowBreak }, ear.Heard);
+
+        ear.Heard.Clear();
+        PlaceHero(Home + new Vector3(0f, 0f, 2.5f));
+        arrow = Arrow(Home + Vector3.up * 0.6f, Vector3.forward);
+        for (float t = 0f; t < 2f && !arrow.Done; t += Dt) arrow.Tick(Dt);
+        CollectionAssert.AreEqual(new[] { SfxId.HeroHurt }, ear.Heard, "the hero's own hurt sound");
+
+        ear.Heard.Clear();
+        arrow = Arrow(Home + Vector3.up * 0.6f, Vector3.left);
+        for (float t = 0f; t < 3f && !arrow.Done; t += Dt) arrow.Tick(Dt);
+        Assert.IsTrue(arrow.Done);
+        CollectionAssert.IsEmpty(ear.Heard, "falls quietly");
+    }
 }

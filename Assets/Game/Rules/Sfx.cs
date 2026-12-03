@@ -4,7 +4,9 @@ namespace Game.Rules
 {
     public enum Wave { Square, Saw, Sine, Noise }
 
-    public enum SfxId { Swing, Hit, HeavyHit, Dodge, Dash, Spin, PowerCharge, PowerStrike, HeroHurt, EnemyDeath }
+    public enum SfxId { Swing, Hit, HeavyHit, Dodge, Dash, Spin, PowerCharge, PowerStrike, HeroHurt, EnemyDeath,
+        BoarPaw, BoarCharge, BoarCrash, BowDraw, ArrowLoose, ArrowBreak, BossRoar, RootStrike, Quake, Rain, BossDeath,
+        SpringHeal, ChestOpen, WallShut, WallOpen, GateOpen }
 
     /// <summary>A trimmed sfxr voice. Slide is octaves per second (negative falls). Times are seconds.</summary>
     public struct SfxParams
@@ -30,6 +32,24 @@ namespace Game.Rules
         public static readonly SfxParams HeroHurt = new SfxParams { Wave = Wave.Square, Frequency = 440f, Slide = -3f, Duty = 0.5f, Sustain = 0.05f, Decay = 0.15f, Volume = 0.35f };
         public static readonly SfxParams EnemyDeath = new SfxParams { Wave = Wave.Square, Frequency = 600f, Slide = -4f, Duty = 0.25f, Sustain = 0.1f, Decay = 0.25f, Volume = 0.35f };
 
+        // Floor 1 (Stage 3). Enemies and the boss sound low and rough; the spring, chest and gate bright and tonal.
+        public static readonly SfxParams BoarPaw = new SfxParams { Wave = Wave.Noise, Frequency = 900f, Slide = -1f, Attack = 0.01f, Sustain = 0.03f, Decay = 0.08f, Volume = 0.3f };       // a hoof scrapes the dirt
+        public static readonly SfxParams BoarCharge = new SfxParams { Wave = Wave.Square, Frequency = 700f, Slide = -1.5f, Duty = 0.3f, Attack = 0.02f, Sustain = 0.12f, Decay = 0.1f, Volume = 0.35f }; // a squeal as it runs
+        public static readonly SfxParams BoarCrash = new SfxParams { Wave = Wave.Noise, Frequency = 220f, Slide = -2f, Sustain = 0.06f, Decay = 0.3f, Volume = 0.75f };    // lower and longer than HeavyHit
+        public static readonly SfxParams BowDraw = new SfxParams { Wave = Wave.Saw, Frequency = 260f, Slide = 1.2f, Attack = 0.3f, Sustain = 0.1f, Decay = 0.05f, Volume = 0.25f }; // a creak that tightens through the 0.6 s draw
+        public static readonly SfxParams ArrowLoose = new SfxParams { Wave = Wave.Square, Frequency = 520f, Slide = -1f, Duty = 0.5f, Sustain = 0.02f, Decay = 0.12f, Volume = 0.3f };   // the string's twang
+        public static readonly SfxParams ArrowBreak = new SfxParams { Wave = Wave.Noise, Frequency = 3000f, Slide = -2f, Sustain = 0.01f, Decay = 0.05f, Volume = 0.25f };   // a short quiet snap
+        public static readonly SfxParams BossRoar = new SfxParams { Wave = Wave.Saw, Frequency = 110f, Slide = -0.8f, Attack = 0.1f, Sustain = 0.6f, Decay = 0.4f, Volume = 0.7f };     // through most of the 1.2 s roar
+        public static readonly SfxParams RootStrike = new SfxParams { Wave = Wave.Noise, Frequency = 900f, Slide = -1f, Sustain = 0.08f, Decay = 0.25f, Volume = 0.6f };    // roots crack out of the ground
+        public static readonly SfxParams Quake = new SfxParams { Wave = Wave.Noise, Frequency = 120f, Slide = -1f, Attack = 0.02f, Sustain = 0.15f, Decay = 0.45f, Volume = 0.8f }; // a deep rumble
+        public static readonly SfxParams Rain = new SfxParams { Wave = Wave.Noise, Frequency = 2500f, Slide = -1.5f, Sustain = 0.05f, Decay = 0.25f, Volume = 0.4f };       // leaves and fruit patter down
+        public static readonly SfxParams BossDeath = new SfxParams { Wave = Wave.Saw, Frequency = 200f, Slide = -1.5f, Attack = 0.05f, Sustain = 0.4f, Decay = 0.8f, Volume = 0.7f };   // a long falling groan
+        public static readonly SfxParams SpringHeal = new SfxParams { Wave = Wave.Sine, Frequency = 660f, Slide = 1f, Attack = 0.05f, Sustain = 0.2f, Decay = 0.3f, Volume = 0.4f };    // higher and softer than PowerCharge
+        public static readonly SfxParams ChestOpen = new SfxParams { Wave = Wave.Square, Frequency = 392f, Slide = 1.5f, Duty = 0.5f, Attack = 0.01f, Sustain = 0.1f, Decay = 0.25f, Volume = 0.35f }; // the lid's rising tone
+        public static readonly SfxParams WallShut = new SfxParams { Wave = Wave.Noise, Frequency = 300f, Slide = 1.5f, Attack = 0.1f, Sustain = 0.15f, Decay = 0.1f, Volume = 0.6f };   // roots rise behind the hero (0.3 s)
+        public static readonly SfxParams WallOpen = new SfxParams { Wave = Wave.Noise, Frequency = 400f, Slide = -1.5f, Attack = 0.02f, Sustain = 0.15f, Decay = 0.2f, Volume = 0.5f };  // and sink back
+        public static readonly SfxParams GateOpen = new SfxParams { Wave = Wave.Sine, Frequency = 440f, Slide = 0.8f, Attack = 0.3f, Sustain = 0.4f, Decay = 0.8f, Volume = 0.5f };    // a swell with the gate's flash of light
+
         public static SfxParams Of(SfxId id) => id switch
         {
             SfxId.Swing => Swing,
@@ -42,6 +62,22 @@ namespace Game.Rules
             SfxId.PowerStrike => PowerStrike,
             SfxId.HeroHurt => HeroHurt,
             SfxId.EnemyDeath => EnemyDeath,
+            SfxId.BoarPaw => BoarPaw,
+            SfxId.BoarCharge => BoarCharge,
+            SfxId.BoarCrash => BoarCrash,
+            SfxId.BowDraw => BowDraw,
+            SfxId.ArrowLoose => ArrowLoose,
+            SfxId.ArrowBreak => ArrowBreak,
+            SfxId.BossRoar => BossRoar,
+            SfxId.RootStrike => RootStrike,
+            SfxId.Quake => Quake,
+            SfxId.Rain => Rain,
+            SfxId.BossDeath => BossDeath,
+            SfxId.SpringHeal => SpringHeal,
+            SfxId.ChestOpen => ChestOpen,
+            SfxId.WallShut => WallShut,
+            SfxId.WallOpen => WallOpen,
+            SfxId.GateOpen => GateOpen,
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, null),
         };
 

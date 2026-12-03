@@ -111,7 +111,11 @@ public class HeroCombat : MonoBehaviour, IHittable
             Animator.PlayClip("swing", Tuning.SkillSwingTime);
             var fx = GetComponent<HitFx>();
             if (fx != null) fx.Shock(transform.position + swingFacing * (Tuning.HitRange / 2f), swingFacing);
-            if (Strike(Tuning.HitRange, Tuning.PowerMultiplier, 0f, Tuning.PowerKnockback, (o, r) => InHitArc(swingFacing, o, r))) HitStop.Request(Tuning.HitStopHeavy);
+            if (Strike(Tuning.HitRange, Tuning.PowerMultiplier, 0f, Tuning.PowerKnockback, (o, r) => InHitArc(swingFacing, o, r)))
+            {
+                HitStop.Request(Tuning.HitStopHeavy);
+                CameraShake.Request(Tuning.ShakePower, Tuning.ShakePowerTime);
+            }
             return;
         }
         else if (stateTime < (skill == Power ? Tuning.PowerWindup : 0f) + Tuning.SkillSwingTime) return; // the spin or the blow plays out

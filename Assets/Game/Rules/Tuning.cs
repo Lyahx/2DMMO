@@ -24,6 +24,11 @@ namespace Game.Rules
         // Hit feel
         public const float HitStopNormal = 0.05f;   // real seconds the game freezes on a landed blow
         public const float HitStopHeavy = 0.08f;    // third combo hit, strong skills
+        // Camera shakes: the camera's largest swing (units; a pixel is 1/24 u) and real seconds to fade out.
+        public const float ShakeRoar = 0.15f, ShakeRoarTime = 0.5f;   // the boss roars (phase 2)
+        public const float ShakeQuake = 0.08f, ShakeQuakeTime = 0.3f; // the boss's ring strike slams the ground
+        public const float ShakeCrash = 0.05f, ShakeCrashTime = 0.15f; // a charging boar hits a wall
+        public const float ShakePower = 0.04f, ShakePowerTime = 0.12f; // the hero's power strike lands
         public const float EnemyFlash = 0.1f;       // white flash on an enemy that was hit
         public const float EnemyFlashPeak = 0.7f;   // hit-stop freezes the flash at its peak: full white hid the sprite (checkpoint C)
         public const float SlashSeconds = 0.15f;    // sword trail stays this long

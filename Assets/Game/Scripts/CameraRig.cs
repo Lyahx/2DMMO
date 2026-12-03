@@ -4,6 +4,7 @@ using UnityEngine;
 // The camera is a child at CameraOffset(pitch, 0, distance) looking at the root.
 // While the boss fights, the root leans from the hero towards the boss and north, and the camera pulls back a little,
 // so the 4 u tree's crown is not cut off and stays under the HUD's boss bar. It glides there and back like the follow.
+// Shake (CameraShake) moves only the camera child, on top of all that.
 [DefaultExecutionOrder(-100)] // runs before Billboard/HeroAnimator LateUpdate so they see this frame's camera
 public class CameraRig : MonoBehaviour
 {
@@ -11,6 +12,8 @@ public class CameraRig : MonoBehaviour
     public Boss boss;
     [SerializeField] float pitch = 35f, distance = 18f, fov = 25f, followSharpness = 10f;
     [SerializeField] float bossLead = 0.35f, bossLift = 2.6f, bossShiftMax = 3.8f, bossDistance = 20f;
+
+    public readonly CameraShake Shake = new CameraShake();
 
     Camera cam;
     float pulledBack; // units past `distance`, gliding to bossDistance - distance in the fight
@@ -22,7 +25,11 @@ public class CameraRig : MonoBehaviour
         return Quaternion.Euler(0f, yaw, 0f) * new Vector3(0f, distance * Mathf.Sin(p), -distance * Mathf.Cos(p));
     }
 
-    void LateUpdate() => Tick(Time.deltaTime);
+    void LateUpdate()
+    {
+        Shake.Tick(Time.unscaledDeltaTime); // real time: it shakes through a hit-stop (see CameraShake)
+        Tick(Time.deltaTime);
+    }
 
     public void Tick(float dt)
     {
@@ -45,6 +52,6 @@ public class CameraRig : MonoBehaviour
         if (cam == null) cam = GetComponentInChildren<Camera>();
         if (cam == null) return;
         cam.fieldOfView = fov;
-        cam.transform.SetLocalPositionAndRotation(CameraOffset(pitch, 0f, distance + pulledBack), Quaternion.Euler(pitch, 0f, 0f));
+        cam.transform.SetLocalPositionAndRotation(CameraOffset(pitch, 0f, distance + pulledBack) + Shake.Offset, Quaternion.Euler(pitch, 0f, 0f));
     }
 }

@@ -1,6 +1,36 @@
 using System;
+using System.Collections.Generic;
+using System.Linq;
+using System.Reflection;
 using Game.Rules;
 using NUnit.Framework;
+using UnityEngine;
+using Object = UnityEngine.Object;
+
+// An SfxPlayer owner for EditMode tests (Unity calls no OnEnable there), muted: Heard is what played since it was made.
+public sealed class SfxEar : IDisposable
+{
+    readonly GameObject go;
+    readonly SfxPlayer player;
+
+    public SfxEar()
+    {
+        go = new GameObject("TestSfx", typeof(AudioSource));
+        go.GetComponent<AudioSource>().mute = true;
+        player = go.AddComponent<SfxPlayer>();
+        Call("OnEnable");
+    }
+
+    public List<SfxId> Heard => SfxPlayer.Played;
+
+    void Call(string message) => typeof(SfxPlayer).GetMethod(message, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(player, null);
+
+    public void Dispose()
+    {
+        Call("OnDisable");
+        Object.DestroyImmediate(go);
+    }
+}
 
 public class SfxTests
 {
@@ -54,6 +84,17 @@ public class SfxTests
         Assert.AreEqual((p.Attack + p.Sustain + p.Decay) * Rate, samples.Length, 1f);
         Assert.Greater(Rms(samples), 0.01f, $"{id} is silent");
         foreach (var x in samples) Assert.That(x, Is.InRange(-1f, 1f));
+    }
+
+    // As loud as the first sounds were (0.25-0.8): no new voice drowns the rest or gets lost.
+    [Test]
+    public void EverySoundSitsInTheVolumeRange([Values] SfxId id) => Assert.That(Sfx.Of(id).Volume, Is.InRange(0.25f, 0.8f));
+
+    [Test]
+    public void EverySoundIsItsOwnVoice()
+    {
+        var ids = (SfxId[])Enum.GetValues(typeof(SfxId));
+        Assert.AreEqual(ids.Length, ids.Select(Sfx.Of).Distinct().Count());
     }
 
     [Test]

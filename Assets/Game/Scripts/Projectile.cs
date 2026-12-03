@@ -1,3 +1,4 @@
+using Game.Rules;
 using UnityEngine;
 
 // A straight shot (the archer's arrow). It flies flat at its speed and is gone when it hits something solid, lands a
@@ -57,6 +58,7 @@ public class Projectile : MonoBehaviour
             var target = struck.GetComponent<IHittable>();
             if (target == null || target.TakeHit(hit) > 0)
             {
+                if (target == null) SfxPlayer.Play(SfxId.ArrowBreak); // a wall; a hit hero makes its own sound
                 transform.position += direction * distance;
                 Done = true;
                 return;

@@ -564,4 +564,71 @@ public class BossFightTests
         Assert.AreEqual(0f, Vector3.Distance(heroGo.transform.position, rigGo.transform.position), 1e-3f, "back on the hero");
         Assert.AreEqual(0f, Vector3.Distance(CameraRig.CameraOffset(35f, 0f, 18f), camGo.transform.localPosition), 1e-3f, "at its normal distance");
     }
+
+    // ---- sounds and shakes (Task 11) ----
+
+    CameraRig Rig()
+    {
+        rigGo = new GameObject("BossTestRig");
+        return rigGo.AddComponent<CameraRig>();
+    }
+
+    [Test]
+    public void EachBlowHasItsOwnSound([Values] BossPattern pattern)
+    {
+        var rig = Rig();
+        using var ear = new SfxEar();
+        Wake(pattern, Front);
+        PlaceHero(Away); // out of every area (the rain falls where the hero stood): no hurt sound
+        Ticks(49);
+        var blow = pattern switch { BossPattern.Cone => SfxId.RootStrike, BossPattern.Ring => SfxId.Quake, _ => SfxId.Rain };
+        CollectionAssert.AreEqual(new[] { blow }, ear.Heard);
+        Assert.AreEqual(pattern == BossPattern.Ring ? Tuning.ShakeQuake : 0f, rig.Shake.Amplitude, 1e-5f, "only the ring strike shakes");
+    }
+
+    [Test]
+    public void TheRoarShakesTheScreenAndTheTreeFallsWithItsOwnSound()
+    {
+        var rig = Rig();
+        using var ear = new SfxEar();
+        Wake(BossPattern.Cone, Away - new Vector3(0f, 0f, 1f));
+        boss.TakeHit(new HitInfo { damage = Tuning.BossHp / 2 });
+        Ticks(60);
+        Assert.AreEqual(1, ear.Heard.Count(id => id == SfxId.BossRoar));
+        Assert.AreEqual(Tuning.ShakeRoar, rig.Shake.Amplitude, 1e-5f, "the roar's shake (the rig ticks it in LateUpdate)");
+        boss.TakeHit(new HitInfo { damage = Tuning.BossHp });
+        Assert.AreEqual(SfxId.BossDeath, ear.Heard.Last());
+        CollectionAssert.DoesNotContain(ear.Heard, SfxId.EnemyDeath);
+        CollectionAssert.DoesNotContain(ear.Heard, SfxId.HeavyHit);
+    }
+
+    [Test]
+    public void WallAndGateSoundOnceWhenTheyMove()
+    {
+        MakeArena();
+        Dice(BossPattern.Ring);
+        PlaceHero(doorGo.transform.position);
+        using var ear = new SfxEar();
+        Step(5);
+        CollectionAssert.IsEmpty(ear.Heard, "an open wall is quiet");
+        PlaceHero(Inside);
+        Step(1);
+        CollectionAssert.AreEqual(new[] { SfxId.WallShut }, ear.Heard);
+        Step(30);
+        ear.Heard.Clear();
+        boss.TakeHit(new HitInfo { damage = Tuning.BossHp });
+        Step(150);
+        CollectionAssert.AreEquivalent(new[] { SfxId.BossDeath, SfxId.WallOpen, SfxId.GateOpen }, ear.Heard, "each once");
+    }
+
+    [Test]
+    public void DyingStopsTheShake()
+    {
+        MakeArena();
+        var rig = Rig();
+        rig.Shake.Add(1f, 5f);
+        Die();
+        Assert.AreEqual(0f, rig.Shake.Amplitude);
+        Assert.AreEqual(Vector3.zero, rig.Shake.Offset);
+    }
 }

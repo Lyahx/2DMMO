@@ -1,3 +1,4 @@
+using Game.Rules;
 using UnityEngine;
 
 // The stone gate to floor 2 at the back of the boss area. Shut until the boss falls, then it shows open in a flash of
@@ -28,6 +29,7 @@ public class FloorGate : MonoBehaviour
             GetComponent<SpriteRenderer>().sprite = open;
             shaft.SetActive(true);
             glow.enabled = true;
+            SfxPlayer.Play(SfxId.GateOpen);
         }
         else return;
         glow.intensity = Mathf.Lerp(FlashPeak, Glow, openFor / FlashTime);

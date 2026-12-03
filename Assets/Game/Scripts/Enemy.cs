@@ -37,6 +37,7 @@ public class Enemy : MonoBehaviour, IHittable
     int cornerCount, corner;
     float repathIn;
     EnemyState pathFor = EnemyState.Dead; // the state the corners were found for; a new state finds new ones
+    EnemyState heard;                     // the last state its entry sound was played for
 
     public EnemyProfile Profile => species switch { Species.Wolf => EnemyProfile.Wolf, Species.Boar => EnemyProfile.Boar, Species.Archer => EnemyProfile.Archer, Species.AlphaWolf => EnemyProfile.AlphaWolf, _ => EnemyProfile.Slime };
     EnemyBrain Brain => brain ??= new EnemyBrain(Profile);
@@ -71,6 +72,7 @@ public class Enemy : MonoBehaviour, IHittable
         var before = State;
         Brain.Tick(dt, toHero.magnitude, Flat(Home - transform.position).magnitude);
         if (before == EnemyState.Idle && State == EnemyState.Chase) AlertGroup();
+        Cue(); // before the switch: a charge into a wall ends on the tick it begins
         if ((State is EnemyState.Lunge or EnemyState.Charge) && before != State)
         {
             lungeDir = toHero.sqrMagnitude > 0f && !float.IsInfinity(toHero.x) ? toHero.normalized : Facing;
@@ -94,6 +96,7 @@ public class Enemy : MonoBehaviour, IHittable
                 break;
             case EnemyState.Shoot:
                 Face(toHero);
+                SfxPlayer.Play(SfxId.ArrowLoose);
                 Projectile.Spawn(arrow, body != null ? body.sharedMaterial : null, transform.position + Vector3.up * BowHeight, Facing,
                     Tuning.ArrowSpeed, Tuning.ArrowRange, new HitInfo { damage = Profile.Damage, from = transform.position });
                 break;
@@ -103,7 +106,8 @@ public class Enemy : MonoBehaviour, IHittable
                 if (WallAhead(velocity * dt))
                 {
                     Brain.HitWall();
-                    SfxPlayer.Play(SfxId.HeavyHit);
+                    SfxPlayer.Play(SfxId.BoarCrash);
+                    CameraShake.Request(Tuning.ShakeCrash, Tuning.ShakeCrashTime);
                 }
                 break;
             case EnemyState.Return:
@@ -113,6 +117,7 @@ public class Enemy : MonoBehaviour, IHittable
         }
         Face(velocity);
         Move(dt, velocity + Separation());
+        Cue();
 
         if ((State is EnemyState.Lunge or EnemyState.Charge) && !lungeLanded && hero != null && hero.Alive)
         {
@@ -124,6 +129,17 @@ public class Enemy : MonoBehaviour, IHittable
                 if (dealt > 0) Brain.HitHero();
             }
         }
+    }
+
+    // The boar's paw and charge and the archer's draw sound once as each starts. Called after the brain ticks and again at the
+    // end of Tick (a cornered archer's draw starts in the switch).
+    void Cue()
+    {
+        if (State == heard) return;
+        heard = State;
+        if (State == EnemyState.Windup && Profile.Kind == EnemyKind.Charger) SfxPlayer.Play(SfxId.BoarPaw);
+        else if (State == EnemyState.Charge) SfxPlayer.Play(SfxId.BoarCharge);
+        else if (State == EnemyState.Draw) SfxPlayer.Play(SfxId.BowDraw);
     }
 
     public int TakeHit(HitInfo hit)

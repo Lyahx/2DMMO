@@ -22,7 +22,7 @@ public class Boss : MonoBehaviour, IHittable
     BossState seen;
     float hurtLeft;
 
-    /// <summary>Phase 2 begins (Task 11 shakes the screen here).</summary>
+    /// <summary>Phase 2 begins (the roar's sound and shake are played here).</summary>
     public event Action Roared;
     /// <summary>Health reached 0; the marks are gone and the colliders off.</summary>
     public event Action Died;
@@ -91,7 +91,7 @@ public class Boss : MonoBehaviour, IHittable
             {
                 case BossState.Telegraph: Mark(); break;
                 case BossState.Strike: Strike(); break;
-                case BossState.Roar: Roared?.Invoke(); break;
+                case BossState.Roar: Roar(); break;
                 case BossState.Dead: Fall(); break;
             }
         }
@@ -131,9 +131,17 @@ public class Boss : MonoBehaviour, IHittable
     void Strike()
     {
         ClearMarkers();
-        SfxPlayer.Play(SfxId.HeavyHit);
+        SfxPlayer.Play(Pattern switch { BossPattern.Cone => SfxId.RootStrike, BossPattern.Ring => SfxId.Quake, _ => SfxId.Rain });
+        if (Pattern == BossPattern.Ring) CameraShake.Request(Tuning.ShakeQuake, Tuning.ShakeQuakeTime);
         if (hero == null || !hero.Alive || !InArea(Flat(hero.transform.position))) return;
         hero.TakeHit(new HitInfo { damage = BossBrain.Damage(Pattern), from = transform.position }); // 0 while rolling
+    }
+
+    void Roar()
+    {
+        SfxPlayer.Play(SfxId.BossRoar);
+        CameraShake.Request(Tuning.ShakeRoar, Tuning.ShakeRoarTime); // spec: the screen shakes briefly
+        Roared?.Invoke();
     }
 
     bool InArea(N.Vector2 p)
@@ -153,7 +161,7 @@ public class Boss : MonoBehaviour, IHittable
     {
         ClearMarkers();
         foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false; // the hero walks over the fallen tree
-        SfxPlayer.Play(SfxId.EnemyDeath);
+        SfxPlayer.Play(SfxId.BossDeath);
         Died?.Invoke();
     }
 
