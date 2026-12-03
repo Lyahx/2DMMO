@@ -16,9 +16,14 @@ public class BossFightTests
     static readonly Vector3 Front = Home + new Vector3(0f, 0f, -2.5f);  // in all three areas when the mark appears
     static readonly Vector3 Away = Home + new Vector3(0f, 0f, 6f);      // in none: behind, past the ring, far from every drop
 
-    GameObject heroGo, bossGo, hudGo;
+    static readonly Vector3 WallAt = Home + new Vector3(0f, 0f, -9f);  // the root wall: the arena's one way in, south
+    static readonly Vector3 Inside = WallAt + new Vector3(0f, 0f, BossArena.EnterDepth + 1f); // 6 u from the trunk: out of every mark
+
+    GameObject heroGo, bossGo, hudGo, wallGo, gateGo, doorGo, startGo, rigGo;
     HeroCombat hero;
     Boss boss;
+    BossArena arena;
+    FloorGate gate;
 
     [SetUp]
     public void Make()
@@ -63,8 +68,9 @@ public class BossFightTests
     [TearDown]
     public void Clean()
     {
-        foreach (var go in new[] { heroGo, bossGo, hudGo }) if (go != null) Object.DestroyImmediate(go);
+        foreach (var go in new[] { heroGo, bossGo, hudGo, wallGo, gateGo, doorGo, startGo, rigGo }) if (go != null) Object.DestroyImmediate(go);
         foreach (var m in Object.FindObjectsByType<GroundMarker>()) Object.DestroyImmediate(m.gameObject);
+        foreach (var p in Object.FindObjectsByType<Projectile>()) Object.DestroyImmediate(p.gameObject);
         foreach (var o in Object.FindObjectsByType<HitStop>()) Object.DestroyImmediate(o.gameObject);
         Time.timeScale = 1f;
         Physics.IgnoreLayerCollision(HeroCombat.HeroLayer, HeroCombat.EnemyLayer, false);
@@ -87,12 +93,12 @@ public class BossFightTests
         for (int i = 0; i < n; i++) boss.Tick(Dt);
     }
 
-    // The hero walks up: the first Tick wakes the boss and the mark appears.
+    // The fight begins (BossArena calls Begin when the hero walks in) and the mark appears.
     void Wake(BossPattern pattern, Vector3 heroAt)
     {
         Dice(pattern);
         PlaceHero(heroAt);
-        boss.Tick(Dt);
+        boss.Begin();
         Assert.AreEqual(BossState.Telegraph, boss.State);
         Assert.AreEqual(pattern, boss.Pattern);
     }
@@ -100,17 +106,15 @@ public class BossFightTests
     static int Live => Object.FindObjectsByType<GroundMarker>().Length;
     int HeroHp => hero.Health.Current;
 
+    // The arena's entrance starts the fight, not the distance: a hero right by the trunk leaves it asleep.
     [Test]
-    public void WakesOnlyWhenTheHeroComesNear()
+    public void WakesOnlyWhenBegun()
     {
-        Ticks(10);
+        PlaceHero(Front);
+        Ticks(60);
         Assert.AreEqual(BossState.Idle, boss.State);
         Assert.AreEqual(0, Live);
-        PlaceHero(Home + new Vector3(0f, 0f, -(Tuning.BossWakeRange + 0.5f)));
-        Ticks(10);
-        Assert.AreEqual(BossState.Idle, boss.State);
-        PlaceHero(Home + new Vector3(0f, 0f, -(Tuning.BossWakeRange - 0.5f)));
-        boss.Tick(Dt);
+        boss.Begin();
         Assert.AreEqual(BossState.Telegraph, boss.State);
         Assert.IsTrue(boss.Fighting);
     }
@@ -288,7 +292,7 @@ public class BossFightTests
         Assert.AreEqual(0, Live);
         Assert.IsFalse(bar.visible, "reset hides the bar");
 
-        boss.Tick(Dt); // the hero is still near: a new fight
+        boss.Begin(); // a new fight
         Assert.AreEqual(BossState.Telegraph, boss.State);
         boss.TakeHit(new HitInfo { damage = Tuning.BossHp });
         hud.Refresh(0f);
@@ -330,5 +334,234 @@ public class BossFightTests
         boss.TakeHit(new HitInfo { damage = Tuning.BossHp });
         Ticks(120);
         Assert.AreEqual("boss_death_2", Shown(), "holds the last death frame");
+    }
+
+    // ---- the sword against the trunk ----
+
+    [Test]
+    public void SwordReachesTheTrunkFromItsSide()
+    {
+        Wake(BossPattern.Ring, Home + new Vector3(0f, 0f, 0.8f + 0.6f + 0.25f)); // the hero's side 0.6 from the trunk's (r 0.8), facing it (-Z)
+        hero.Attack();
+        for (int i = 0; i < 25; i++) hero.Tick(Dt);
+        Assert.Less(boss.Health.Current, Tuning.BossHp);
+    }
+
+    // ---- the arena: root wall, the door, the gate to floor 2, the camera ----
+
+    // As the Kat1 builder makes them: the wall's solid box (off while open), the door point south of it, the gate north.
+    void MakeArena()
+    {
+        wallGo = new GameObject("BossTestWall");
+        wallGo.transform.position = WallAt;
+        var box = wallGo.AddComponent<BoxCollider>();
+        box.size = new Vector3(2f, 2f, 1f);
+        box.center = Vector3.up;
+        box.enabled = false;
+        wallGo.AddComponent<SpriteRenderer>();
+        arena = wallGo.AddComponent<BossArena>();
+        arena.boss = boss;
+        arena.hero = hero;
+        arena.frames = Enumerable.Range(0, 4).Select(k => AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/Floor1/spr_root_wall_{k}.png")).ToArray();
+
+        doorGo = new GameObject("BossTestDoor");
+        doorGo.transform.position = WallAt + new Vector3(0f, 0f, -2f);
+        startGo = new GameObject("BossTestStart");
+        startGo.transform.position = WallAt + new Vector3(0f, 0f, -30f);
+        var respawn = heroGo.AddComponent<HeroRespawn>();
+        respawn.start = startGo.transform;
+        respawn.bossDoor = doorGo.transform;
+
+        gateGo = new GameObject("BossTestGate");
+        gateGo.transform.position = Home + new Vector3(0f, 0f, 8f);
+        gateGo.AddComponent<SpriteRenderer>().sprite = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Floor1/spr_gate_closed.png");
+        gate = gateGo.AddComponent<FloorGate>();
+        gate.boss = boss;
+        gate.open = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Floor1/spr_gate_open.png");
+        gate.glow = new GameObject("Glow").AddComponent<Light>();
+        gate.glow.transform.SetParent(gateGo.transform, false);
+        gate.glow.enabled = false;
+        gate.shaft = new GameObject("Shaft");
+        gate.shaft.transform.SetParent(gateGo.transform, false);
+        gate.shaft.SetActive(false);
+        Physics.SyncTransforms();
+    }
+
+    void Step(int n)
+    {
+        for (int i = 0; i < n; i++)
+        {
+            arena.Tick(Dt);
+            boss.Tick(Dt);
+            gate.Tick(Dt);
+        }
+    }
+
+    void Die()
+    {
+        hero.TakeHit(new HitInfo { damage = 500 });
+        typeof(HeroRespawn).GetMethod("LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(heroGo.GetComponent<HeroRespawn>(), null);
+        Physics.SyncTransforms();
+    }
+
+    static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
+    Sprite WallShown => wallGo.GetComponent<SpriteRenderer>().sprite;
+
+    // review focus 1-2
+    [Test]
+    public void WallShutsBehindTheHeroWhoWalksInAndHoldsThemIn()
+    {
+        MakeArena();
+        Dice(BossPattern.Ring);
+        PlaceHero(doorGo.transform.position);
+        Step(5);
+        Assert.IsFalse(arena.Closed);
+        Assert.AreSame(arena.frames[3], WallShown, "sunk: the way in is open");
+        PlaceHero(WallAt + new Vector3(0f, 0f, BossArena.EnterDepth - 0.5f));
+        Step(5);
+        Assert.IsFalse(arena.Closed, "not in far enough yet");
+        Assert.AreEqual(BossState.Idle, boss.State);
+
+        PlaceHero(WallAt + new Vector3(0f, 0f, BossArena.EnterDepth));
+        Step(1);
+        Assert.IsTrue(arena.Closed);
+        Assert.IsTrue(boss.Fighting, "the fight begins");
+        var box = wallGo.GetComponent<BoxCollider>().bounds;
+        Assert.Greater(heroGo.transform.position.z - 0.25f, box.max.z, "the hero is clear of the wall when it shuts");
+        Step(30);
+        Assert.AreSame(arena.frames[0], WallShown, "risen");
+
+        var cc = heroGo.GetComponent<CharacterController>();
+        cc.Move(new Vector3(0f, 0f, -6f));
+        Assert.Greater(heroGo.transform.position.z, box.max.z, "cannot walk out");
+        Physics.IgnoreLayerCollision(HeroCombat.HeroLayer, HeroCombat.EnemyLayer, true); // as while rolling
+        cc.Move(new Vector3(0f, 0f, -6f));
+        Assert.Greater(heroGo.transform.position.z, box.max.z, "nor roll out");
+    }
+
+    // review focus 1: full boss, wall open, no marks or arrows left, time running, the hero at the door
+    [Test]
+    public void DyingInTheFightBringsTheHeroBackAtTheDoorClean()
+    {
+        MakeArena();
+        Dice(BossPattern.Rain);
+        PlaceHero(Front);
+        Step(1);
+        Assert.IsTrue(arena.Closed);
+        Assert.Greater(Live, 0);
+        Projectile.Spawn(null, null, Inside + Vector3.up * 0.6f, Vector3.back, 8f, 20f, new HitInfo { damage = 10 });
+        boss.TakeHit(new HitInfo { damage = 100 });
+        HitStop.Request(0.5f);
+        Assert.AreEqual(0f, Time.timeScale);
+
+        Die();
+        Assert.AreEqual(0f, Flat(doorGo.transform.position, heroGo.transform.position), 1e-3f, "at the boss door");
+        Assert.AreEqual(Tuning.HeroMaxHp, HeroHp);
+        Assert.AreEqual(BossState.Idle, boss.State);
+        Assert.AreEqual(Tuning.BossHp, boss.Health.Current);
+        Assert.AreEqual(0, Live, "no marks");
+        Assert.AreEqual(0, Object.FindObjectsByType<Projectile>().Length, "no arrows in flight");
+        Assert.AreEqual(1f, Time.timeScale);
+        Step(30);
+        Assert.IsFalse(arena.Closed);
+        Assert.AreSame(arena.frames[3], WallShown);
+
+        PlaceHero(Inside);
+        Step(1);
+        Assert.IsTrue(arena.Closed, "walking in again shuts it again");
+        Assert.IsTrue(boss.Fighting);
+    }
+
+    [Test]
+    public void DyingAnywhereElseBringsTheHeroBackAtTheStart()
+    {
+        MakeArena();
+        PlaceHero(doorGo.transform.position);
+        Step(1);
+        Die();
+        Assert.AreEqual(0f, Flat(startGo.transform.position, heroGo.transform.position), 1e-3f);
+    }
+
+    // review focus 3
+    [Test]
+    public void BossDeathOpensTheWallAndTheGateForGood()
+    {
+        MakeArena();
+        Dice(BossPattern.Cone);
+        PlaceHero(Inside);
+        Step(1);
+        Assert.IsTrue(arena.Closed);
+        Assert.IsFalse(gate.Opened);
+        Assert.IsFalse(gate.glow.enabled);
+        Assert.IsFalse(gate.shaft.activeSelf);
+        Assert.AreEqual("spr_gate_closed", gateGo.GetComponent<SpriteRenderer>().sprite.name);
+
+        boss.TakeHit(new HitInfo { damage = Tuning.BossHp });
+        Step(1);
+        Assert.IsFalse(arena.Closed);
+        Assert.IsTrue(gate.Opened);
+        Assert.AreSame(gate.open, gateGo.GetComponent<SpriteRenderer>().sprite);
+        Assert.IsTrue(gate.glow.enabled, "the light comes on");
+        Assert.IsTrue(gate.shaft.activeSelf);
+        float flash = gate.glow.intensity;
+        Step(30);
+        Assert.AreSame(arena.frames[3], WallShown, "sunk again");
+        Step(120);
+        Assert.Less(gate.glow.intensity, flash, "a flash that settles");
+        Assert.Greater(gate.glow.intensity, 0f, "and stays lit");
+
+        PlaceHero(doorGo.transform.position);
+        Step(1);
+        PlaceHero(Inside);
+        Step(5);
+        Assert.IsFalse(arena.Closed, "never shuts again");
+
+        Step(Mathf.CeilToInt((Tuning.RespawnSeconds + 1f) / Dt));
+        Assert.AreEqual(BossState.Dead, boss.State, "no respawn after 30 s");
+        Die();
+        Assert.AreEqual(0f, Flat(startGo.transform.position, heroGo.transform.position), 1e-3f, "no fight on: back at the start");
+        Step(1);
+        Assert.AreEqual(BossState.Dead, boss.State);
+        Assert.IsTrue(gate.Opened);
+        Assert.IsFalse(arena.Closed);
+    }
+
+    // The fixed camera (yaw 0) leans north between the hero and the tree in the fight, so the 4 u crown is not cut off
+    // and stays under the HUD's boss bar (it ends 62 px down a 720 px screen); it comes back to the hero afterwards.
+    [Test]
+    public void CameraFramesTheTreeAndTheHeroInTheFightThenComesBack()
+    {
+        rigGo = new GameObject("BossTestRig");
+        var camGo = new GameObject("cam", typeof(Camera));
+        camGo.transform.SetParent(rigGo.transform, false);
+        var cam = camGo.GetComponent<Camera>();
+        var rig = rigGo.AddComponent<CameraRig>();
+        rig.target = heroGo.transform;
+        rig.boss = boss;
+        PlaceHero(Front);
+        rigGo.transform.position = Front;
+        rig.Tick(100f);
+        Assert.AreEqual(0f, Vector3.Distance(Front, rigGo.transform.position), 1e-3f);
+
+        Wake(BossPattern.Ring, Front);
+        rig.Tick(Dt);
+        Assert.Less(Vector3.Distance(Front, rigGo.transform.position), 1f, "glides, does not jump");
+        foreach (float south in new[] { 2f, 2.5f, 3f })
+        {
+            PlaceHero(Home + new Vector3(0f, 0f, -south));
+            rig.Tick(100f);
+            Assert.AreEqual(0f, camGo.transform.eulerAngles.y, 1e-3f, "yaw 0 (Karar #44)");
+            var crown = cam.WorldToViewportPoint(Home + Vector3.up * 4f);
+            var feet = cam.WorldToViewportPoint(heroGo.transform.position);
+            var head = cam.WorldToViewportPoint(heroGo.transform.position + Vector3.up * 1.4f);
+            Assert.Less(crown.y, 1f - 70f / 720f, $"{south} u south: the crown is under the boss bar");
+            Assert.Greater(feet.y, 0.12f, $"{south} u south: the hero's feet are above the skill slots");
+            Assert.Less(head.y, crown.y, south + " u south");
+        }
+
+        boss.ResetFight();
+        rig.Tick(100f);
+        Assert.AreEqual(0f, Vector3.Distance(heroGo.transform.position, rigGo.transform.position), 1e-3f, "back on the hero");
+        Assert.AreEqual(0f, Vector3.Distance(CameraRig.CameraOffset(35f, 0f, 18f), camGo.transform.localPosition), 1e-3f, "at its normal distance");
     }
 }

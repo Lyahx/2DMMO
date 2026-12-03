@@ -7,8 +7,8 @@ using N = System.Numerics;
 // The tree guardian's body. BossBrain decides; this puts the red GroundMarkers down when a telegraph starts (the root
 // strike's cone is aimed at the hero then and stays put, the rain falls round where the hero stood), hits the hero on the
 // Strike tick if they stand in the area, and clears the marks. It never moves: blows, knockback and launches only hurt it.
-// The fight begins when the hero comes within BossWakeRange (Begin) and starts over when the hero dies (HeroRespawn calls
-// ResetFight). A dead boss stays dead. Scaled time, so a hit-stop freezes it.
+// The fight begins when the hero walks into the arena (BossArena calls Begin) and starts over when the hero dies (HeroRespawn
+// calls ResetFight). A dead boss stays dead. Scaled time, so a hit-stop freezes it.
 public class Boss : MonoBehaviour, IHittable
 {
     const float HurtShow = 0.2f; // the hurt frame after a landed blow, while it waits between patterns
@@ -50,9 +50,6 @@ public class Boss : MonoBehaviour, IHittable
         hurtLeft = Mathf.Max(0f, hurtLeft - dt);
         Brain.Tick(dt);
         React();
-        // after the brain's tick: the first mark gets its full BossTelegraph from the next frame on
-        if (State == BossState.Idle && hero != null && hero.Alive && N.Vector2.Distance(Flat(hero.transform.position), Flat(transform.position)) <= Tuning.BossWakeRange)
-            Begin(); // shortcut: wakes by distance; Task 10's BossArena may call Begin from the entrance instead
     }
 
     /// <summary>The fight starts: the first mark goes down. Only from Idle.</summary>

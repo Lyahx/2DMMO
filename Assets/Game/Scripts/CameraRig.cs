@@ -2,13 +2,18 @@ using UnityEngine;
 
 // The rig ROOT follows `target` at yaw 0 (fixed camera, Karar #44); HeroMover.cameraPivot is this root.
 // The camera is a child at CameraOffset(pitch, 0, distance) looking at the root.
+// While the boss fights, the root leans from the hero towards the boss and north, and the camera pulls back a little,
+// so the 4 u tree's crown is not cut off and stays under the HUD's boss bar. It glides there and back like the follow.
 [DefaultExecutionOrder(-100)] // runs before Billboard/HeroAnimator LateUpdate so they see this frame's camera
 public class CameraRig : MonoBehaviour
 {
     public Transform target;
+    public Boss boss;
     [SerializeField] float pitch = 35f, distance = 18f, fov = 25f, followSharpness = 10f;
+    [SerializeField] float bossLead = 0.35f, bossLift = 2.6f, bossShiftMax = 3.8f, bossDistance = 20f;
 
     Camera cam;
+    float pulledBack; // units past `distance`, gliding to bossDistance - distance in the fight
 
     // Vector from the target to the camera. At yaw 90 the camera is west of the target (W then walks east).
     public static Vector3 CameraOffset(float pitch, float yaw, float distance)
@@ -21,13 +26,25 @@ public class CameraRig : MonoBehaviour
 
     public void Tick(float dt)
     {
+        float follow = 1f - Mathf.Exp(-followSharpness * dt);
+        bool fight = boss != null && boss.Fighting;
         if (target != null)
-            transform.position = Vector3.Lerp(transform.position, target.position, 1f - Mathf.Exp(-followSharpness * dt));
+        {
+            var goal = target.position;
+            if (fight)
+            {
+                var lean = (boss.transform.position - goal) * bossLead + Vector3.forward * bossLift;
+                lean.y = 0f;
+                goal += Vector3.ClampMagnitude(lean, bossShiftMax); // the hero stays on screen however far south
+            }
+            transform.position = Vector3.Lerp(transform.position, goal, follow);
+        }
+        pulledBack = Mathf.Lerp(pulledBack, fight ? bossDistance - distance : 0f, follow);
 
         transform.rotation = Quaternion.identity;
         if (cam == null) cam = GetComponentInChildren<Camera>();
         if (cam == null) return;
         cam.fieldOfView = fov;
-        cam.transform.SetLocalPositionAndRotation(CameraOffset(pitch, 0f, distance), Quaternion.Euler(pitch, 0f, 0f));
+        cam.transform.SetLocalPositionAndRotation(CameraOffset(pitch, 0f, distance + pulledBack), Quaternion.Euler(pitch, 0f, 0f));
     }
 }

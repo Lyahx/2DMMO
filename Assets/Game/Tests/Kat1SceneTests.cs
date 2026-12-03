@@ -164,9 +164,7 @@ public class Kat1SceneTests
 
         var gate = Find("Gate").position;
         Assert.Greater(gate.z, boss.z, "the second floor's gate stands behind the boss");
-        PathLength(boss, gate, out _);
-        Assert.IsEmpty(Find("RootWall").GetComponentsInChildren<Collider>(), "the root wall does not block yet (Task 10)");
-        Assert.IsEmpty(Find("Gate").GetComponentsInChildren<Collider>());
+        PathLength(boss, gate, out _); // the wall and the gate's colliders stay out of the bake (BossArenaWallDoorAndGateAreWired)
     }
 
     [Test]
@@ -407,15 +405,41 @@ public class Kat1SceneTests
     }
 
     [Test]
-    public void PlaceholdersHaveNoBehaviourYet()
+    public void BossArenaWallDoorAndGateAreWired()
     {
         var art = "Assets/Art/Floor1/";
-        foreach (var (name, sprite) in new[] { ("RootWall", "spr_root_wall_0"), ("Gate", "spr_gate_closed") })
-        {
-            var t = Find(name);
-            Assert.AreSame(AssetDatabase.LoadAssetAtPath<Sprite>($"{art}{sprite}.png"), t.GetComponent<SpriteRenderer>().sprite, name);
-            Assert.IsTrue(t.GetComponents<Component>().All(c => c is Transform || c is SpriteRenderer || c is Billboard), $"{name}: sprite only (Tasks 9-10 add behaviour)");
-        }
+        var hero = Root("Hero");
+        var boss = Find("Spawn_Boss").GetComponentInChildren<Boss>(true);
+
+        var wall = Find("RootWall");
+        var arena = wall.GetComponent<BossArena>();
+        Assert.IsNotNull(arena);
+        Assert.AreSame(boss, arena.boss);
+        Assert.AreSame(hero.GetComponent<HeroCombat>(), arena.hero);
+        CollectionAssert.AreEqual(Enumerable.Range(0, 4).Select(k => AssetDatabase.LoadAssetAtPath<Sprite>($"{art}spr_root_wall_{k}.png")).ToArray(), arena.frames);
+        Assert.AreSame(arena.frames[3], wall.GetComponent<SpriteRenderer>().sprite, "sunk: the way in is open");
+        var box = wall.GetComponent<BoxCollider>();
+        Assert.IsFalse(box.enabled, "open until the fight");
+        Assert.IsFalse(box.isTrigger);
+        Assert.AreEqual(0, wall.gameObject.layer, "Default: holds the rolling hero too");
+        Assert.GreaterOrEqual(box.size.x, Kat1SceneBuilder.Cell, "fills the one-cell corridor");
+
+        var door = Find("BossDoorStart");
+        Assert.AreSame(door, hero.GetComponent<HeroRespawn>().bossDoor);
+        Assert.Less(door.position.z + 0.25f, wall.position.z - box.size.z / 2f, "the hero comes back outside the shut wall");
+        Assert.Greater(boss.transform.position.z, wall.position.z, "the arena is north of its wall");
+
+        var gate = Find("Gate").GetComponent<FloorGate>();
+        Assert.IsNotNull(gate);
+        Assert.AreSame(boss, gate.boss);
+        Assert.AreSame(AssetDatabase.LoadAssetAtPath<Sprite>($"{art}spr_gate_closed.png"), gate.GetComponent<SpriteRenderer>().sprite);
+        Assert.AreSame(AssetDatabase.LoadAssetAtPath<Sprite>($"{art}spr_gate_open.png"), gate.open);
+        Assert.IsTrue(gate.glow != null && !gate.glow.enabled, "the light comes on when it opens");
+        Assert.IsTrue(gate.shaft != null && !gate.shaft.activeSelf);
+        var solid = gate.GetComponent<Collider>();
+        Assert.IsTrue(solid != null && solid.enabled && !solid.isTrigger, "solid, shut or open (floor 2 is stage 4)");
+
+        Assert.AreSame(boss, Root("CameraRig").GetComponent<CameraRig>().boss, "frames the fight");
     }
 
     [Test]

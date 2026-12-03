@@ -176,6 +176,7 @@ public static class Kat1SceneBuilder
         DioramaSceneBuilder.BuildLighting(a.Shared);
         BuildDungeonVolume(a);
         DioramaSceneBuilder.BuildCameraRig(a.Shared, hero);
+        Root("CameraRig").GetComponent<CameraRig>().boss = boss; // frames the fight
         Root("CameraRig").GetComponentInChildren<UniversalAdditionalCameraData>().volumeTrigger = hero.transform; // blend by the hero, not the camera 18 u back
         DioramaSceneBuilder.BuildHud(a.Shared, hero.GetComponent<HeroCombat>());
         DioramaSceneBuilder.SetRef(Root("Hud").GetComponent<Hud>(), "boss", boss);
@@ -301,13 +302,18 @@ public static class Kat1SceneBuilder
 
         hero = DioramaSceneBuilder.BuildHero(a.Shared); // HeroStart and the hero at the origin = the 'H' cell
         var combat = hero.GetComponent<HeroCombat>();
+        BossArena arena = null;
+        FloorGate gate = null;
         foreach (var (r, c, ch) in Cells())
         {
             var at = CellCenter(r, c);
             GameObject go = null;
             switch (ch)
             {
-                case 'd': go = Point("BossDoorStart", null, false); break;
+                case 'd':
+                    go = Point("BossDoorStart", null, false);
+                    hero.GetComponent<HeroRespawn>().bossDoor = go.transform; // dying in the boss fight comes back here
+                    break;
                 case 'K':
                     go = Point("Spawn_Boss", Parent("Spawns"), false);
                     go.transform.position = at; // before the boss: it is placed at its parent
@@ -344,8 +350,40 @@ public static class Kat1SceneBuilder
                     go.AddComponent<NavMeshModifier>().ignoreFromBuild = true; // the bake would read the trigger as a solid block
                     DioramaSceneBuilder.SetRef(go.AddComponent<Chest>(), "open", a.Sprite("spr_chest_open.png"));
                     break;
-                case 'D': go = Prop("RootWall", "spr_root_wall_0.png"); break;
-                case 'G': go = Prop("Gate", "spr_gate_closed.png"); break;
+                case 'D':
+                    go = Prop("RootWall", "spr_root_wall_3.png"); // sunk: open until the hero walks in
+                    var wall = go.AddComponent<BoxCollider>(); // fills the one-cell corridor while shut
+                    wall.size = new Vector3(Cell, 2f, 1f);
+                    wall.center = Vector3.up;
+                    wall.enabled = false;
+                    go.AddComponent<NavMeshModifier>().ignoreFromBuild = true; // open when baked
+                    arena = go.AddComponent<BossArena>();
+                    arena.hero = combat;
+                    arena.frames = Enumerable.Range(0, 4).Select(k => a.Sprite($"spr_root_wall_{k}.png")).ToArray();
+                    break;
+                case 'G':
+                    go = Prop("Gate", "spr_gate_closed.png");
+                    var stone = go.AddComponent<BoxCollider>(); // solid shut and open: floor 2 is stage 4
+                    stone.size = new Vector3(3f, 3f, 1f);
+                    stone.center = Vector3.up * 1.5f;
+                    go.AddComponent<NavMeshModifier>().ignoreFromBuild = true; // enemies never come here; keeps the gate cell on the NavMesh
+                    gate = go.AddComponent<FloorGate>();
+                    gate.open = a.Sprite("spr_gate_open.png");
+                    gate.glow = new GameObject("Glow").AddComponent<Light>();
+                    gate.glow.transform.SetParent(go.transform, false);
+                    gate.glow.transform.localPosition = new Vector3(0f, 1.5f, -1f);
+                    gate.glow.type = LightType.Point;
+                    gate.glow.color = new Color(0.85f, 1f, 0.7f);
+                    gate.glow.range = 6f;
+                    gate.glow.enabled = false;
+                    gate.shaft = new GameObject("Shaft");
+                    gate.shaft.transform.SetParent(go.transform, false);
+                    gate.shaft.transform.localPosition = Vector3.back;
+                    var beam = DioramaSceneBuilder.AddSprite(gate.shaft, a.Sprite("spr_light_shaft.png"), a.Shaft);
+                    beam.shadowCastingMode = ShadowCastingMode.Off;
+                    beam.receiveShadows = false;
+                    gate.shaft.SetActive(false);
+                    break;
                 case 'L':
                     go = Point("Shaft_", Parent("LightShafts"), true);
                     var shaft = DioramaSceneBuilder.AddSprite(go, a.Sprite("spr_light_shaft.png"), a.Shaft);
@@ -375,6 +413,8 @@ public static class Kat1SceneBuilder
             }
             if (go != null) go.transform.position = at;
         }
+        arena.boss = boss; // cells run south to north: the wall ('D') is built before the boss ('K')
+        gate.boss = boss;
         var rockTops = Parent("Rocks").gameObject.AddComponent<NavMeshModifier>(); // no NavMesh islands on the rocks
         rockTops.overrideArea = true;
         rockTops.area = 1; // Not Walkable

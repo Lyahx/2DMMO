@@ -59,17 +59,19 @@ public class HeroCombatTests
         return target.AddComponent<Dummy>();
     }
 
-    // ---- hit area: 1.4 units ahead, 120 degree arc, always in world space ----
+    // ---- hit area: HitRange to the target's surface, 120 degree arc, always in world space ----
+
+    const float R = 0.4f; // a slime (0.35) or wolf (0.45) body: its centre is in reach at HitRange + R = 1.4
 
     [Test]
     public void HitArcTakesTheFrontOnly()
     {
         var forward = Vector3.forward;
-        Assert.IsTrue(HeroCombat.InHitArc(forward, new Vector3(Mathf.Sin(59f * Mathf.Deg2Rad), 0f, Mathf.Cos(59f * Mathf.Deg2Rad)) * 1.3f));
-        Assert.IsTrue(HeroCombat.InHitArc(forward, new Vector3(0f, 0.5f, 1.4f)), "height does not count");
-        Assert.IsFalse(HeroCombat.InHitArc(forward, new Vector3(0f, 0f, -1f)), "behind");
-        Assert.IsFalse(HeroCombat.InHitArc(forward, new Vector3(Mathf.Sin(70f * Mathf.Deg2Rad), 0f, Mathf.Cos(70f * Mathf.Deg2Rad))), "outside the arc");
-        Assert.IsFalse(HeroCombat.InHitArc(forward, new Vector3(0f, 0f, 2f)), "too far");
+        Assert.IsTrue(HeroCombat.InHitArc(forward, new Vector3(Mathf.Sin(59f * Mathf.Deg2Rad), 0f, Mathf.Cos(59f * Mathf.Deg2Rad)) * 1.3f, R));
+        Assert.IsTrue(HeroCombat.InHitArc(forward, new Vector3(0f, 0.5f, 1.4f), R), "height does not count");
+        Assert.IsFalse(HeroCombat.InHitArc(forward, new Vector3(0f, 0f, -1f), R), "behind");
+        Assert.IsFalse(HeroCombat.InHitArc(forward, new Vector3(Mathf.Sin(70f * Mathf.Deg2Rad), 0f, Mathf.Cos(70f * Mathf.Deg2Rad)), R), "outside the arc");
+        Assert.IsFalse(HeroCombat.InHitArc(forward, new Vector3(0f, 0f, 2f), R), "too far");
     }
 
     // W at camera yaw 90 walks (and so faces) world +X: the hit goes there, not to the old screen-up (+Z).
@@ -77,8 +79,8 @@ public class HeroCombatTests
     public void HitArcFollowsTheWorldFacingAfterTheCameraTurns()
     {
         var facing = HeroMover.CameraRelativeMove(Vector2.up, 90f);
-        Assert.IsTrue(HeroCombat.InHitArc(facing, new Vector3(1.2f, 0f, 0f)));
-        Assert.IsFalse(HeroCombat.InHitArc(facing, new Vector3(0f, 0f, 1.2f)));
+        Assert.IsTrue(HeroCombat.InHitArc(facing, new Vector3(1.2f, 0f, 0f), R));
+        Assert.IsFalse(HeroCombat.InHitArc(facing, new Vector3(0f, 0f, 1.2f), R));
     }
 
     [Test]
@@ -91,6 +93,25 @@ public class HeroCombatTests
         Run(0.3f);
         Assert.AreEqual(1, dummy.hits);
         Assert.AreEqual(Damage.Of(Tuning.HeroAttack, Tuning.ComboMultipliers[0]), dummy.lastDamage);
+    }
+
+    // Small bodies keep about the old 1.4 centre-to-centre reach; a big one (the boss) is hit from its side.
+    [Test]
+    public void SwingReachIsMeasuredToTheTargetsSurface()
+    {
+        var dummy = PlaceTarget(new Vector3(0f, 0f, -(Tuning.HitRange + 0.25f))); // a 0.3 sphere: its side 0.95 away
+        combat.Attack();
+        Run(0.35f);
+        Assert.AreEqual(1, dummy.hits);
+    }
+
+    [Test]
+    public void SwingMissesATargetWhoseSurfaceIsOutOfReach()
+    {
+        var dummy = PlaceTarget(new Vector3(0f, 0f, -(Tuning.HitRange + 0.4f))); // its side 1.1 away
+        combat.Attack();
+        Run(0.35f);
+        Assert.AreEqual(0, dummy.hits);
     }
 
     [Test]

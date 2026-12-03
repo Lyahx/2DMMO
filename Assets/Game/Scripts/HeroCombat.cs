@@ -111,7 +111,7 @@ public class HeroCombat : MonoBehaviour, IHittable
             Animator.PlayClip("swing", Tuning.SkillSwingTime);
             var fx = GetComponent<HitFx>();
             if (fx != null) fx.Shock(transform.position + swingFacing * (Tuning.HitRange / 2f), swingFacing);
-            if (Strike(Tuning.HitRange, Tuning.PowerMultiplier, 0f, Tuning.PowerKnockback, o => InHitArc(swingFacing, o))) HitStop.Request(Tuning.HitStopHeavy);
+            if (Strike(Tuning.HitRange, Tuning.PowerMultiplier, 0f, Tuning.PowerKnockback, (o, r) => InHitArc(swingFacing, o, r))) HitStop.Request(Tuning.HitStopHeavy);
             return;
         }
         else if (stateTime < (skill == Power ? Tuning.PowerWindup : 0f) + Tuning.SkillSwingTime) return; // the spin or the blow plays out
@@ -275,22 +275,24 @@ public class HeroCombat : MonoBehaviour, IHittable
     void HitInFront()
     {
         // the last combo step hits harder, so it freezes longer
-        if (Strike(Tuning.HitRange, Tuning.ComboMultipliers[combo.Step], Tuning.ComboKnockback, 0f, o => InHitArc(swingFacing, o)))
+        if (Strike(Tuning.HitRange, Tuning.ComboMultipliers[combo.Step], Tuning.ComboKnockback, 0f, (o, r) => InHitArc(swingFacing, o, r)))
             HitStop.Request(combo.Step == Tuning.ComboMultipliers.Length - 1 ? Tuning.HitStopHeavy : Tuning.HitStopNormal);
     }
 
-    // Hits every live enemy within radius whose offset (collider centre minus hero) passes inArea (null: all), each one
+    // Hits every live enemy within radius whose offset (collider centre minus hero) and flat radius pass inArea (null: all), each one
     // at most once if `once` is given, with the combo's flash, spark and number. True if any blow landed.
     // shortcut: an enemy with two colliders in range is hit twice (without `once`); fine while every enemy has one.
-    bool Strike(float radius, float multiplier, float knockback, float launch, System.Predicate<Vector3> inArea, HashSet<IHittable> once = null)
+    bool Strike(float radius, float multiplier, float knockback, float launch, System.Func<Vector3, float, bool> inArea, HashSet<IHittable> once = null)
     {
         int damage = Damage.Of(Tuning.HeroAttack, multiplier);
         var fx = GetComponent<HitFx>();
         bool landed = false;
-        foreach (var c in Physics.OverlapSphere(transform.position, radius, 1 << EnemyLayer))
+        var at = transform.position; // a band from the feet 1 u up: reach is flat, a body's height does not shorten it
+        foreach (var c in Physics.OverlapCapsule(at, at + Vector3.up, radius, 1 << EnemyLayer))
         {
             var target = c.GetComponentInParent<IHittable>();
-            if (target == null || !target.Alive || (inArea != null && !inArea(c.bounds.center - transform.position))) continue;
+            var bounds = c.bounds;
+            if (target == null || !target.Alive || (inArea != null && !inArea(bounds.center - transform.position, Mathf.Min(bounds.extents.x, bounds.extents.z)))) continue;
             if (once != null && !once.Add(target)) continue;
             int dealt = target.TakeHit(new HitInfo { damage = damage, from = transform.position, knockback = knockback, launch = launch });
             if (dealt <= 0) continue;
@@ -298,19 +300,19 @@ public class HeroCombat : MonoBehaviour, IHittable
             var flash = c.GetComponentInParent<SpriteFlash>();
             if (flash != null) flash.Flash(Color.white, Tuning.EnemyFlash, Tuning.EnemyFlashPeak);
             if (fx == null) continue;
-            var b = c.bounds;
-            fx.Spark(b.center);
-            fx.Number(dealt, new Vector3(b.center.x, b.max.y, b.center.z), Color.white);
+            fx.Spark(bounds.center);
+            fx.Number(dealt, new Vector3(bounds.center.x, bounds.max.y, bounds.center.z), Color.white);
         }
         if (landed) SfxPlayer.Play(launch > 0f ? SfxId.HeavyHit : SfxId.Hit); // once per blow, not per enemy; the power strike thuds
         return landed;
     }
 
-    /// <summary>Offset is target minus hero; height is ignored. In front within HitRange and half of HitArcDegrees either side.</summary>
-    public static bool InHitArc(Vector3 facing, Vector3 offset)
+    /// <summary>Offset is the target's centre minus hero, radius its flat size; height is ignored. In front: its side within
+    /// HitRange (the boss's wide trunk is hit from its bark, not its middle) and its centre within half of HitArcDegrees either side.</summary>
+    public static bool InHitArc(Vector3 facing, Vector3 offset, float radius)
     {
         offset.y = 0f;
         facing.y = 0f;
-        return offset.magnitude <= Tuning.HitRange && Vector3.Angle(facing, offset) <= Tuning.HitArcDegrees / 2f;
+        return offset.magnitude - radius <= Tuning.HitRange && Vector3.Angle(facing, offset) <= Tuning.HitArcDegrees / 2f;
     }
 }
