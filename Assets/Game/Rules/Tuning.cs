@@ -37,6 +37,11 @@ namespace Game.Rules
         public const float NumberSeconds = 0.6f;    // damage number: rises and fades over this
         public const float NumberRise = 0.8f;       // units it rises
 
+        // Potions (stage 4a)
+        public const int StartPotions = 3;
+        public const float PotionHealFraction = 0.4f; // of max health, rounded to the nearest whole point
+        public const float PotionCooldown = 1f;       // game seconds, like the skill cooldowns
+
         // Roll
         public const float RollDuration = 0.35f;   // invulnerable the whole time
         public const float RollDistance = 3f;
