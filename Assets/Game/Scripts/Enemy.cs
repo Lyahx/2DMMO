@@ -7,10 +7,11 @@ using UnityEngine.AI;
 // Its home is the parent EnemySpawn, which also brings it back. Tick runs on scaled time, so hit-stop freezes it.
 // Chase and return walk a NavMesh path (no NavMeshAgent: the CharacterController still moves the body); the windup and
 // lunge go straight on purpose. Enemies closer than SeparationRadius push each other apart.
+// The boar's charge is a long lunge: a wall, rock or tree ahead stuns it (HitWall); other enemies only block it.
 [RequireComponent(typeof(CharacterController))]
 public class Enemy : MonoBehaviour, IHittable
 {
-    public enum Species { Slime, Wolf }
+    public enum Species { Slime, Wolf, Boar }
 
     [SerializeField] Species species;
     [SerializeField] SpriteRenderer body;
@@ -31,7 +32,7 @@ public class Enemy : MonoBehaviour, IHittable
     float repathIn;
     EnemyState pathFor = EnemyState.Dead; // the state the corners were found for; a new state finds new ones
 
-    public EnemyProfile Profile => species == Species.Wolf ? EnemyProfile.Wolf : EnemyProfile.Slime;
+    public EnemyProfile Profile => species switch { Species.Wolf => EnemyProfile.Wolf, Species.Boar => EnemyProfile.Boar, _ => EnemyProfile.Slime };
     EnemyBrain Brain => brain ??= new EnemyBrain(Profile);
     public Health Health => health ??= new Health(Profile.MaxHp, 0f); // no invulnerability: every combo hit lands
     public EnemyState State => Brain.State;
@@ -64,7 +65,7 @@ public class Enemy : MonoBehaviour, IHittable
         var before = State;
         Brain.Tick(dt, toHero.magnitude, Flat(Home - transform.position).magnitude);
         if (before == EnemyState.Idle && State == EnemyState.Chase) AlertGroup();
-        if (State == EnemyState.Lunge && before != EnemyState.Lunge)
+        if ((State is EnemyState.Lunge or EnemyState.Charge) && before != State)
         {
             lungeDir = toHero.sqrMagnitude > 0f && !float.IsInfinity(toHero.x) ? toHero.normalized : Facing;
             lungeLanded = false;
@@ -81,6 +82,14 @@ public class Enemy : MonoBehaviour, IHittable
                 break;
             case EnemyState.Windup: Face(toHero); break;
             case EnemyState.Lunge: velocity = lungeDir * Profile.LungeSpeed; break;
+            case EnemyState.Charge:
+                velocity = lungeDir * Profile.LungeSpeed;
+                if (WallAhead(velocity * dt))
+                {
+                    Brain.HitWall();
+                    SfxPlayer.Play(SfxId.HeavyHit);
+                }
+                break;
             case EnemyState.Return:
                 velocity = Towards(Steer(Home, dt, out var home) ? home : toHome) * Profile.ReturnSpeed; // lost: straight home
                 Refill(dt);
@@ -89,13 +98,14 @@ public class Enemy : MonoBehaviour, IHittable
         Face(velocity);
         Move(dt, velocity + Separation());
 
-        if (State == EnemyState.Lunge && !lungeLanded && hero != null && hero.Alive)
+        if ((State is EnemyState.Lunge or EnemyState.Charge) && !lungeLanded && hero != null && hero.Alive)
         {
             float reach = Controller.radius + hero.GetComponent<CharacterController>().radius + Tuning.LungeContactSlack;
             if (ToHero().magnitude <= reach)
             {
-                lungeLanded = true; // a rolled-through lunge is spent too
-                hero.TakeHit(new HitInfo { damage = Profile.Damage, from = transform.position, knockback = Tuning.EnemyHitKnockback });
+                lungeLanded = true; // a rolled-through lunge is spent too; a rolled-through charge runs on
+                int dealt = hero.TakeHit(new HitInfo { damage = Profile.Damage, from = transform.position, knockback = Tuning.EnemyHitKnockback });
+                if (dealt > 0) Brain.HitHero();
             }
         }
     }
@@ -175,10 +185,18 @@ public class Enemy : MonoBehaviour, IHittable
         return true;
     }
 
-    // A soft push away from every living enemy inside SeparationRadius, stronger the closer it is. A lunge is not pushed.
+    // Something solid (not the hero, not an enemy) within this step of the body's capsule.
+    bool WallAhead(Vector3 step)
+    {
+        var cc = Controller;
+        return Physics.SphereCast(transform.position + cc.center, cc.radius, step.normalized, out _, step.magnitude + cc.skinWidth,
+            ~((1 << HeroCombat.HeroLayer) | (1 << HeroCombat.EnemyLayer)), QueryTriggerInteraction.Ignore);
+    }
+
+    // A soft push away from every living enemy inside SeparationRadius, stronger the closer it is. A lunge or charge is not pushed.
     Vector3 Separation()
     {
-        if (State == EnemyState.Lunge) return Vector3.zero;
+        if (State is EnemyState.Lunge or EnemyState.Charge) return Vector3.zero;
         var push = Vector3.zero;
         int n = Physics.OverlapSphereNonAlloc(transform.position, Tuning.SeparationRadius, Near, 1 << HeroCombat.EnemyLayer, QueryTriggerInteraction.Ignore);
         for (int i = 0; i < n; i++)

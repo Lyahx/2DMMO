@@ -26,6 +26,10 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 100999dad46ae4c46b92edb7197be320, type: 3}
   - {fileID: 21300000, guid: 4a3ce14e017e54bcb9f66e550d3142ce, type: 3}
   - {fileID: 21300000, guid: dc7ed61541f7849ae89aeccb6282c069, type: 3}
+  stun:
+  - {fileID: 21300000, guid: a458894f0ae6440d395060150388e612, type: 3}
+  - {fileID: 21300000, guid: 60b680ec213674b60a5bea0602e9b4f3, type: 3}
+  - {fileID: 21300000, guid: 8120204aa08704faa9af9e102cc53acb, type: 3}
   digits:
   - {fileID: -2033860113805950715, guid: 89bdb0a213bca495e986d431b8379cc7, type: 3}
   - {fileID: -1710518116753392672, guid: 89bdb0a213bca495e986d431b8379cc7, type: 3}

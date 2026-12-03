@@ -98,6 +98,16 @@ public class EnemyTests
         return enemy;
     }
 
+    Enemy MakeBoar(Vector3 at)
+    {
+        var boar = MakeSlime(at, "");
+        boar.GetComponent<CharacterController>().radius = 0.45f;
+        var so = new SerializedObject(boar);
+        so.FindProperty("species").enumValueIndex = (int)Enemy.Species.Boar;
+        so.ApplyModifiedPropertiesWithoutUndo();
+        return boar;
+    }
+
     static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
 
     static void RunUntil(Enemy enemy, EnemyState state, float maxSeconds = 5f)
@@ -185,6 +195,84 @@ public class EnemyTests
         cc.enabled = true;
         slime.Tick(Dt);
         Assert.AreEqual(Home.y, slime.transform.position.y, 1e-3f);
+    }
+
+    // ---- the boar's charge ----
+
+    [Test]
+    public void BoarPawsThenChargesEightUnitsAtNinePerSecond()
+    {
+        var boar = MakeBoar(Home);
+        Assert.AreEqual(Tuning.BoarHp, boar.Health.Current);
+        PlaceHero(Home + new Vector3(0f, 0f, 5.5f));
+        RunUntil(boar, EnemyState.Windup);
+        float windup = 0f;
+        for (; windup < 2f && boar.State == EnemyState.Windup; windup += Dt) boar.Tick(Dt);
+        Assert.AreEqual(EnemyState.Charge, boar.State);
+        Assert.AreEqual(Tuning.BoarWindup, windup, 2 * Dt, "paws 0.6 s");
+
+        PlaceHero(Home + new Vector3(10f, 0f, 5.5f)); // stepped aside: the charge keeps its line and hits nothing
+        var start = boar.transform.position - boar.Facing * Tuning.BoarChargeSpeed * Dt; // the entering tick already moved
+        var before = boar.transform.position;
+        boar.Tick(Dt);
+        Assert.AreEqual(Tuning.BoarChargeSpeed * Dt, Flat(boar.transform.position, before), 1e-3f, "9 u/s");
+        for (float t = 0f; t < 3f && boar.State == EnemyState.Charge; t += Dt) boar.Tick(Dt);
+        Assert.AreEqual(EnemyState.Recover, boar.State);
+        Assert.AreEqual(Tuning.BoarChargeMax, Flat(boar.transform.position, start), 0.2f, "a charge runs 8 units");
+        Assert.AreEqual(start.x, boar.transform.position.x, 0.05f, "straight at where the hero stood");
+        Assert.AreEqual(Tuning.HeroMaxHp, combat.Health.Current);
+    }
+
+    [Test]
+    public void BoarChargingIntoAWallIsStunnedForOneAndAHalfSeconds()
+    {
+        Object.DestroyImmediate(floor);
+        Floor(20f, 20f, (new Vector3(0f, 0f, 3f), new Vector3(8f, 1f, 0.4f)));
+        var boar = MakeBoar(Home);
+        PlaceHero(Home + new Vector3(0f, 0f, 4.5f)); // behind the wall
+        RunUntil(boar, EnemyState.Charge);
+        RunUntil(boar, EnemyState.Stunned, 1f);
+        Assert.Less(boar.transform.position.z, Home.z + 2.8f - 0.4f, "stopped at the wall");
+        float stun = 0f;
+        for (; stun < 3f && boar.State == EnemyState.Stunned; stun += Dt) boar.Tick(Dt);
+        Assert.AreEqual(Tuning.BoarStun, stun, 2 * Dt);
+        Assert.AreEqual(EnemyState.Chase, boar.State);
+        Assert.AreEqual(Tuning.HeroMaxHp, combat.Health.Current);
+    }
+
+    [Test]
+    public void BoarChargingIntoTheHeroHitsOnceAndPushesWithoutAStun()
+    {
+        var boar = MakeBoar(Home);
+        PlaceHero(Home + new Vector3(0f, 0f, 5f));
+        RunUntil(boar, EnemyState.Charge);
+        for (float t = 0f; t < 3f && boar.State == EnemyState.Charge; t += Dt)
+        {
+            combat.Health.Tick(1f); // keep the hero hittable: a second hit of the same charge would show
+            boar.Tick(Dt);
+        }
+        Assert.AreEqual(EnemyState.Recover, boar.State, "no stun");
+        Assert.AreEqual(Tuning.HeroMaxHp - Tuning.BoarDamage, combat.Health.Current);
+        Assert.Less(boar.transform.position.z, Home.z + 5f, "the charge ended at the hero");
+        var push = (Vector3)typeof(HeroMover).GetField("pushVelocity", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(hero.GetComponent<HeroMover>());
+        Assert.Greater(push.z, 0f, "pushed on, away from the boar");
+        for (float t = 0f; t < 2f; t += Dt) boar.Tick(Dt);
+        Assert.AreEqual(Tuning.HeroMaxHp - Tuning.BoarDamage, combat.Health.Current);
+    }
+
+    [Test]
+    public void BoarChargesThroughARollingHero()
+    {
+        var boar = MakeBoar(Home);
+        PlaceHero(Home + new Vector3(0f, 0f, 4f));
+        RunUntil(boar, EnemyState.Charge);
+        while (boar.State == EnemyState.Charge && Flat(boar.transform.position, hero.transform.position) > 1.2f) boar.Tick(Dt);
+        combat.Dodge();
+        Assert.AreEqual(HeroCombat.CombatState.Dodge, combat.State);
+        for (float t = 0f; t < 3f && boar.State == EnemyState.Charge; t += Dt) boar.Tick(Dt);
+        Assert.AreEqual(EnemyState.Recover, boar.State);
+        Assert.AreEqual(Tuning.HeroMaxHp, combat.Health.Current, "the roll's i-frames");
+        Assert.Greater(boar.transform.position.z, hero.transform.position.z + 2f, "ran on through the hero");
     }
 
     // ---- NavMesh pathing, separation ----
@@ -309,6 +397,8 @@ public class EnemyTests
         Assert.AreEqual("hop", anim.ClipFor(EnemyState.Return));
         Assert.AreEqual("hurt", anim.ClipFor(EnemyState.Dead));
         Assert.AreEqual("idle", anim.ClipFor(EnemyState.Recover));
+        Assert.AreEqual("leap", anim.ClipFor(EnemyState.Charge));
+        Assert.AreEqual("hurt", anim.ClipFor(EnemyState.Stunned), "only the boar has a stun clip");
     }
 
     // ---- the hero's death (review focus 5) ----

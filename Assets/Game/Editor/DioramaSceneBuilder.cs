@@ -28,6 +28,7 @@ public static class DioramaSceneBuilder
     const string FxSpritesPath = "Assets/Game/Data/FxSprites.asset";
     const string SlimeClipsPath = "Assets/Game/Data/SlimeClips.asset";
     const string WolfClipsPath = "Assets/Game/Data/WolfClips.asset";
+    const string BoarClipsPath = "Assets/Game/Data/BoarClips.asset";
     const string ControlsPath = "Assets/Game/Input/Controls.inputactions";
     const string UiDir = "Assets/Game/UI/";
     const string HudPanelPath = UiDir + "HudPanel.asset";
@@ -37,6 +38,7 @@ public static class DioramaSceneBuilder
     const float GroundSize = 30f;
     const float PathWidth = 2f;
     const float PathLift = 0.01f; // path floats above the ground so the two never z-fight
+    const float StarsHeight = 1.05f; // the stun stars' centre: just over the boar's 24 px (1 unit) frame
 
     // x, z, size (cubes), yaw. Hand placed: off the path and clear of the enemy homes. The first five are the 20 x 20 diorama's.
     static readonly (float x, float z, float size, float yaw)[] Rocks =
@@ -69,6 +71,7 @@ public static class DioramaSceneBuilder
         public readonly FxSprites Fx = Load<FxSprites>(FxSpritesPath);
         public readonly DirectionalClips SlimeClips = Load<DirectionalClips>(SlimeClipsPath);
         public readonly DirectionalClips WolfClips = Load<DirectionalClips>(WolfClipsPath);
+        public readonly DirectionalClips BoarClips = Load<DirectionalClips>(BoarClipsPath);
         public readonly VolumeProfile Volume = Load<VolumeProfile>(HD2DProjectSetup.VolumePath);
         public readonly Sprite Tree = Load<Sprite>(ArtDir + "spr_tree.png");
         public readonly Sprite Bush = Load<Sprite>(ArtDir + "spr_bush.png");
@@ -415,16 +418,18 @@ public static class DioramaSceneBuilder
             spawnGo.transform.position = new Vector3(x, 0f, z);
             var spawn = spawnGo.AddComponent<EnemySpawn>();
             spawn.group = group;
-            spawn.enemy = BuildEnemy(inputs, spawnGo.transform, hero, slime);
+            spawn.enemy = BuildEnemy(inputs, spawnGo.transform, hero, slime ? Enemy.Species.Slime : Enemy.Species.Wolf);
         }
     }
 
     // One collider only (the CharacterController): a second one would take every swing twice.
-    // The slime's jelly is 20 px (0.83 units) wide and 14 px tall; the wolf is 23 px (0.96 units) wide face on, 31 px long.
-    internal static Enemy BuildEnemy(Inputs inputs, Transform spawn, HeroCombat hero, bool slime)
+    // The slime's jelly is 20 px (0.83 units) wide and 14 px tall; the wolf is 23 px (0.96 units) wide face on, 31 px long;
+    // the boar is about as big as the wolf (32x24 px frames) and gets the wolf's body.
+    internal static Enemy BuildEnemy(Inputs inputs, Transform spawn, HeroCombat hero, Enemy.Species species)
     {
-        var clips = slime ? inputs.SlimeClips : inputs.WolfClips;
-        var go = new GameObject(slime ? "Slime" : "Wolf");
+        bool slime = species == Enemy.Species.Slime;
+        var clips = species switch { Enemy.Species.Wolf => inputs.WolfClips, Enemy.Species.Boar => inputs.BoarClips, _ => inputs.SlimeClips };
+        var go = new GameObject(species.ToString());
         go.transform.SetParent(spawn, false);
         var controller = go.AddComponent<CharacterController>();
         controller.radius = slime ? 0.35f : 0.45f;
@@ -446,12 +451,28 @@ public static class DioramaSceneBuilder
         if (!slime)
         {
             var so = new SerializedObject(enemy);
-            so.FindProperty("species").enumValueIndex = (int)Enemy.Species.Wolf;
+            so.FindProperty("species").enumValueIndex = (int)species;
             so.ApplyModifiedPropertiesWithoutUndo();
-            so = new SerializedObject(animator); // idle and hurt keep their names
+            bool boar = species == Enemy.Species.Boar;
+            so = new SerializedObject(animator); // idle, hurt and stun keep their names
             so.FindProperty("move").stringValue = "run";
-            so.FindProperty("windup").stringValue = "crouch";
-            so.FindProperty("lunge").stringValue = "bite";
+            so.FindProperty("windup").stringValue = boar ? "paw" : "crouch";
+            so.FindProperty("lunge").stringValue = boar ? "charge" : "bite";
+            if (boar)
+            {
+                so.FindProperty("stun").stringValue = "stun";
+                var stars = new GameObject("Stars");
+                stars.transform.SetParent(body.transform, false);
+                stars.transform.localPosition = Vector3.up * StarsHeight;
+                var starsRenderer = stars.AddComponent<SpriteRenderer>();
+                starsRenderer.sharedMaterial = inputs.SpriteMaterial;
+                starsRenderer.shadowCastingMode = ShadowCastingMode.Off;
+                starsRenderer.enabled = false;
+                so.FindProperty("stars").objectReferenceValue = starsRenderer;
+                var frames = so.FindProperty("starFrames");
+                frames.arraySize = inputs.Fx.stun.Length;
+                for (int i = 0; i < frames.arraySize; i++) frames.GetArrayElementAtIndex(i).objectReferenceValue = inputs.Fx.stun[i];
+            }
             so.ApplyModifiedPropertiesWithoutUndo();
         }
         foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = HeroCombat.EnemyLayer;

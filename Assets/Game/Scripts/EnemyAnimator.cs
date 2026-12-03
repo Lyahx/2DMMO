@@ -3,17 +3,22 @@ using UnityEngine;
 
 // Shows the clip for the enemy's brain state, turned by its facing and the camera like the hero. The windup and the
 // lunge are stretched over their real time (the slime's squash reads as a countdown); loops run on the clock.
+// The boar's charge uses the lunge clip; while it is stunned the stars (if it has them) turn over its head.
 [RequireComponent(typeof(Enemy))]
 public class EnemyAnimator : MonoBehaviour
 {
     [SerializeField] DirectionalClips clips;
-    [SerializeField] string idle = "idle", move = "hop", windup = "windup", lunge = "leap", hurt = "hurt"; // the wolf: run, crouch, bite
+    [SerializeField] string idle = "idle", move = "hop", windup = "windup", lunge = "leap", hurt = "hurt", stun = "hurt"; // the wolf: run, crouch, bite; the boar: run, paw, charge, stun (only the boar is stunned)
+    [SerializeField] SpriteRenderer stars;
+    [SerializeField] Sprite[] starFrames;
+    const float StarFps = 8f;
 
     public string ClipFor(EnemyState state) => state switch
     {
         EnemyState.Chase or EnemyState.Return => move,
         EnemyState.Windup => windup,
-        EnemyState.Lunge => lunge,
+        EnemyState.Lunge or EnemyState.Charge => lunge,
+        EnemyState.Stunned => stun,
         EnemyState.Hurt or EnemyState.Dead => hurt,
         _ => idle,
     };
@@ -39,6 +44,11 @@ public class EnemyAnimator : MonoBehaviour
         var body = enemy.Body;
         if (clips == null || body == null) return;
         var state = enemy.State;
+        if (stars != null)
+        {
+            stars.enabled = state == EnemyState.Stunned;
+            if (stars.enabled && starFrames.Length > 0) stars.sprite = starFrames[HeroAnimator.FrameIndex(Time.time, StarFps, starFrames.Length)];
+        }
         var clip = clips.Find(ClipFor(state));
         if (clip == null) return;
         var facing = HeroAnimator.ViewFacing(enemy.Facing, cameraYaw);

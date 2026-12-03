@@ -1,0 +1,102 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4aaf50c28aabd4fde84cf1a63e1fb8a8, type: 3}
+  m_Name: BoarClips
+  m_EditorClassIdentifier: Game::DirectionalClips
+  clips:
+  - name: idle
+    down:
+    - {fileID: 21300000, guid: 54fb93d79b62e452d9cba9c9911ec58a, type: 3}
+    - {fileID: 21300000, guid: 070fa5a67cc4345db9740119af0c7f1c, type: 3}
+    up:
+    - {fileID: 21300000, guid: efd53aca6c46a47c191b2a869eaa628d, type: 3}
+    - {fileID: 21300000, guid: 90a020711cb4c4bcab8fc1e1ef2734e6, type: 3}
+    side:
+    - {fileID: 21300000, guid: db25a38f247eb492ca1ccf0b0d7e0ee9, type: 3}
+    - {fileID: 21300000, guid: 7dd03f2a4ab89415697a4234d5e588d2, type: 3}
+    diagDown: []
+    diagUp: []
+    fps: 3
+    loop: 1
+  - name: run
+    down:
+    - {fileID: 21300000, guid: 509e5d2655750444cb817915a0eb8fd8, type: 3}
+    - {fileID: 21300000, guid: afd2ac257c2cd484d91e6afc1813b473, type: 3}
+    - {fileID: 21300000, guid: cacccdb67d1c246f99b2750cd2434363, type: 3}
+    - {fileID: 21300000, guid: 8cecd4c2b3bbf4a9b90744e72162a91a, type: 3}
+    up:
+    - {fileID: 21300000, guid: e5eeb8c09842346429446afb71bd4772, type: 3}
+    - {fileID: 21300000, guid: ec5615cc5e8114688b6693f704e477c2, type: 3}
+    - {fileID: 21300000, guid: c8346dc87626e466e8d68a6ad9be70c3, type: 3}
+    - {fileID: 21300000, guid: f5e773a0504ef46618d6b94268ce4182, type: 3}
+    side:
+    - {fileID: 21300000, guid: 2cf128027fdc64451b7e2fb33b48e689, type: 3}
+    - {fileID: 21300000, guid: 40cfd5bd6344a4c3b9a0b7795c014dfe, type: 3}
+    - {fileID: 21300000, guid: db2689e14ff73406abb83ff3c1341d5f, type: 3}
+    - {fileID: 21300000, guid: ad8bcbc2db5b74824a287aa0f44c7b18, type: 3}
+    diagDown: []
+    diagUp: []
+    fps: 10
+    loop: 1
+  - name: paw
+    down:
+    - {fileID: 21300000, guid: 8050f6b9d8be9457e845baf851642f4d, type: 3}
+    - {fileID: 21300000, guid: 25d76abddfc0244bbbb178cf317df4b9, type: 3}
+    up:
+    - {fileID: 21300000, guid: 02bf9329f5c534964b561e915863744b, type: 3}
+    - {fileID: 21300000, guid: bf7d71d32fc3c4efd9cb9be1de95a0e8, type: 3}
+    side:
+    - {fileID: 21300000, guid: ad5fa4d5fd7ea44dfaa227ce56e3b944, type: 3}
+    - {fileID: 21300000, guid: 10c922c4c22d1426bb7320be11d77fcc, type: 3}
+    diagDown: []
+    diagUp: []
+    fps: 7
+    loop: 1
+  - name: charge
+    down:
+    - {fileID: 21300000, guid: 83a408a915a814b458d6ec3d31f5b5d7, type: 3}
+    - {fileID: 21300000, guid: 160557c8ecda442e2b3043f60524b865, type: 3}
+    up:
+    - {fileID: 21300000, guid: 6f4eb8799f1e44c25a0f4f483859a387, type: 3}
+    - {fileID: 21300000, guid: 5015a9e949ad24d4bb44911882ef26b4, type: 3}
+    side:
+    - {fileID: 21300000, guid: 211475ae97ec647ccbe84996cde8eb7e, type: 3}
+    - {fileID: 21300000, guid: b8d4b9936ea7743c2bdc384b5a8b9e05, type: 3}
+    diagDown: []
+    diagUp: []
+    fps: 12
+    loop: 1
+  - name: stun
+    down:
+    - {fileID: 21300000, guid: b2d98caacc9b24087bf7886368db738a, type: 3}
+    - {fileID: 21300000, guid: d7b0003992f55458abf603f6bc3f967a, type: 3}
+    up:
+    - {fileID: 21300000, guid: 6e022ae8feff34f558457f7dd1159bd5, type: 3}
+    - {fileID: 21300000, guid: b81a9358be24b40719ab899db81a3cdf, type: 3}
+    side:
+    - {fileID: 21300000, guid: bbd49eedffa7b420dbcec5f4395fc392, type: 3}
+    - {fileID: 21300000, guid: 313023055016e48fb981fa1aea06ed33, type: 3}
+    diagDown: []
+    diagUp: []
+    fps: 4
+    loop: 1
+  - name: hurt
+    down:
+    - {fileID: 21300000, guid: f4446b3095db64d4586bccd125f1876f, type: 3}
+    up:
+    - {fileID: 21300000, guid: 83e429f14e1794ec5953f30c8bc83e50, type: 3}
+    side:
+    - {fileID: 21300000, guid: 44964ab4c85674bb19822c5ec470d545, type: 3}
+    diagDown: []
+    diagUp: []
+    fps: 8
+    loop: 0

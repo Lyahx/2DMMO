@@ -275,6 +275,27 @@ public class Kat1SceneTests
     }
 
     [Test]
+    public void BoarsAreWired()
+    {
+        var clips = AssetDatabase.LoadAssetAtPath<DirectionalClips>("Assets/Game/Data/BoarClips.asset");
+        foreach (var t in Named("Spawn_Boar_"))
+        {
+            var boar = t.GetComponent<EnemySpawn>().enemy;
+            Assert.AreSame(Game.Rules.EnemyProfile.Boar, boar.Profile, t.name);
+            Assert.AreSame(Root("Hero").GetComponent<HeroCombat>(), boar.hero, t.name);
+            Assert.AreSame(t, boar.transform.parent, t.name);
+            var animator = boar.GetComponent<EnemyAnimator>();
+            foreach (Game.Rules.EnemyState state in System.Enum.GetValues(typeof(Game.Rules.EnemyState)))
+                Assert.IsNotNull(clips.Find(animator.ClipFor(state)), $"{t.name}: no clip for {state}");
+            Assert.AreEqual("charge", animator.ClipFor(Game.Rules.EnemyState.Charge));
+            Assert.AreEqual("stun", animator.ClipFor(Game.Rules.EnemyState.Stunned));
+            var stars = boar.transform.Find("Body/Stars").GetComponent<SpriteRenderer>();
+            Assert.IsFalse(stars.enabled, "the stars show only while stunned");
+            Assert.AreEqual(1, boar.GetComponentsInChildren<Collider>(true).Length, t.name + ": one collider, else a swing hits twice");
+        }
+    }
+
+    [Test]
     public void HeroCameraHudAndSoundAreWired()
     {
         var hero = Root("Hero");
@@ -309,7 +330,7 @@ public class Kat1SceneTests
             Assert.AreSame(AssetDatabase.LoadAssetAtPath<Sprite>($"{art}{sprite}.png"), t.GetComponent<SpriteRenderer>().sprite, name);
             Assert.IsTrue(t.GetComponents<Component>().All(c => c is Transform || c is SpriteRenderer || c is Billboard), $"{name}: sprite only (Tasks 8-10 add behaviour)");
         }
-        foreach (var t in Named("Spawn_"))
+        foreach (var t in Named("Spawn_").Where(t => !t.name.StartsWith("Spawn_Boar_"))) // the boars came in Task 6
             Assert.AreEqual(1, t.GetComponents<Component>().Length, $"{t.name} is an empty point");
         Assert.AreEqual(1, Named("Spawn_AlphaWolf").Length);
         Assert.AreEqual(3, Named("Spawn_EliteWolf_").Length);

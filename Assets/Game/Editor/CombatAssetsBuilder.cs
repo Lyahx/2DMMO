@@ -29,6 +29,13 @@ public static class CombatAssetsBuilder
             ThreeViews("Enemies", "wolf", "crouch", 1, 8f, false),
             ThreeViews("Enemies", "wolf", "bite", 2, 10f, false),
             ThreeViews("Enemies", "wolf", "hurt", 1, 8f, false));
+        Save("BoarClips",
+            ThreeViews("Enemies", "boar", "idle", 2, 3f, true),
+            ThreeViews("Enemies", "boar", "run", 4, 10f, true),
+            ThreeViews("Enemies", "boar", "paw", 2, 7f, true),     // scrapes 2-3 times in the 0.6 s windup
+            ThreeViews("Enemies", "boar", "charge", 2, 12f, true),
+            ThreeViews("Enemies", "boar", "stun", 2, 4f, true),
+            ThreeViews("Enemies", "boar", "hurt", 1, 8f, false));
 
         var fx = LoadOrCreate<FxSprites>("FxSprites");
         fx.slash = Strip("Fx", "fx_slash", 3);
@@ -36,6 +43,7 @@ public static class CombatAssetsBuilder
         fx.charge = Strip("Fx", "fx_charge", 2);
         fx.shock = LoadSprite("Fx/fx_shock");
         fx.spark = Strip("Fx", "fx_spark", 4);
+        fx.stun = Strip("Fx", "fx_stun", 3);
         fx.digits = new Sprite[10];
         foreach (var cell in AssetDatabase.LoadAllAssetsAtPath("Assets/Art/Fx/fx_digits.png"))
             if (cell is Sprite s && s.name.StartsWith("fx_digits_") && int.TryParse(s.name.Substring(10), out int d) && d >= 0 && d < 10)
