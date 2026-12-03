@@ -1,10 +1,12 @@
 using Game.Rules;
 using UnityEngine;
+using UnityEngine.AI;
 
 // One enemy body. EnemyBrain decides; this moves the CharacterController by the brain's state, lands the lunge on the
 // hero (once per lunge), takes hits (HeroCombat flashes it; knockback and launch are here) and melts away on death.
 // Its home is the parent EnemySpawn, which also brings it back. Tick runs on scaled time, so hit-stop freezes it.
-// shortcut: chases in a straight line and slides along obstacles (no NavMesh); move to NavMesh if Stage 3's floor snags enemies.
+// Chase and return walk a NavMesh path (no NavMeshAgent: the CharacterController still moves the body); the windup and
+// lunge go straight on purpose. Enemies closer than SeparationRadius push each other apart.
 [RequireComponent(typeof(CharacterController))]
 public class Enemy : MonoBehaviour, IHittable
 {
@@ -19,6 +21,15 @@ public class Enemy : MonoBehaviour, IHittable
     Vector3 lungeDir, pushVelocity;
     float pushLeft, pushTotal, launchHeight, deadFor, healCarry;
     bool lungeLanded;
+
+    const float SampleReach = 0.5f;  // a body or target this close to the NavMesh counts as on it
+    const float CornerReached = 0.2f; // the wolf (0.45) rubs past corners baked for radius 0.35: close enough is reached
+    static readonly Collider[] Near = new Collider[8];
+    NavMeshPath path;
+    readonly Vector3[] corners = new Vector3[32];
+    int cornerCount, corner;
+    float repathIn;
+    EnemyState pathFor = EnemyState.Dead; // the state the corners were found for; a new state finds new ones
 
     public EnemyProfile Profile => species == Species.Wolf ? EnemyProfile.Wolf : EnemyProfile.Slime;
     EnemyBrain Brain => brain ??= new EnemyBrain(Profile);
@@ -47,6 +58,7 @@ public class Enemy : MonoBehaviour, IHittable
             return;
         }
         Health.Tick(dt);
+        if (State != EnemyState.Chase && State != EnemyState.Return) pathFor = EnemyState.Dead; // corners from before a lunge are stale
 
         var toHero = ToHero();
         var before = State;
@@ -62,16 +74,20 @@ public class Enemy : MonoBehaviour, IHittable
         Vector3 velocity = Vector3.zero;
         switch (State)
         {
-            case EnemyState.Chase: velocity = Towards(toHero) * Profile.ChaseSpeed; break;
+            case EnemyState.Chase:
+                if (float.IsInfinity(toHero.x)) break; // no hero to chase: wait for the leash
+                if (Steer(hero.transform.position, dt, out var way)) velocity = Towards(way) * Profile.ChaseSpeed;
+                else Brain.NoPath();
+                break;
             case EnemyState.Windup: Face(toHero); break;
             case EnemyState.Lunge: velocity = lungeDir * Profile.LungeSpeed; break;
             case EnemyState.Return:
-                velocity = Towards(toHome) * Profile.ReturnSpeed;
+                velocity = Towards(Steer(Home, dt, out var home) ? home : toHome) * Profile.ReturnSpeed; // lost: straight home
                 Refill(dt);
                 break;
         }
         Face(velocity);
-        Move(dt, velocity);
+        Move(dt, velocity + Separation());
 
         if (State == EnemyState.Lunge && !lungeLanded && hero != null && hero.Alive)
         {
@@ -130,6 +146,52 @@ public class Enemy : MonoBehaviour, IHittable
     Vector3 ToHero() => hero != null && hero.Alive ? Flat(hero.transform.position - transform.position) : Vector3.positiveInfinity;
 
     static Vector3 Towards(Vector3 offset) => offset.sqrMagnitude > 1e-6f && !float.IsInfinity(offset.x) ? offset.normalized : Vector3.zero;
+
+    // Flat offset to walk along towards target: straight when it is near and nothing blocks the line, else to the next
+    // corner of a path found every PathRefresh seconds. False when the NavMesh has no complete path there.
+    bool Steer(Vector3 target, float dt, out Vector3 offset)
+    {
+        var from = transform.position;
+        offset = Flat(target - from);
+        if (State != pathFor) repathIn = 0f;
+        pathFor = State;
+        bool onMesh = NavMesh.SamplePosition(from, out var start, SampleReach, NavMesh.AllAreas);
+        if (offset.magnitude < Tuning.DirectChaseRange && onMesh && !NavMesh.Raycast(start.position, target, out _, NavMesh.AllAreas)) return true;
+
+        repathIn -= dt;
+        if (repathIn <= 0f)
+        {
+            repathIn = Tuning.PathRefresh;
+            path ??= new NavMeshPath();
+            cornerCount = 0;
+            if (onMesh && NavMesh.SamplePosition(target, out var end, SampleReach, NavMesh.AllAreas)
+                && NavMesh.CalculatePath(start.position, end.position, NavMesh.AllAreas, path) && path.status == NavMeshPathStatus.PathComplete)
+                cornerCount = path.GetCornersNonAlloc(corners);
+            corner = 1; // corners[0] is where it stands
+        }
+        if (cornerCount == 0) return false;
+        while (corner < cornerCount - 1 && Flat(corners[corner] - from).magnitude < CornerReached) corner++;
+        offset = Flat(corners[Mathf.Min(corner, cornerCount - 1)] - from);
+        return true;
+    }
+
+    // A soft push away from every living enemy inside SeparationRadius, stronger the closer it is. A lunge is not pushed.
+    Vector3 Separation()
+    {
+        if (State == EnemyState.Lunge) return Vector3.zero;
+        var push = Vector3.zero;
+        int n = Physics.OverlapSphereNonAlloc(transform.position, Tuning.SeparationRadius, Near, 1 << HeroCombat.EnemyLayer, QueryTriggerInteraction.Ignore);
+        for (int i = 0; i < n; i++)
+        {
+            var other = Near[i].GetComponent<Enemy>();
+            if (other == null || other == this || !other.Alive) continue;
+            var away = Flat(transform.position - other.transform.position);
+            float d = away.magnitude;
+            if (d < 1e-4f || d >= Tuning.SeparationRadius) continue; // exactly on top: no side to push to (spawns never are)
+            push += away / d * (1f - d / Tuning.SeparationRadius);
+        }
+        return push * Tuning.SeparationSpeed;
+    }
 
     void Face(Vector3 direction)
     {

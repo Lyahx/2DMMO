@@ -52,6 +52,12 @@ namespace Game.Rules
             if (State == EnemyState.Idle) Go(EnemyState.Chase);
         }
 
+        /// <summary>The NavMesh has no way to the hero: give the chase up. The windup and lunge go straight and ignore it.</summary>
+        public void NoPath()
+        {
+            if (State == EnemyState.Chase) Go(EnemyState.Return);
+        }
+
         /// <summary>Any hit staggers (cutting a windup or lunge) and re-times the stagger when hit again.</summary>
         public void Hit()
         {

@@ -73,5 +73,9 @@ namespace Game.Rules
         public const float LaunchTime = 0.5f;         // a launched enemy flies this long...
         public const float LaunchHeight = 1f;         // ...peaking this high
         public const float DeathFade = 0.4f;          // a dead enemy melts away over this
+        public const float PathRefresh = 0.25f;       // seconds between NavMesh path updates in chase and return
+        public const float DirectChaseRange = 2f;     // closer than this with a clear line, an enemy walks straight at its target
+        public const float SeparationRadius = 0.8f;   // enemies closer than this push each other apart...
+        public const float SeparationSpeed = 1.5f;    // ...at up to this speed (units/s) when right on top of each other
     }
 }

@@ -350,6 +350,17 @@ public class RulesTests
         Assert.AreEqual(EnemyState.Idle, b.State);
     }
 
+    [TestCaseSource(nameof(Profiles))]
+    public void NoPathTurnsChaseIntoReturnOnly(EnemyProfile p)
+    {
+        var b = Winding(p);
+        b.NoPath();
+        Assert.AreEqual(EnemyState.Windup, b.State, "the windup and lunge go straight, no path needed");
+        b = Chasing(p);
+        b.NoPath();
+        Assert.AreEqual(EnemyState.Return, b.State);
+    }
+
     [Test]
     public void AlertTurnsIdleIntoChaseOnly()
     {

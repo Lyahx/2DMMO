@@ -1,9 +1,11 @@
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
+using Unity.AI.Navigation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.AI;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -171,6 +173,24 @@ public class DioramaSceneTests
         Assert.AreSame(AssetDatabase.LoadAssetAtPath<DirectionalClips>("Assets/Game/Data/HeroCombatClips.asset"), Field(hero.GetComponent<HeroAnimator>(), "clips"));
         foreach (var t in hero.GetComponentsInChildren<Transform>(true))
             Assert.AreEqual(HeroCombat.HeroLayer, t.gameObject.layer, t.name);
+    }
+
+    [Test]
+    public void NavMeshIsBakedAndSavedWithTheScene()
+    {
+        var surface = Root("NavMesh").GetComponent<NavMeshSurface>();
+        Assert.IsNotNull(surface.navMeshData);
+        Assert.IsTrue(AssetDatabase.Contains(surface.navMeshData), "the baked data is an asset the scene keeps");
+        Assert.AreEqual(0.35f, NavMesh.GetSettingsByID(surface.agentTypeID).agentRadius, 1e-3f, "fits the slime and the wolf");
+
+        var path = new NavMeshPath();
+        foreach (var spawn in Root("Enemies").GetComponentsInChildren<EnemySpawn>(true))
+        {
+            Assert.IsTrue(NavMesh.CalculatePath(Vector3.zero, spawn.transform.position, NavMesh.AllAreas, path), spawn.name);
+            Assert.AreEqual(NavMeshPathStatus.PathComplete, path.status, $"the hero's start reaches {spawn.name}'s home");
+        }
+        foreach (Transform rock in Root("Rocks").transform)
+            Assert.IsFalse(NavMesh.SamplePosition(new Vector3(rock.position.x, 0f, rock.position.z), out _, 0.2f, NavMesh.AllAreas), $"{rock.name} is a hole");
     }
 
     [Test]

@@ -1,5 +1,13 @@
 {
   "dependencies": {
+    "com.unity.ai.navigation": {
+      "version": "file:com.unity.ai.navigation",
+      "depth": 0,
+      "source": "embedded",
+      "dependencies": {
+        "com.unity.modules.ai": "1.0.0"
+      }
+    },
     "com.unity.burst": {
       "version": "2.0.0",
       "depth": 2,

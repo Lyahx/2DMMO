@@ -2,9 +2,11 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Unity.AI.Navigation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
 using UnityEngine;
+using UnityEngine.AI;
 using UnityEngine.InputSystem;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
@@ -92,6 +94,10 @@ public static class DioramaSceneBuilder
         }
     }
 
+    // The NavMesh agent (Humanoid, id 0) is sized for the enemies: the slime is 0.35 wide, the wolf 0.45. They never step up
+    // (stepOffset 0), so a low climb keeps the mesh off the rocks.
+    const float AgentRadius = 0.35f, AgentHeight = 1f, AgentClimb = 0.2f;
+
     [MenuItem("Tools/HD2D/Build Diorama Scene")]
     public static void Build() => BuildAt(ScenePath, true);
 
@@ -122,6 +128,7 @@ public static class DioramaSceneBuilder
             {
                 SceneManager.SetActiveScene(scene); // new objects and RenderSettings go to the active scene
                 Populate(inputs);
+                SaveNavMesh(scenePath);
                 AssetDatabase.SaveAssets();
                 if (!EditorSceneManager.SaveScene(scene)) throw new IOException($"could not save {scenePath}");
             }
@@ -158,6 +165,7 @@ public static class DioramaSceneBuilder
         BuildEnemies(inputs, hero.GetComponent<HeroCombat>());
         BuildCameraRig(inputs, hero);
         BuildHud(inputs, hero.GetComponent<HeroCombat>());
+        BakeNavMesh(new GameObject("NavMesh"), CollectObjects.All); // last: every collider is in place
         var sfx = new GameObject("Sfx").AddComponent<SfxPlayer>().GetComponent<AudioSource>(); // RequireComponent adds it
         sfx.playOnAwake = false;
         sfx.spatialBlend = 0f;
@@ -245,6 +253,39 @@ public static class DioramaSceneBuilder
         Scatter("Bush", new[] { inputs.Bush }, 16, 2f, false);
         Scatter("Tuft", inputs.Tufts, 60, 0f, false);
         Scatter("Flowers", new[] { inputs.Flowers }, 12, 0f, false);
+    }
+
+    // ---- navigation ----
+
+    /// <summary>Bakes a NavMesh over the physics colliders (not the hero's or the enemies' own) on the project's enemy agent.
+    /// Tests bake their own floors with it.</summary>
+    public static NavMeshSurface BakeNavMesh(GameObject owner, CollectObjects collect)
+    {
+        var settings = new SerializedObject(AssetDatabase.LoadAllAssetsAtPath("ProjectSettings/NavMeshAreas.asset")[0]);
+        var agent = settings.FindProperty("m_Settings.Array.data[0]");
+        agent.FindPropertyRelative("agentRadius").floatValue = AgentRadius;
+        agent.FindPropertyRelative("agentHeight").floatValue = AgentHeight;
+        agent.FindPropertyRelative("agentClimb").floatValue = AgentClimb;
+        settings.ApplyModifiedPropertiesWithoutUndo();
+
+        var surface = owner.AddComponent<NavMeshSurface>();
+        surface.agentTypeID = 0;
+        surface.collectObjects = collect;
+        surface.useGeometry = NavMeshCollectGeometry.PhysicsColliders;
+        surface.layerMask = ~((1 << HeroCombat.HeroLayer) | (1 << HeroCombat.EnemyLayer));
+        surface.overrideVoxelSize = true;
+        surface.voxelSize = AgentRadius / 3f; // the default (radius 0.5 / 3) would round the erosion up to 0.5
+        surface.BuildNavMesh();
+        return surface;
+    }
+
+    // The data goes next to the scene file, replaced on every build.
+    static void SaveNavMesh(string scenePath)
+    {
+        var surface = Object.FindAnyObjectByType<NavMeshSurface>();
+        var path = Path.ChangeExtension(scenePath, null) + "_NavMesh.asset";
+        AssetDatabase.DeleteAsset(path);
+        AssetDatabase.CreateAsset(surface.navMeshData, path);
     }
 
     // ---- light ----

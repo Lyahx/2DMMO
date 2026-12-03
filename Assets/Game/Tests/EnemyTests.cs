@@ -2,6 +2,7 @@ using System.Collections.Generic;
 using System.Reflection;
 using Game.Rules;
 using NUnit.Framework;
+using Unity.AI.Navigation;
 using UnityEditor;
 using UnityEngine;
 
@@ -12,7 +13,7 @@ public class EnemyTests
     static readonly Vector3 Home = new Vector3(600f, 0f, 600f); // away from anything an open scene has at the origin
 
     readonly List<GameObject> made = new List<GameObject>();
-    GameObject hero;
+    GameObject hero, floor;
     HeroCombat combat;
 
     static void Call(Object component, string message) =>
@@ -28,6 +29,26 @@ public class EnemyTests
         hero.AddComponent<SpriteFlash>();
         combat = hero.AddComponent<HeroCombat>();
         PlaceHero(Home + new Vector3(0f, 0f, 30f)); // out of notice range
+        floor = Floor(40f, 40f); // enemies chase along the NavMesh
+    }
+
+    // A box floor at Home (top at Home.y), walls standing on it, and the NavMesh baked the way the Diorama bakes it.
+    GameObject Floor(float sizeX, float sizeZ, params (Vector3 at, Vector3 size)[] walls)
+    {
+        var root = new GameObject("TestFloor");
+        made.Add(root);
+        root.transform.position = Home;
+        void Box(Vector3 centre, Vector3 size)
+        {
+            var box = new GameObject("Box").AddComponent<BoxCollider>();
+            box.transform.SetParent(root.transform, false);
+            box.transform.localPosition = centre;
+            box.size = size;
+        }
+        Box(new Vector3(0f, -0.1f, 0f), new Vector3(sizeX, 0.2f, sizeZ));
+        foreach (var (at, size) in walls) Box(at + Vector3.up * size.y / 2f, size);
+        DioramaSceneBuilder.BakeNavMesh(root, CollectObjects.Children);
+        return root;
     }
 
     [TearDown]
@@ -164,6 +185,44 @@ public class EnemyTests
         cc.enabled = true;
         slime.Tick(Dt);
         Assert.AreEqual(Home.y, slime.transform.position.y, 1e-3f);
+    }
+
+    // ---- NavMesh pathing, separation ----
+
+    [Test]
+    public void WalksAroundAWallToReachTheHero()
+    {
+        Object.DestroyImmediate(floor);
+        Floor(20f, 20f, (new Vector3(0f, 0f, 2f), new Vector3(4f, 1f, 0.4f)));
+        var slime = MakeSlime(Home);
+        PlaceHero(Home + new Vector3(0f, 0f, 4f)); // straight behind the wall
+        RunUntil(slime, EnemyState.Windup, 10f);
+        Assert.Less(Flat(slime.transform.position, hero.transform.position), slime.Profile.AttackRange + 0.05f);
+    }
+
+    [Test]
+    public void GoesHomeWhenNoPathReachesTheHero()
+    {
+        Object.DestroyImmediate(floor);
+        Floor(6f, 12f, (new Vector3(0f, 0f, 2f), new Vector3(8f, 1f, 0.4f))); // the wall cuts the floor in two
+        var slime = MakeSlime(Home);
+        PlaceHero(Home + new Vector3(0f, 0f, 4f));
+        RunUntil(slime, EnemyState.Return, 0.5f);
+        Assert.Less(Flat(slime.transform.position, Home), 0.3f, "turned back before walking into the wall");
+    }
+
+    [Test]
+    public void TwoSlimesOnTopOfEachOtherSpreadApart()
+    {
+        var a = MakeSlime(Home);
+        var b = MakeSlime(Home + new Vector3(0.1f, 0f, 0f));
+        for (float t = 0f; t < 1f; t += Dt)
+        {
+            a.Tick(Dt);
+            b.Tick(Dt);
+        }
+        Assert.AreEqual(EnemyState.Idle, a.State, "hero out of notice range");
+        Assert.Greater(Flat(a.transform.position, b.transform.position), 0.7f, "the bodies (radius 0.35) no longer overlap");
     }
 
     // ---- group, leash ----
