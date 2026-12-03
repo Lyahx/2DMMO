@@ -14,7 +14,7 @@ namespace Game.Rules
         public const float HitRange = 1.4f;         // basic-attack hit area: units ahead...
         public const float HitArcDegrees = 120f;    // ...across this arc
         public const float AimAngleDegrees = 45f;   // aim assist half-angle
-        public const float AimRange = 2.5f;
+        public const float AimRange = 1.8f; // the swing reaches HitRange 1.4 + the 0.3 step: further turned the hero to miss (checkpoint C)
         public static readonly float[] SwingDurations = { 0.28f, 0.28f, 0.38f }; // seconds per combo step
         public const float SwingHitAt = 0.35f;      // the hit lands this far into a swing (swing frame 1); the step forward ends here
         public const float ComboKnockback = 0.5f;   // units a combo hit pushes the target
@@ -25,6 +25,7 @@ namespace Game.Rules
         public const float HitStopNormal = 0.05f;   // real seconds the game freezes on a landed blow
         public const float HitStopHeavy = 0.08f;    // third combo hit, strong skills
         public const float EnemyFlash = 0.1f;       // white flash on an enemy that was hit
+        public const float EnemyFlashPeak = 0.7f;   // hit-stop freezes the flash at its peak: full white hid the sprite (checkpoint C)
         public const float SlashSeconds = 0.15f;    // sword trail stays this long
         public const float SlashHeight = 0.5f;      // trail floats this far above the hero's feet
         public const float SparkSeconds = 0.16f;    // 4 frames

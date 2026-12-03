@@ -93,7 +93,7 @@ public class HeroCombatTests
     [Test]
     public void AimAssistTurnsToANearbyEnemy()
     {
-        var offset = Quaternion.Euler(0f, 40f, 0f) * Vector3.back * 2f; // 40 degrees off the facing, 2 units away
+        var offset = Quaternion.Euler(0f, 40f, 0f) * Vector3.back * 1.6f; // 40 degrees off the facing, inside AimRange
         PlaceTarget(offset);
         combat.Attack();
         Assert.Less(Vector3.Angle(offset, animator.WorldFacing), 1f);

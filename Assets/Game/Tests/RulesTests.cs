@@ -218,15 +218,17 @@ public class RulesTests
     [Test]
     public void AimPicksEnemyInsideConeAndRange()
     {
-        Assert.AreEqual(0, AimAssist.Pick(Vector2.UnitX, new[] { Polar(30f, 2f) }));
-        Assert.AreEqual(0, AimAssist.Pick(Vector2.UnitX, new[] { Polar(-30f, 2f) }));
+        Assert.AreEqual(0, AimAssist.Pick(Vector2.UnitX, new[] { Polar(30f, 1.6f) }));
+        Assert.AreEqual(0, AimAssist.Pick(Vector2.UnitX, new[] { Polar(-30f, 1.6f) }));
     }
 
     [Test]
     public void AimIgnoresOutsideConeOrRange()
     {
-        Assert.AreEqual(-1, AimAssist.Pick(Vector2.UnitX, new[] { Polar(60f, 2f) }));
+        Assert.AreEqual(-1, AimAssist.Pick(Vector2.UnitX, new[] { Polar(60f, 1.5f) }));
         Assert.AreEqual(-1, AimAssist.Pick(Vector2.UnitX, new[] { Polar(0f, 3f) }));
+        Assert.AreEqual(-1, AimAssist.Pick(Vector2.UnitX, new[] { Polar(0f, 2f) })); // beyond the swing's reach (1.4 + 0.3 step)
+        Assert.AreEqual(0, AimAssist.Pick(Vector2.UnitX, new[] { Polar(30f, 1.7f) }));
         Assert.AreEqual(-1, AimAssist.Pick(Vector2.UnitX, new Vector2[0]));
         Assert.AreEqual(-1, AimAssist.Pick(Vector2.UnitX, new[] { Vector2.Zero })); // standing on the hero: no direction
     }
@@ -241,7 +243,7 @@ public class RulesTests
     [Test]
     public void AimUsesFacingDirectionNotWorldAxes()
     {
-        var offsets = new[] { new Vector2(0f, 2f) };
+        var offsets = new[] { new Vector2(0f, 1.5f) };
         Assert.AreEqual(0, AimAssist.Pick(new Vector2(0f, 5f), offsets)); // un-normalised facing
         Assert.AreEqual(-1, AimAssist.Pick(new Vector2(0f, -1f), offsets));
     }

@@ -294,7 +294,7 @@ public class HeroCombat : MonoBehaviour, IHittable
             if (dealt <= 0) continue;
             landed = true;
             var flash = c.GetComponentInParent<SpriteFlash>();
-            if (flash != null) flash.Flash(Color.white, Tuning.EnemyFlash);
+            if (flash != null) flash.Flash(Color.white, Tuning.EnemyFlash, Tuning.EnemyFlashPeak);
             if (fx == null) continue;
             var b = c.bounds;
             fx.Spark(b.center);

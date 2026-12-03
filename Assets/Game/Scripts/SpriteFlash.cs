@@ -1,7 +1,7 @@
 using UnityEngine;
 
 // Hit flash and invulnerability blink for one sprite. The flash goes to HD2D/Sprite through a MaterialPropertyBlock
-// (_FlashColor, _FlashAmount) and fades from 1 to 0. The blink drops the SpriteRenderer's alpha under the shader's
+// (_FlashColor, _FlashAmount) and fades from its peak (1 unless given) to 0. The blink drops the SpriteRenderer's alpha under the shader's
 // cutoff every other 0.08 s.
 // shortcut: the shader is cutout, so the low phase hides the sprite (flicker, not see-through); true translucency
 // needs a dither in the shader.
@@ -16,7 +16,7 @@ public class SpriteFlash : MonoBehaviour
 
     MaterialPropertyBlock block;
     Color flashColor;
-    float flashLeft, flashTotal;
+    float flashLeft, flashTotal, flashPeak = 1f;
     float blinkLeft, blinkTime;
 
     SpriteRenderer Body
@@ -28,12 +28,13 @@ public class SpriteFlash : MonoBehaviour
         }
     }
 
-    public void Flash(Color color, float seconds)
+    public void Flash(Color color, float seconds, float peak = 1f)
     {
         if (seconds <= 0f) return;
         flashColor = color;
+        flashPeak = peak;
         flashLeft = flashTotal = seconds;
-        SetFlash(1f);
+        SetFlash(peak);
     }
 
     public void Blink(float seconds)
@@ -52,7 +53,7 @@ public class SpriteFlash : MonoBehaviour
         if (flashLeft > 0f)
         {
             flashLeft = Mathf.Max(0f, flashLeft - dt);
-            SetFlash(flashLeft / flashTotal);
+            SetFlash(flashPeak * flashLeft / flashTotal);
         }
         if (blinkLeft > 0f)
         {

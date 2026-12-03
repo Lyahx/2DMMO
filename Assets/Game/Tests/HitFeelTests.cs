@@ -294,7 +294,7 @@ public class HitFeelTests
 
         var block = new MaterialPropertyBlock();
         target.GetComponentInChildren<SpriteRenderer>().GetPropertyBlock(block);
-        Assert.AreEqual(1f, block.GetFloat("_FlashAmount"));
+        Assert.AreEqual(Tuning.EnemyFlashPeak, block.GetFloat("_FlashAmount"), 1e-4f);
         Assert.AreEqual(Color.white, block.GetColor("_FlashColor"));
     }
 
