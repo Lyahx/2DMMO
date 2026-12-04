@@ -2,7 +2,7 @@ using Game.Rules;
 using UnityEngine;
 
 // Opens once with E: the open sprite, a spark and a thud, and Loot.Chest (30 gold, the steel sword) hops out; then it takes
-// no more presses (the hint goes). Opened lasts the run (Session): Kat1 loads it open again, quietly and empty. No saves yet.
+// no more presses (the hint goes), and saves. Opened lasts the run (Session): Kat1 loads it open again, quietly and empty.
 [RequireComponent(typeof(SpriteRenderer))]
 public class Chest : Interactable
 {
@@ -28,6 +28,7 @@ public class Chest : Interactable
         Pickup.Reward(Loot.Chest, transform.position, hero);
         var fx = hero.GetComponent<HitFx>();
         if (fx != null) fx.Spark(transform.position + Vector3.up * SparkHeight);
+        SaveGame.Save();
     }
 
     void Show()

@@ -99,7 +99,11 @@ public class ShopPanel : MonoBehaviour
 
     ShopResult Report(ShopResult result, SfxId done)
     {
-        if (result == ShopResult.Ok) SfxPlayer.Play(done);
+        if (result == ShopResult.Ok)
+        {
+            SfxPlayer.Play(done);
+            SaveGame.Save();
+        }
         else if (Warning(result) is string text) GetComponent<Hud>().Warn(text);
         Refresh();
         return result;

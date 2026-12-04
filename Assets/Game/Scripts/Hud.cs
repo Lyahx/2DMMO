@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 // Bottom-left health bar with the XP bar and "Sv N" under it, the taken quest's tracker top right (QuestText), the five cooldown slots (Space roll, 1 dash, 2 spin, 3 power, Q potion with Session's count; a skill below its level dimmed under a lock), the E hint over
-// HeroInteract's target, "Seviye N!" and a quest's reward over the hero, a short warning over the slots (Warn), the boss's bar at the top while its fight is on, and the travel's black cover (Travel.Black). Reads HeroCombat every frame, no events. Sizes are art pixels (see Hud.uss); widths and heights are whole pixels so edges stay crisp.
+// HeroInteract's target, "Seviye N!" and a quest's reward over the hero, a short warning over the slots (Warn), "Kaydedildi" bottom right after a save (Saved), the boss's bar at the top while its fight is on, and the travel's black cover (Travel.Black). Reads HeroCombat every frame, no events. Sizes are art pixels (see Hud.uss); widths and heights are whole pixels so edges stay crisp.
 [DefaultExecutionOrder(-200)] // Awake before the UIDocument enables, so it starts on this Hud's own panel copy
 public class Hud : MonoBehaviour
 {
@@ -17,7 +17,7 @@ public class Hud : MonoBehaviour
     [SerializeField] Boss boss;
 
     VisualElement fill, xpFill, hint, bossBar, bossFill, fade, potionIcon, tracker;
-    Label potionCount, levelText, levelUp, warning, reward, questName, questGoal;
+    Label potionCount, levelText, levelUp, warning, saved, reward, questName, questGoal;
     // the skill slots' (1-3) icon, lock and level; null for the roll and the potion, which never lock
     readonly VisualElement[] icons = new VisualElement[5], locks = new VisualElement[5];
     readonly Label[] lockLevels = new Label[5];
@@ -62,6 +62,7 @@ public class Hud : MonoBehaviour
         levelText = root.Q<Label>("levelText");
         levelUp = root.Q<Label>("levelUp");
         warning = root.Q<Label>("warning");
+        saved = root.Q<Label>("saved");
         reward = root.Q<Label>("reward");
         tracker = root.Q("questTracker");
         questName = root.Q<Label>("questName");
@@ -86,6 +87,9 @@ public class Hud : MonoBehaviour
         WarnLeft = Tuning.WarnSeconds;
     }
 
+    /// <summary>"Kaydedildi" in the bottom right corner for SavedSeconds; SaveGame calls it after every save.</summary>
+    public void Saved() => SavedLeft = Tuning.SavedSeconds;
+
     /// <summary>A handed-in quest's "+50 XP  +40 altın", rising over the hero like "Seviye N!" (one line above it).</summary>
     public void Reward(string text)
     {
@@ -97,6 +101,7 @@ public class Hud : MonoBehaviour
     public float RewardLeft { get; private set; }
     public string Warning { get; private set; }
     public float WarnLeft { get; private set; }
+    public float SavedLeft { get; private set; }
 
     public void Bind(HeroCombat combat, Boss guardian = null)
     {
@@ -114,6 +119,8 @@ public class Hud : MonoBehaviour
             warning.visible = WarnLeft > 0f;
             warning.text = Warning;
         }
+        SavedLeft = Mathf.Max(0f, SavedLeft - dt);
+        if (saved != null) saved.visible = SavedLeft > 0f;
         RewardLeft = Mathf.Max(0f, RewardLeft - dt);
         if (tracker != null)
         {

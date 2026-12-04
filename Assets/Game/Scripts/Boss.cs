@@ -172,6 +172,7 @@ public class Boss : MonoBehaviour, IHittable
         Session.BossDefeated = true;
         SfxPlayer.Play(SfxId.BossDeath);
         Pickup.Reward(Loot.Roll(Foe.Boss, Pickup.Dice), transform.position + Vector3.back * DropAhead, hero); // once: StayDead never falls
+        SaveGame.Save();
     }
 
     void DropColliders()

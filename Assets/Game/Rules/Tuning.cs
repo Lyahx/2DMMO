@@ -166,5 +166,6 @@ namespace Game.Rules
         public const float PickupHopTime = 0.35f;     // ...along an arc this long
         public const float PickupFxSeconds = 0.3f;    // the sparkle as it is picked up
         public const float WarnSeconds = 1.5f;        // a short HUD warning ("Envanter dolu")
+        public const float SavedSeconds = 1.5f;       // the HUD's "Kaydedildi" in the corner after a save
     }
 }

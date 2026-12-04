@@ -52,7 +52,7 @@ public class Npc : Interactable
         }
     }
 
-    // The reward once (Quests.TurnIn refuses a second time): the level-up show if it climbed, "+N XP  +N altın" over the hero, a jingle.
+    // The reward once (Quests.TurnIn refuses a second time): the level-up show if it climbed, "+N XP  +N altın" over the hero, a jingle, a save.
     static void HandIn(Quests quests, HeroCombat hero)
     {
         if (quests.Current is not QuestId q) return;
@@ -62,5 +62,6 @@ public class Npc : Interactable
         var hud = FindAnyObjectByType<Hud>();
         if (hud != null) hud.Reward($"+{reward.Xp} XP  +{reward.Gold} altın");
         SfxPlayer.Play(SfxId.QuestDone);
+        SaveGame.Save();
     }
 }

@@ -55,7 +55,7 @@ public class Travel : MonoBehaviour
         if (current != null && current.loading) current.Arrive();
     }
 
-    /// <summary>The new scene is in: light and sound on its hero, and the fade-in starts.</summary>
+    /// <summary>The new scene is in: light and sound on its hero, a save, and the fade-in starts.</summary>
     public void Arrive()
     {
         if (Arrived) return;
@@ -64,6 +64,7 @@ public class Travel : MonoBehaviour
         var hero = FindAnyObjectByType<HeroCombat>();
         var fx = hero != null ? hero.GetComponent<HitFx>() : null;
         if (fx != null) fx.Teleport(hero.transform.position);
+        SaveGame.Save(); // the new scene's hero is set up (Awake ran before sceneLoaded)
     }
 
     void Update() => Tick(Time.unscaledDeltaTime);

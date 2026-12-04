@@ -48,7 +48,11 @@ public class HeroCombat : MonoBehaviour, IHittable
 
     IEnumerable<InputActionReference> Actions => new[] { attack, dodge, skill1, skill2, skill3, potion };
 
-    void Awake() => RefreshStats(); // a scene's hero spawns full with Session's health: from full, the share keeps it full
+    void Awake()
+    {
+        RefreshStats(); // a scene's hero spawns full with Session's health: from full, the share keeps it full
+        if (Session.TakePendingHeroHp() is int hp) Health.Restore(hp); // a continued save's health, once: later scenes start full
+    }
 
     void OnEnable()
     {
@@ -70,6 +74,7 @@ public class HeroCombat : MonoBehaviour, IHittable
         if (skill3 != null && skill3.action.WasPressedThisFrame()) UseSkill(Power);
         if (potion != null && potion.action.WasPressedThisFrame()) DrinkPotion();
         Tick(Time.deltaTime);
+        SaveGame.Tick(Time.unscaledDeltaTime); // play time is real time: a hit-stop does not stop it
     }
 
     public void Tick(float dt)
@@ -204,12 +209,13 @@ public class HeroCombat : MonoBehaviour, IHittable
     public void RefreshStats() => Health.SetMax(Stats.MaxHp(Session.Progression, Session.Inventory));
 
     /// <summary>The one way XP comes in (kills, quests): Session's rule, then the scene's hero shows the level-up once, however many
-    /// levels it climbed. With no hero in the scene only the rule runs. Returns the levels climbed.</summary>
+    /// levels it climbed, and saves. With no hero in the scene only the rule and the save run. Returns the levels climbed.</summary>
     public static int GainXp(int amount)
     {
         int levels = Session.Progression.AddXp(amount);
         var hero = levels > 0 ? FindAnyObjectByType<HeroCombat>() : null;
         if (hero != null) hero.LevelUp();
+        if (levels > 0) SaveGame.Save(); // here, not in LevelUp: a hand-in saves once, after its gold too
         return levels;
     }
 

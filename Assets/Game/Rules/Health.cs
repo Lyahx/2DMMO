@@ -47,6 +47,9 @@ namespace Game.Rules
             Max = max;
         }
 
+        /// <summary>A loaded save's health, kept within [1, Max]: a hand-edited or out-of-date number never spawns a dead hero.</summary>
+        public void Restore(int hp) => Current = Math.Clamp(hp, 1, Max);
+
         public void Refill()
         {
             Current = Max;

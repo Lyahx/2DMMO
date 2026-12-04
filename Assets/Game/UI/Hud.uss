@@ -185,6 +185,14 @@
     visibility: hidden;
 }
 
+/* Stage 5a: "Kaydedildi" in the bottom right corner after a save; Hud shows it for SavedSeconds. */
+.hud-saved {
+    right: 8px;
+    bottom: 8px;
+    font-size: 9px;
+    visibility: hidden;
+}
+
 /* The E over the nearest usable thing; Hud places its bottom centre at the thing's screen point. */
 .hud-hint {
     right: auto;

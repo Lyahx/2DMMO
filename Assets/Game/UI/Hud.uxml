@@ -62,6 +62,7 @@
         <ui:Label name="levelUp" class="hud-key hud-levelup" picking-mode="Ignore" />
         <ui:Label name="reward" class="hud-key hud-levelup hud-reward" picking-mode="Ignore" />
         <ui:Label name="warning" class="hud-key hud-warning" picking-mode="Ignore" />
+        <ui:Label name="saved" text="Kaydedildi" class="hud-key hud-saved" picking-mode="Ignore" />
         <ui:VisualElement name="questTracker" class="hud-quest" picking-mode="Ignore">
             <ui:Label name="questName" class="inv-tip-name" picking-mode="Ignore" />
             <ui:Label name="questGoal" class="inv-tip-text hud-quest-goal" picking-mode="Ignore" />
