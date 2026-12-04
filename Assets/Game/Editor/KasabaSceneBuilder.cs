@@ -205,6 +205,20 @@ public static class KasabaSceneBuilder
         return go;
     }
 
+    // What the NPCs say (4a: talk only; 4b adds the shop and the quests).
+    static readonly string[] ShopLines =
+    {
+        "Hoş geldin, yolcu! Ben Bora, bu tezgâh benim.",
+        "Mallarım hâlâ yolda, kervan gecikti.",
+        "Dükkân yakında açılıyor. O zaman yine uğra!",
+    };
+    static readonly string[] QuestLines =
+    {
+        "Dikkat et, yolcu. Kulenin ilk katı ormana dönmüş.",
+        "En üstte Ağaç Koruyucu bekliyor. Kimse geçemedi.",
+        "Kristale dokunursan seni oraya götürür.",
+    };
+
     // ---- what the map characters stand for ----
 
     static void BuildMapObjects(Assets a)
@@ -251,8 +265,8 @@ public static class KasabaSceneBuilder
                     lantern.transform.position = at;
                     DioramaSceneBuilder.AddTrunk(lantern); // the thin pole
                     break;
-                case 's': Npc("Npc_Shop", "npc_shop_idle_0.png", at); break;
-                case 'q': Npc("Npc_Quest", "npc_quest_idle_0.png", at); break;
+                case 's': Npc("Npc_Shop", "npc_shop", at, "Tüccar Bora", ShopLines); break;
+                case 'q': Npc("Npc_Quest", "npc_quest", at, "Muhafız Yaşar", QuestLines); break;
                 case 'n': // fake players sit right here: the bench blocks the hero but stays on the NavMesh
                     var bench = Sprite(Next("Bench_"), "spr_bench.png", Root("Benches").transform);
                     bench.transform.position = at;
@@ -292,12 +306,19 @@ public static class KasabaSceneBuilder
             box.center = new Vector3(0f, 0.75f, depth / 2f - 0.5f);
         }
 
-        // Stage 4a task 5 makes them talk; for now they stand there (frame 0, no animation, not solid).
-        void Npc(string name, string sprite, Vector3 at)
+        // E talks (Npc + the HUD's DialogBox). A small solid box at the feet: the hero stops in front, the NavMesh goes round.
+        void Npc(string name, string art, Vector3 at, string shown, string[] lines)
         {
-            var go = Sprite(name, sprite, null);
+            var go = Sprite(name, art + "_idle_0.png", null);
             go.transform.position = at;
             DioramaSceneBuilder.AddContactShadow(go, a.Shared, 1f);
+            var box = go.AddComponent<BoxCollider>();
+            box.size = new Vector3(0.6f, 1.5f, 0.4f);
+            box.center = Vector3.up * 0.75f;
+            var npc = go.AddComponent<Npc>();
+            npc.displayName = shown;
+            npc.lines = lines;
+            npc.frames = new[] { a.Sprite(art + "_idle_0.png"), a.Sprite(art + "_idle_1.png") };
         }
 
         GameObject Sprite(string name, string sprite, Transform parent)

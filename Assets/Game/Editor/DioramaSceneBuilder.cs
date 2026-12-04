@@ -557,6 +557,10 @@ public static class DioramaSceneBuilder
         SetRef(menu, "move", inputs.Move);
         SetRef(menu, "interact", inputs.Interact);
         SetRef(menu, "close", inputs.Pause);
+        var dialog = go.AddComponent<DialogBox>(); // the NPCs' talk; a click is the Attack button
+        SetRef(dialog, "interact", inputs.Interact);
+        SetRef(dialog, "click", inputs.Attack);
+        SetRef(dialog, "close", inputs.Pause);
     }
 
     // The travel crystal (town square, Kat1's start): its shimmer frames and the E that opens the travel menu. The caller

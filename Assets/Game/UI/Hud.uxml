@@ -47,6 +47,12 @@
                 <ui:VisualElement name="travelList" />
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:VisualElement name="dialog" class="dialog" picking-mode="Ignore">
+            <ui:VisualElement class="dialog-panel" picking-mode="Ignore">
+                <ui:Label name="dialogName" class="dialog-name" picking-mode="Ignore" />
+                <ui:Label name="dialogText" class="dialog-text" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
         <ui:VisualElement name="fade" class="fade" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

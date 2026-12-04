@@ -6,7 +6,7 @@ namespace Game.Rules
 
     public enum SfxId { Swing, Hit, HeavyHit, Dodge, Dash, Spin, PowerCharge, PowerStrike, HeroHurt, EnemyDeath,
         BoarPaw, BoarCharge, BoarCrash, BowDraw, ArrowLoose, ArrowBreak, BossRoar, RootStrike, Quake, Rain, BossDeath,
-        SpringHeal, ChestOpen, WallShut, WallOpen, GateOpen, CrystalMenu, Teleport }
+        SpringHeal, ChestOpen, WallShut, WallOpen, GateOpen, CrystalMenu, Teleport, DialogBlip }
 
     /// <summary>A trimmed sfxr voice. Slide is octaves per second (negative falls). Times are seconds.</summary>
     public struct SfxParams
@@ -53,6 +53,7 @@ namespace Game.Rules
         // Town (Stage 4a).
         public static readonly SfxParams CrystalMenu = new SfxParams { Wave = Wave.Sine, Frequency = 1320f, Slide = -0.2f, Attack = 0.005f, Sustain = 0.04f, Decay = 0.45f, Volume = 0.3f };  // a soft bell
         public static readonly SfxParams Teleport = new SfxParams { Wave = Wave.Square, Frequency = 500f, Slide = 2.5f, Duty = 0.25f, Attack = 0.05f, Sustain = 0.25f, Decay = 0.3f, Volume = 0.3f }; // a rising shimmer
+        public static readonly SfxParams DialogBlip = new SfxParams { Wave = Wave.Square, Frequency = 880f, Duty = 0.5f, Sustain = 0.02f, Decay = 0.04f, Volume = 0.25f }; // a short soft tick per line
 
         public static SfxParams Of(SfxId id) => id switch
         {
@@ -84,6 +85,7 @@ namespace Game.Rules
             SfxId.GateOpen => GateOpen,
             SfxId.CrystalMenu => CrystalMenu,
             SfxId.Teleport => Teleport,
+            SfxId.DialogBlip => DialogBlip,
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, null),
         };
 

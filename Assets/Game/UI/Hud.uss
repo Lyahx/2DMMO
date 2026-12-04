@@ -205,6 +205,45 @@
     opacity: 1;
 }
 
+/* The NPCs' dialog box (DialogBox): a 9-slice wooden frame at the bottom, over the cooldown slots, name on top. */
+.dialog {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 34px;
+    align-items: center;
+    display: none;
+}
+
+.dialog-panel {
+    width: 300px;
+    min-height: 48px;
+    padding: 8px 12px 10px 12px;
+    background-image: url("project://database/Assets/Art/Ui/ui_dialog.png");
+    -unity-slice-left: 8;
+    -unity-slice-right: 8;
+    -unity-slice-top: 8;
+    -unity-slice-bottom: 8;
+}
+
+.dialog-name {
+    padding: 0;
+    margin: 0 0 3px 0;
+    font-size: 9px;
+    -unity-font-style: bold;
+    color: rgb(255, 214, 120);
+    text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
+
+.dialog-text {
+    padding: 0;
+    margin: 0;
+    font-size: 9px;
+    white-space: normal;
+    color: rgb(255, 255, 255);
+    text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
+
 /* Travel's black cover over everything; Hud sets its opacity. */
 .fade {
     position: absolute;

@@ -63,7 +63,7 @@ public class TravelMenu : MonoBehaviour
         for (int i = 0; i < items.Count; i++) items[i].SetEnabled(Session.Places[i] != here);
         Highlight(items.FindIndex(b => b.enabledSelf));
         menu.style.display = DisplayStyle.Flex;
-        UiLock.Take(this);
+        UiLock.Take(this, Close);
         SfxPlayer.Play(SfxId.CrystalMenu);
     }
 

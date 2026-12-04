@@ -264,8 +264,41 @@ public class KasabaSceneTests
         var so = new SerializedObject(menu);
         foreach (var (field, action) in new[] { ("move", "Move"), ("interact", "Interact"), ("close", "Pause") })
             Assert.AreEqual(action, ((UnityEngine.InputSystem.InputActionReference)so.FindProperty(field).objectReferenceValue).action.name, field);
+        var dialog = Root("Hud").GetComponent<DialogBox>();
+        Assert.IsNotNull(dialog, "the NPCs' dialog box");
+        so = new SerializedObject(dialog);
+        foreach (var (field, action) in new[] { ("interact", "Interact"), ("click", "Attack"), ("close", "Pause") })
+            Assert.AreEqual(action, ((UnityEngine.InputSystem.InputActionReference)so.FindProperty(field).objectReferenceValue).action.name, field);
         Assert.IsNotNull(Root("NavMesh").GetComponent<NavMeshSurface>().navMeshData);
         Assert.AreEqual("Kasaba_NavMesh", Path.GetFileNameWithoutExtension(AssetDatabase.GetAssetPath(Root("NavMesh").GetComponent<NavMeshSurface>().navMeshData)));
+    }
+
+    // Task 5: they talk (name, short Turkish lines), idle on two frames, are solid, and the spot in front of them is reachable.
+    [Test]
+    public void NpcsTalkAreSolidAndReachable()
+    {
+        var start = Root("HeroStart").transform.position;
+        foreach (var (name, shown, art, min, max) in new[] { ("Npc_Shop", "Tüccar Bora", "npc_shop", 2, 3), ("Npc_Quest", "Muhafız Yaşar", "npc_quest", 3, 3) })
+        {
+            var npc = Find(name).GetComponent<Npc>();
+            Assert.IsNotNull(npc, $"{name} talks");
+            Assert.AreEqual(shown, npc.displayName);
+            Assert.That(npc.lines.Length, Is.InRange(min, max), $"{name} lines");
+            foreach (var line in npc.lines) Assert.That(line.Length, Is.InRange(1, 90), $"{name}: short enough for the box: {line}");
+            CollectionAssert.AreEqual(Enumerable.Range(0, 2).Select(i => AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/Town/{art}_idle_{i}.png")).ToArray(), npc.frames);
+
+            var solid = npc.GetComponents<Collider>().Where(c => !c.isTrigger).ToArray();
+            Assert.AreEqual(1, solid.Length, $"{name}: the hero does not walk through");
+            Assert.That(solid[0].bounds.size.x, Is.InRange(0.3f, 1f), $"{name}: a small box");
+            Assert.That(solid[0].bounds.size.z, Is.InRange(0.2f, 0.8f), $"{name}: a small box");
+
+            var front = npc.transform.position + Vector3.back * 0.8f;
+            Assert.IsTrue(NavMesh.SamplePosition(front, out var hit, 0.3f, NavMesh.AllAreas), $"in front of {name} is walkable");
+            var path = new NavMeshPath();
+            Assert.IsTrue(NavMesh.CalculatePath(start, hit.position, NavMesh.AllAreas, path));
+            Assert.AreEqual(NavMeshPathStatus.PathComplete, path.status, $"path to the front of {name}");
+            Assert.IsFalse(NavMesh.SamplePosition(npc.transform.position, out _, 0.1f, NavMesh.AllAreas), $"fake players walk round {name}");
+        }
     }
 
     [Test]

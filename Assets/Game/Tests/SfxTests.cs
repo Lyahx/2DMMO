@@ -97,6 +97,14 @@ public class SfxTests
         Assert.AreEqual(ids.Length, ids.Select(Sfx.Of).Distinct().Count());
     }
 
+    // one per line shown: short enough that fast E presses do not pile up
+    [Test]
+    public void DialogBlipIsShort()
+    {
+        var p = Sfx.Of(SfxId.DialogBlip);
+        Assert.Less(p.Attack + p.Sustain + p.Decay, 0.1f);
+    }
+
     [Test]
     public void SwingStepsDifferInPitch()
     {

@@ -189,6 +189,7 @@ public class HeroCombat : MonoBehaviour, IHittable
     {
         int dealt = Health.TakeDamage(hit.damage);
         if (dealt == 0) return 0; // rolling, just hit, or dead
+        UiLock.Interrupt(); // a dialog or the travel menu closes: the world does not wait
         SfxPlayer.Play(SfxId.HeroHurt);
         var fx = GetComponent<HitFx>();
         if (fx != null) fx.Number(dealt, transform.position + Vector3.up * HurtNumberHeight, HurtNumberColor);
