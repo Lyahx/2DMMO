@@ -59,6 +59,7 @@ public class TravelMenu : MonoBehaviour
         if (IsOpen || Travel.Busy) return;
         IsOpen = true;
         openedFrame = Time.frameCount;
+        lastSteer = Steer(); // W held while walking up to the crystal is not a push
         this.here = here;
         for (int i = 0; i < items.Count; i++) items[i].SetEnabled(Session.Places[i] != here);
         Highlight(items.FindIndex(b => b.enabledSelf));
@@ -112,12 +113,17 @@ public class TravelMenu : MonoBehaviour
         if (!IsOpen || Time.frameCount == openedFrame) return; // the press that opened it
         if (close != null && close.action.WasPressedThisFrame()) Close();
         else if (interact != null && interact.action.WasPressedThisFrame()) Choose();
-        else if (move != null)
+        else
         {
-            float y = move.action.ReadValue<Vector2>().y;
-            int steer = y > 0.5f ? -1 : y < -0.5f ? 1 : 0; // up is the item above; once per push of a stick
-            if (steer != 0 && steer != lastSteer) Step(steer);
+            int steer = Steer();
+            if (steer != 0 && steer != lastSteer) Step(steer); // once per push of a stick
             lastSteer = steer;
         }
+    }
+
+    int Steer()
+    {
+        float y = move != null ? move.action.ReadValue<Vector2>().y : 0f;
+        return y > 0.5f ? -1 : y < -0.5f ? 1 : 0; // up is the item above
     }
 }

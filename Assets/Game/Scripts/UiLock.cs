@@ -13,6 +13,9 @@ public static class UiLock
     static readonly List<(Object owner, Action close)> owners = new();
     static int releasedFrame = -1;
 
+    /// <summary>The frame clock. A test steps it by hand: EditMode's Time.frameCount stays 0.</summary>
+    public static Func<int> Frame = () => Time.frameCount;
+
     /// <summary>Some owner holds it now (Held also covers the frame it was let go in).</summary>
     public static bool Taken
     {
@@ -24,7 +27,7 @@ public static class UiLock
     }
 
     /// <summary>What the hero obeys: taken, or let go this very frame.</summary>
-    public static bool Held => Taken || Time.frameCount == releasedFrame;
+    public static bool Held => Taken || Frame() == releasedFrame;
 
     /// <summary>close: how a panel shuts when the hero is hurt (Interrupt); a travel gives none and runs on.</summary>
     public static void Take(Object owner, Action close = null)
@@ -34,7 +37,7 @@ public static class UiLock
 
     public static void Release(Object owner)
     {
-        if (owners.RemoveAll(o => o.owner == owner) > 0) releasedFrame = Time.frameCount;
+        if (owners.RemoveAll(o => o.owner == owner) > 0) releasedFrame = Frame();
     }
 
     /// <summary>The hero was hit (or killed): every open panel closes. The world does not wait for a dialog.</summary>

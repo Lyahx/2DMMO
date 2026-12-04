@@ -553,6 +553,14 @@ public class KasabaSceneTests
         Assert.Greater(sun.color.r - sun.color.b, 1f - 0.85f, "warmer than the shared (Diorama, Kat1 meadow) sun");
     }
 
+    // final review: a place missing from the build would leave Travel black for good (it has no time-out)
+    [Test]
+    public void EveryPlaceIsInTheBuild()
+    {
+        var built = EditorBuildSettings.scenes.Where(s => s.enabled).Select(s => Path.GetFileNameWithoutExtension(s.path)).ToArray();
+        foreach (var place in Session.Places) CollectionAssert.Contains(built, place, "SceneManager.LoadScene(place) needs it listed and enabled");
+    }
+
     [Test]
     public void BuildSettingsRunKasabaKat1Diorama()
     {

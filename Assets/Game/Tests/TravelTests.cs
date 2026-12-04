@@ -4,6 +4,7 @@ using Game.Rules;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 // The crystal, its travel menu, the input lock (UiLock) and the travel itself (fade, one load, fade in). EditMode: Time.frameCount
@@ -90,6 +91,27 @@ public class TravelTests
         UiLock.Release(owner);
         Assert.IsFalse(UiLock.Taken);
         Assert.IsTrue(UiLock.Held, "the rest of this frame");
+    }
+
+    // final review finding 1: the frame after the release the hero is free again (EditMode's frameCount never moves: step a fake one)
+    [Test]
+    public void LockLetsGoTheFrameAfter()
+    {
+        var real = UiLock.Frame;
+        int frame = 10;
+        UiLock.Frame = () => frame;
+        try
+        {
+            UiLock.Take(owner);
+            UiLock.Release(owner);
+            Assert.IsTrue(UiLock.Held, "the frame it was let go in");
+            frame++;
+            Assert.IsFalse(UiLock.Held, "the next frame");
+        }
+        finally
+        {
+            UiLock.Frame = real;
+        }
     }
 
     [Test]
@@ -179,6 +201,45 @@ public class TravelTests
         Assert.AreEqual(Session.Kat1, menu.Highlighted);
         Assert.IsTrue(Item(Session.Kat1).ClassListContains("menu-item--on"));
         Assert.IsFalse(Item(Session.Kasaba).ClassListContains("menu-item--on"));
+    }
+
+    // final review finding 2: W held while walking up to the crystal is not a push once the menu opens; a new push still steps
+    [Test]
+    public void AKeyHeldWhenTheMenuOpensDoesNotMoveTheHighlight()
+    {
+        var input = new InputTestFixture();
+        input.Setup();
+        var asset = ScriptableObject.CreateInstance<InputActionAsset>(); // a reference needs its action in an asset
+        try
+        {
+            var kb = InputSystem.AddDevice<Keyboard>();
+            var map = asset.AddActionMap("TravelTestInput");
+            var move = map.AddAction("Move", InputActionType.Value);
+            move.AddCompositeBinding("2DVector").With("Up", "<Keyboard>/w").With("Down", "<Keyboard>/s");
+            map.Enable();
+            var so = new SerializedObject(menu);
+            so.FindProperty("move").objectReferenceValue = InputActionReference.Create(move);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            var openedFrame = typeof(TravelMenu).GetField("openedFrame", BindingFlags.Instance | BindingFlags.NonPublic);
+            var update = typeof(TravelMenu).GetMethod("Update", BindingFlags.Instance | BindingFlags.NonPublic);
+            void NextFrame() { openedFrame.SetValue(menu, -1); update.Invoke(menu, null); } // frameCount stays 0 in EditMode
+
+            input.Press(kb.wKey);
+            menu.Open("Diorama"); // every place open, so a step would show
+            Assert.AreEqual(Session.Kasaba, menu.Highlighted);
+            NextFrame();
+            Assert.AreEqual(Session.Kasaba, menu.Highlighted, "the held W is not a push");
+            input.Release(kb.wKey);
+            NextFrame();
+            input.Press(kb.sKey);
+            NextFrame();
+            Assert.AreEqual(Session.Kat1, menu.Highlighted, "a new push steps");
+        }
+        finally
+        {
+            Object.DestroyImmediate(asset);
+            input.TearDown();
+        }
     }
 
     [Test]
