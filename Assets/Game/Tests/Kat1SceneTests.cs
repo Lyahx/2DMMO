@@ -472,11 +472,10 @@ public class Kat1SceneTests
     }
 
     [Test]
-    public void Kat1IsInBuildSettingsAfterDiorama()
+    public void Kat1IsInBuildSettingsOnce() // the order (Kasaba, Kat1, Diorama) is KasabaSceneTests'
     {
         var scenes = EditorBuildSettings.scenes;
         Assert.AreEqual(1, scenes.Count(s => s.path == ScenePath && s.enabled));
-        Assert.AreEqual(DioramaSceneBuilder.ScenePath, scenes[0].path, "Diorama stays first");
     }
 }
 

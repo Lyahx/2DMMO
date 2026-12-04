@@ -367,13 +367,10 @@ public class DioramaSceneTests
     }
 
     [Test]
-    public void DioramaIsFirstBuildScene()
+    public void DioramaIsInBuildSettingsOnce() // the order (Kasaba, Kat1, Diorama) is KasabaSceneTests'
     {
         var scenes = EditorBuildSettings.scenes;
-        Assert.Greater(scenes.Length, 0);
-        Assert.AreEqual(ScenePath, scenes[0].path);
-        Assert.IsTrue(scenes[0].enabled);
-        Assert.AreEqual(1, scenes.Count(s => s.path == ScenePath));
+        Assert.AreEqual(1, scenes.Count(s => s.path == ScenePath && s.enabled));
     }
 }
 
@@ -419,7 +416,7 @@ public class DioramaBuilderTests
     }
 
     [Test]
-    public void BuildAtRegistersTheSceneFirstAndOnlyOnce()
+    public void BuildAtRegistersTheSceneOnce()
     {
         var before = EditorBuildSettings.scenes;
         try
@@ -427,8 +424,8 @@ public class DioramaBuilderTests
             DioramaSceneBuilder.BuildAt(TempScene, true);
             DioramaSceneBuilder.BuildAt(TempScene, true);
             var scenes = EditorBuildSettings.scenes;
-            Assert.AreEqual(TempScene, scenes[0].path);
             Assert.AreEqual(1, scenes.Count(s => s.path == TempScene));
+            CollectionAssert.AreEqual(before.Select(s => s.path).ToArray(), scenes.Where(s => s.path != TempScene).Select(s => s.path).ToArray(), "the others keep their order");
             Assert.AreEqual(before.Length + 1, scenes.Length, "other entries are kept");
         }
         finally { EditorBuildSettings.scenes = before; }

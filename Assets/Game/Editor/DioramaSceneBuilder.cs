@@ -123,9 +123,19 @@ public static class DioramaSceneBuilder
         var inputs = new Inputs(); // throws before anything is touched
         BuildScene(scenePath, () => Populate(inputs));
 
-        if (!addToBuildSettings) return;
-        var others = EditorBuildSettings.scenes.Where(s => s.path != scenePath);
-        EditorBuildSettings.scenes = others.Prepend(new EditorBuildSettingsScene(scenePath, true)).ToArray();
+        if (addToBuildSettings) AddToBuildSettings(scenePath);
+    }
+
+    // The game's scenes in build order: the game starts in Kasaba. Any other scene comes after them.
+    static readonly string[] BuildOrder = { KasabaSceneBuilder.ScenePath, Kat1SceneBuilder.ScenePath, ScenePath };
+
+    /// <summary>Adds (or re-enables) scenePath in Build Settings and keeps BuildOrder; every scene builder calls this.</summary>
+    public static void AddToBuildSettings(string scenePath)
+    {
+        int Rank(EditorBuildSettingsScene s) => Array.IndexOf(BuildOrder, s.path) is var i and >= 0 ? i : BuildOrder.Length;
+        var scenes = EditorBuildSettings.scenes.Select(s => s.path == scenePath ? new EditorBuildSettingsScene(scenePath, true) : s).ToList();
+        if (scenes.All(s => s.path != scenePath)) scenes.Add(new EditorBuildSettingsScene(scenePath, true));
+        EditorBuildSettings.scenes = scenes.OrderBy(Rank).ToArray(); // stable: the others keep their order
     }
 
     /// <summary>Writes a fresh scene at scenePath, fills it with populate (it ends by baking the NavMesh) and saves it,

@@ -160,9 +160,7 @@ public static class Kat1SceneBuilder
         }
         var assets = new Assets(); // throws before anything is touched
         DioramaSceneBuilder.BuildScene(scenePath, () => Populate(assets));
-
-        if (!addToBuildSettings || EditorBuildSettings.scenes.Any(s => s.path == scenePath)) return;
-        EditorBuildSettings.scenes = EditorBuildSettings.scenes.Append(new EditorBuildSettingsScene(scenePath, true)).ToArray(); // Diorama stays first
+        if (addToBuildSettings) DioramaSceneBuilder.AddToBuildSettings(scenePath);
     }
 
     static void Populate(Assets a)
@@ -186,7 +184,7 @@ public static class Kat1SceneBuilder
 
     // ---- meshes ----
 
-    sealed class MeshBuilder
+    internal sealed class MeshBuilder // Kasaba builds its walls with it too
     {
         readonly List<Vector3> verts = new();
         readonly List<Vector2> uvs = new();
