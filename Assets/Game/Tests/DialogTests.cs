@@ -1,8 +1,10 @@
 using System.Linq;
+using System.Reflection;
 using Game.Rules;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 // NPCs and the HUD's dialog box, and panels closing when the hero is hurt. EditMode: Time.frameCount stays 0, so a release
@@ -179,6 +181,124 @@ public class DialogTests
     {
         dialog.Open("Kimse", new string[0]);
         Assert.IsFalse(dialog.IsOpen);
+        Assert.IsFalse(UiLock.Taken);
+    }
+
+    // ---- choices (Stage 4b Task 7): buttons under the last line, W/S + E/Enter or a mouse click, Esc closes ----
+
+    static readonly string[] Shop = { "Dükkân", "Hoşça kal" };
+    VisualElement Choices => root.Q("dialogChoices");
+    string[] ChoiceTexts => Choices.Query<Button>().ToList().Select(b => b.text).ToArray();
+    bool On(int i) => Choices.Query<Button>().ToList()[i].ClassListContains("menu-item--on");
+
+    [Test]
+    public void ChoicesShowUnderTheLastLineOnly()
+    {
+        int picked = -1;
+        dialog.Open("Tüccar Bora", Lines, Shop, i => picked = i);
+        Assert.IsFalse(dialog.Choosing);
+        Assert.AreEqual(DisplayStyle.None, Choices.style.display.value, "not under the first line");
+        dialog.Next();
+        Assert.AreEqual(DisplayStyle.None, Choices.style.display.value);
+        dialog.Next();
+        Assert.AreEqual("Üç", Shown, "the last line stays while choosing");
+        Assert.IsTrue(dialog.Choosing);
+        Assert.AreEqual(DisplayStyle.Flex, Choices.style.display.value);
+        CollectionAssert.AreEqual(Shop, ChoiceTexts);
+        Assert.IsTrue(On(0), "the first is highlighted");
+        Assert.IsFalse(On(1));
+        dialog.Pick(1); // a mouse click on "Hoşça kal" (the button calls Pick; the real mouse is checked in Play)
+        Assert.AreEqual(1, picked);
+        Assert.IsFalse(dialog.IsOpen, "a choice closes it");
+        Assert.AreEqual(DisplayStyle.None, BoxDisplay);
+        Assert.IsFalse(UiLock.Taken);
+    }
+
+    [Test]
+    public void NoChoicesClosesAfterTheLastLineAsBefore()
+    {
+        dialog.Open("Muhafız Yaşar", Lines);
+        dialog.Next();
+        dialog.Next();
+        Assert.IsFalse(dialog.Choosing);
+        dialog.Next();
+        Assert.IsFalse(dialog.IsOpen);
+    }
+
+    // the real Controls: E / Enter step the lines, then W/S move the highlight once per press and E picks; a click off the
+    // buttons (the Attack action) picks nothing; Esc closes without a pick
+    [Test]
+    public void KeysPickAChoiceAndEscClosesWithoutOne()
+    {
+        var input = new InputTestFixture();
+        input.Setup();
+        try
+        {
+            var kb = InputSystem.AddDevice<Keyboard>();
+            var mouse = InputSystem.AddDevice<Mouse>();
+            var refs = AssetDatabase.LoadAllAssetsAtPath("Assets/Game/Input/Controls.inputactions").OfType<InputActionReference>()
+                .Where(r => (r.hideFlags & HideFlags.HideInHierarchy) == 0).ToList();
+            var so = new SerializedObject(dialog);
+            foreach (var (field, action) in new[] { ("move", "Move"), ("interact", "Interact"), ("click", "Attack"), ("close", "Pause") })
+                so.FindProperty(field).objectReferenceValue = refs.Single(r => r.name == "Player/" + action);
+            so.ApplyModifiedPropertiesWithoutUndo();
+            var flags = BindingFlags.Instance | BindingFlags.NonPublic;
+            typeof(DialogBox).GetMethod("OnEnable", flags).Invoke(dialog, null);
+            var openedFrame = typeof(DialogBox).GetField("openedFrame", flags);
+            var update = typeof(DialogBox).GetMethod("Update", flags);
+            void Press(UnityEngine.InputSystem.Controls.ButtonControl key)
+            {
+                input.Press(key);
+                openedFrame.SetValue(dialog, -1); // frameCount stays 0 in EditMode
+                update.Invoke(dialog, null);
+                input.Release(key);
+                update.Invoke(dialog, null);
+            }
+
+            int picked = -1;
+            dialog.Open("Tüccar Bora", Lines, Shop, i => picked = i);
+            Press(kb.eKey);
+            Press(kb.enterKey);
+            Assert.IsTrue(dialog.Choosing);
+            Assert.AreEqual(-1, picked, "the press that shows the last line picks nothing");
+            Press(mouse.leftButton);
+            Assert.IsTrue(dialog.IsOpen, "a click off the buttons picks nothing");
+            Press(kb.sKey);
+            Assert.IsTrue(On(1), "S moves down");
+            Press(kb.sKey);
+            Assert.IsTrue(On(0), "and round");
+            Press(kb.wKey);
+            Assert.IsTrue(On(1), "W moves up");
+            Press(kb.eKey);
+            Assert.AreEqual(1, picked);
+            Assert.IsFalse(dialog.IsOpen);
+
+            picked = -1;
+            dialog.Open("Tüccar Bora", Lines, Shop, i => picked = i);
+            Press(kb.eKey);
+            Press(kb.eKey);
+            Assert.IsTrue(dialog.Choosing);
+            Press(kb.escapeKey);
+            Assert.IsFalse(dialog.IsOpen, "Esc closes");
+            Assert.AreEqual(-1, picked, "without a pick");
+            Assert.IsFalse(UiLock.Taken);
+        }
+        finally
+        {
+            typeof(DialogBox).GetMethod("OnDisable", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(dialog, null);
+            input.TearDown();
+        }
+    }
+
+    [Test]
+    public void AHitClosesItWhileChoosingWithoutAPick()
+    {
+        int picked = -1;
+        dialog.Open("Tüccar Bora", new[] { "Bir" }, Shop, i => picked = i);
+        Assert.IsTrue(dialog.Choosing, "one line: the choices show at once");
+        combat.TakeHit(new HitInfo { damage = 1, from = Home });
+        Assert.IsFalse(dialog.IsOpen);
+        Assert.AreEqual(-1, picked);
         Assert.IsFalse(UiLock.Taken);
     }
 }

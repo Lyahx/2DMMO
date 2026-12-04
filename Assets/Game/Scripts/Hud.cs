@@ -2,8 +2,8 @@ using Game.Rules;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// Bottom-left health bar with the XP bar and "Sv N" under it, the five cooldown slots (Space roll, 1 dash, 2 spin, 3 power, Q potion with Session's count; a skill below its level dimmed under a lock), the E hint over
-// HeroInteract's target, "Seviye N!" over the hero as it levels up, a short warning over the slots (Warn), the boss's bar at the top while its fight is on, and the travel's black cover (Travel.Black). Reads HeroCombat every frame, no events. Sizes are art pixels (see Hud.uss); widths and heights are whole pixels so edges stay crisp.
+// Bottom-left health bar with the XP bar and "Sv N" under it, the taken quest's tracker top right (QuestText), the five cooldown slots (Space roll, 1 dash, 2 spin, 3 power, Q potion with Session's count; a skill below its level dimmed under a lock), the E hint over
+// HeroInteract's target, "Seviye N!" and a quest's reward over the hero, a short warning over the slots (Warn), the boss's bar at the top while its fight is on, and the travel's black cover (Travel.Black). Reads HeroCombat every frame, no events. Sizes are art pixels (see Hud.uss); widths and heights are whole pixels so edges stay crisp.
 [DefaultExecutionOrder(-200)] // Awake before the UIDocument enables, so it starts on this Hud's own panel copy
 public class Hud : MonoBehaviour
 {
@@ -16,8 +16,8 @@ public class Hud : MonoBehaviour
     [SerializeField] HeroCombat hero;
     [SerializeField] Boss boss;
 
-    VisualElement fill, xpFill, hint, bossBar, bossFill, fade, potionIcon;
-    Label potionCount, levelText, levelUp, warning;
+    VisualElement fill, xpFill, hint, bossBar, bossFill, fade, potionIcon, tracker;
+    Label potionCount, levelText, levelUp, warning, reward, questName, questGoal;
     // the skill slots' (1-3) icon, lock and level; null for the roll and the potion, which never lock
     readonly VisualElement[] icons = new VisualElement[5], locks = new VisualElement[5];
     readonly Label[] lockLevels = new Label[5];
@@ -62,6 +62,10 @@ public class Hud : MonoBehaviour
         levelText = root.Q<Label>("levelText");
         levelUp = root.Q<Label>("levelUp");
         warning = root.Q<Label>("warning");
+        reward = root.Q<Label>("reward");
+        tracker = root.Q("questTracker");
+        questName = root.Q<Label>("questName");
+        questGoal = root.Q<Label>("questGoal");
         for (int i = 0; i < SlotNames.Length; i++)
         {
             var slot = root.Q(SlotNames[i]);
@@ -82,6 +86,15 @@ public class Hud : MonoBehaviour
         WarnLeft = Tuning.WarnSeconds;
     }
 
+    /// <summary>A handed-in quest's "+50 XP  +40 altın", rising over the hero like "Seviye N!" (one line above it).</summary>
+    public void Reward(string text)
+    {
+        RewardText = text;
+        RewardLeft = Tuning.LevelUpSeconds;
+    }
+
+    public string RewardText { get; private set; }
+    public float RewardLeft { get; private set; }
     public string Warning { get; private set; }
     public float WarnLeft { get; private set; }
 
@@ -100,6 +113,18 @@ public class Hud : MonoBehaviour
         {
             warning.visible = WarnLeft > 0f;
             warning.text = Warning;
+        }
+        RewardLeft = Mathf.Max(0f, RewardLeft - dt);
+        if (tracker != null)
+        {
+            var quests = Session.Quests; // every frame: kills, pickups and the boss move it without telling
+            var goal = QuestText.Track(quests);
+            tracker.visible = goal != null;
+            if (goal != null)
+            {
+                questName.text = Quests.Name(quests.Current.Value);
+                questGoal.text = goal;
+            }
         }
         if (hero == null || fill == null) return;
         fill.style.width = Mathf.CeilToInt(FillWidth * (float)hero.Health.Current / hero.Health.Max); // 1 hp still shows
@@ -126,26 +151,28 @@ public class Hud : MonoBehaviour
         var progress = Session.Progression; // every frame: kills and quests add XP without telling
         xpFill.style.width = progress.AtMaxLevel ? FillWidth : Mathf.FloorToInt(FillWidth * (float)progress.Xp / progress.XpToNext);
         levelText.text = "Sv " + progress.Level;
-        ShowLevelUp();
+        OverHero(levelUp, hero.LevelUpLeft, "Seviye " + progress.Level + "!"); // several levels at once: the last one
+        OverHero(reward, RewardLeft, RewardText);
         ShowHint();
         bool fight = boss != null && boss.Fighting;
         bossBar.visible = fight;
         if (fight) bossFill.style.width = Mathf.CeilToInt(BossFillWidth * (float)boss.Health.Current / boss.Health.Max);
     }
 
-    // Like a damage number, but text: rises over the head easing out, opaque for the first half, then fades.
-    void ShowLevelUp()
+    // Like a damage number, but text: rises over the head easing out, opaque for the first half, then fades. left: seconds of
+    // Tuning.LevelUpSeconds still to show.
+    void OverHero(Label label, float left, string text)
     {
-        levelUp.visible = hero.LevelUpLeft > 0f;
-        if (!levelUp.visible) return;
-        levelUp.text = "Seviye " + Session.Progression.Level + "!"; // several levels at once: the last one
-        float t = 1f - hero.LevelUpLeft / Tuning.LevelUpSeconds;
-        levelUp.style.opacity = Mathf.Clamp01(2f * (1f - t));
+        label.visible = left > 0f;
+        if (!label.visible) return;
+        label.text = text;
+        float t = 1f - left / Tuning.LevelUpSeconds;
+        label.style.opacity = Mathf.Clamp01(2f * (1f - t));
         var cam = Camera.main;
-        if (levelUp.panel == null || cam == null) return; // a test's detached tree
-        var at = RuntimePanelUtils.CameraTransformWorldToPanel(levelUp.panel, hero.transform.position + Vector3.up * LevelUpHeight, cam);
-        levelUp.style.left = Mathf.Round(at.x);
-        levelUp.style.top = Mathf.Round(at.y - LevelUpRise * (1f - (1f - t) * (1f - t)));
+        if (label.panel == null || cam == null) return; // a test's detached tree
+        var at = RuntimePanelUtils.CameraTransformWorldToPanel(label.panel, hero.transform.position + Vector3.up * LevelUpHeight, cam);
+        label.style.left = Mathf.Round(at.x);
+        label.style.top = Mathf.Round(at.y - LevelUpRise * (1f - (1f - t) * (1f - t)));
     }
 
     void ShowHint()

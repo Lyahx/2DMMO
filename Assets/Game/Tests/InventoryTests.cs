@@ -292,13 +292,13 @@ public class InventoryTests
     [Test]
     public void TheTooltipSaysNameStatAndPrice()
     {
-        Assert.AreEqual("+5 saldırı\nSatış: 60 altın", InventoryPanel.TipText(ItemId.SteelSword));
-        Assert.AreEqual("+20 can\nSatış: 50 altın", InventoryPanel.TipText(ItemId.LeatherArmor));
-        Assert.AreEqual("+45 can\nSatış: 125 altın", InventoryPanel.TipText(ItemId.ChainArmor));
-        Assert.AreEqual("+0 saldırı", InventoryPanel.TipText(ItemId.IronSword), "cannot be sold: no price");
-        Assert.AreEqual("+9 saldırı", InventoryPanel.TipText(ItemId.ForestSword));
-        Assert.AreEqual("Satış: 3 altın", InventoryPanel.TipText(ItemId.SlimeJelly));
-        Assert.AreEqual("Satış: 6 altın", InventoryPanel.TipText(ItemId.WolfPelt));
+        Assert.AreEqual("+5 saldırı\nSatış: 60 altın", ItemGrid.TipText(ItemId.SteelSword));
+        Assert.AreEqual("+20 can\nSatış: 50 altın", ItemGrid.TipText(ItemId.LeatherArmor));
+        Assert.AreEqual("+45 can\nSatış: 125 altın", ItemGrid.TipText(ItemId.ChainArmor));
+        Assert.AreEqual("+0 saldırı", ItemGrid.TipText(ItemId.IronSword), "cannot be sold: no price");
+        Assert.AreEqual("+9 saldırı", ItemGrid.TipText(ItemId.ForestSword));
+        Assert.AreEqual("Satış: 3 altın", ItemGrid.TipText(ItemId.SlimeJelly));
+        Assert.AreEqual("Satış: 6 altın", ItemGrid.TipText(ItemId.WolfPelt));
 
         Assert.IsTrue(Session.Inventory.TryAdd(ItemId.WolfPelt, 2));
         inv.Open();

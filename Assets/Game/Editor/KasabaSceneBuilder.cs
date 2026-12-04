@@ -206,18 +206,12 @@ public static class KasabaSceneBuilder
         return go;
     }
 
-    // What the NPCs say (4a: talk only; 4b adds the shop and the quests).
+    // What Bora says before his choices (Dükkân / Hoşça kal). Yaşar's lines come from the quests (QuestText).
     static readonly string[] ShopLines =
     {
         "Hoş geldin, yolcu! Ben Bora, bu tezgâh benim.",
-        "Mallarım hâlâ yolda, kervan gecikti.",
-        "Dükkân yakında açılıyor. O zaman yine uğra!",
-    };
-    static readonly string[] QuestLines =
-    {
-        "Dikkat et, yolcu. Kulenin ilk katı ormana dönmüş.",
-        "En üstte Ağaç Koruyucu bekliyor. Kimse geçemedi.",
-        "Kristale dokunursan seni oraya götürür.",
+        "Kervan nihayet geldi, raflar dolu.",
+        "Kılıç, zırh, iksir... Ganimetini de alırım.",
     };
 
     // ---- what the map characters stand for ----
@@ -266,8 +260,8 @@ public static class KasabaSceneBuilder
                     lantern.transform.position = at;
                     DioramaSceneBuilder.AddTrunk(lantern); // the thin pole
                     break;
-                case 's': Npc("Npc_Shop", "npc_shop", at, "Tüccar Bora", ShopLines, 0f); break;
-                case 'q': Npc("Npc_Quest", "npc_quest", at, "Muhafız Yaşar", QuestLines, 0.5f); break; // half its 1 s blink: out of step
+                case 's': Npc("Npc_Shop", "npc_shop", at, "Tüccar Bora", NpcRole.Shopkeeper, ShopLines, 0f); break;
+                case 'q': Npc("Npc_Quest", "npc_quest", at, "Muhafız Yaşar", NpcRole.QuestGiver, null, 0.5f); break; // half its 1 s blink: out of step
                 case 'n': AddBench(at, Vector3.back); break;
                 case '>': AddBench(at, Vector3.right); break;
                 case '<': AddBench(at, Vector3.left); break;
@@ -319,7 +313,7 @@ public static class KasabaSceneBuilder
 
         // E talks (Npc + the HUD's DialogBox). A solid box at the feet, 0.8 deep so the hero stops ~0.7 u in front (its
         // sprite no longer hides the NPC's lower half, E's 1.2 still reaches); the NavMesh goes round.
-        void Npc(string name, string art, Vector3 at, string shown, string[] lines, float phase)
+        void Npc(string name, string art, Vector3 at, string shown, NpcRole role, string[] lines, float phase)
         {
             var go = Sprite(name, art + "_idle_0.png", null);
             go.transform.position = at;
@@ -329,6 +323,7 @@ public static class KasabaSceneBuilder
             box.center = Vector3.up * 0.75f;
             var npc = go.AddComponent<Npc>();
             npc.phase = phase;
+            npc.role = role;
             npc.displayName = shown;
             npc.lines = lines;
             npc.frames = new[] { a.Sprite(art + "_idle_0.png"), a.Sprite(art + "_idle_1.png") };

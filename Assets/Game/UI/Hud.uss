@@ -328,6 +328,13 @@
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 
+/* the choices under the last line (DialogBox), the travel menu's buttons */
+.dialog-choices {
+    margin-top: 4px;
+    align-items: flex-start;
+    display: none;
+}
+
 /* The inventory on I (InventoryPanel), in the travel menu's frame: worn gear, stats and gold left, the 5 x 4 bag right. */
 .inv-body {
     flex-direction: row;
@@ -426,6 +433,71 @@
     font-size: 7px;
     color: rgb(255, 255, 255);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
+
+/* Bora's shop (ShopPanel), in the inventory's frame: the stock left (icon, name, price; hover like a menu item), the bag right. */
+.shop-stock {
+    width: 104px;
+    margin-right: 6px;
+}
+
+.shop-row {
+    flex-direction: row;
+    align-items: center;
+    padding-right: 2px;
+}
+
+.shop-row:hover {
+    background-color: rgba(120, 160, 255, 0.35);
+}
+
+.shop-name {
+    flex-grow: 1;
+    padding: 0;
+    margin: 0 0 0 2px;
+    font-size: 9px;
+    color: rgb(255, 255, 255);
+    text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
+
+.shop-price {
+    padding: 0;
+    margin: 0 2px 0 0;
+    font-size: 9px;
+    color: rgb(255, 214, 120);
+    text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
+
+.shop-row .inv-gold {
+    margin-right: 0;
+}
+
+.shop-potion {
+    background-image: url("project://database/Assets/Art/Ui/ui_icon_potion.png");
+}
+
+/* The taken quest, top right in the tooltip's frame (Hud: name, then "Slime 3/5" / "Yaşar'a dön"); hidden when none. */
+.hud-quest {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    padding: 4px 5px 5px 5px;
+    background-image: url("project://database/Assets/Art/Ui/ui_tooltip.png");
+    -unity-slice-left: 4;
+    -unity-slice-right: 4;
+    -unity-slice-top: 4;
+    -unity-slice-bottom: 4;
+    visibility: hidden;
+}
+
+.hud-quest-goal {
+    font-size: 9px;
+}
+
+/* a quest's reward, one line above where "Seviye N!" rises */
+.hud-reward {
+    translate: -50% -200%;
+    font-size: 9px;
 }
 
 /* Travel's black cover over everything; Hud sets its opacity. */

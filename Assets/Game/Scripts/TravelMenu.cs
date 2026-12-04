@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Linq;
 using Game.Rules;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -11,13 +12,13 @@ public class TravelMenu : MonoBehaviour
 {
     [SerializeField] InputActionReference move, interact, close;
 
-    readonly List<Button> items = new();
+    ChoiceList choices;
     VisualElement menu;
     string here;
-    int highlight = -1, openedFrame = -1, lastSteer;
+    int openedFrame = -1;
 
     public bool IsOpen { get; private set; }
-    public string Highlighted => highlight >= 0 ? Session.Places[highlight] : null;
+    public string Highlighted => choices.Highlighted >= 0 ? Session.Places[choices.Highlighted] : null;
 
     /// <summary>The name shown for a place (scene names stay in Session).</summary>
     public static string Label(string place) => place == Session.Kat1 ? "1. Kat" : place;
@@ -40,16 +41,8 @@ public class TravelMenu : MonoBehaviour
     public void Attach(VisualElement root)
     {
         menu = root.Q("travelMenu");
-        var list = root.Q("travelList");
-        list.Clear();
-        items.Clear();
-        foreach (var place in Session.Places)
-        {
-            var item = new Button(() => Pick(place)) { text = Label(place) };
-            item.AddToClassList("menu-item");
-            list.Add(item);
-            items.Add(item);
-        }
+        choices = new ChoiceList(root.Q("travelList"));
+        choices.Fill(Session.Places.Select(Label).ToList(), i => Pick(Session.Places[i]));
         menu.style.display = DisplayStyle.None;
     }
 
@@ -59,10 +52,11 @@ public class TravelMenu : MonoBehaviour
         if (IsOpen || Travel.Busy) return;
         IsOpen = true;
         openedFrame = Time.frameCount;
-        lastSteer = Steer(); // W held while walking up to the crystal is not a push
+        choices.HoldSteer(move);
         this.here = here;
+        var items = choices.Items;
         for (int i = 0; i < items.Count; i++) items[i].SetEnabled(Session.Places[i] != here);
-        Highlight(items.FindIndex(b => b.enabledSelf));
+        choices.Highlight(items.ToList().FindIndex(b => b.enabledSelf));
         menu.style.display = DisplayStyle.Flex;
         UiLock.Take(this, Close);
         SfxPlayer.Play(SfxId.CrystalMenu);
@@ -77,22 +71,12 @@ public class TravelMenu : MonoBehaviour
     }
 
     /// <summary>Moves the highlight to the next place you can go, down (1) or up (-1), round the ends.</summary>
-    public void Step(int dir)
-    {
-        int n = items.Count;
-        for (int k = 1; k <= n; k++)
-        {
-            int i = ((highlight + dir * k) % n + n) % n;
-            if (!items[i].enabledSelf) continue;
-            Highlight(i);
-            return;
-        }
-    }
+    public void Step(int dir) => choices.Step(dir);
 
     /// <summary>E / Enter: goes to the highlighted place.</summary>
     public void Choose()
     {
-        if (highlight >= 0) Pick(Session.Places[highlight]);
+        if (Highlighted != null) Pick(Highlighted);
     }
 
     public void Pick(string place)
@@ -102,28 +86,11 @@ public class TravelMenu : MonoBehaviour
         Travel.Go(place);
     }
 
-    void Highlight(int i)
-    {
-        highlight = i;
-        for (int k = 0; k < items.Count; k++) items[k].EnableInClassList("menu-item--on", k == i);
-    }
-
     void Update()
     {
         if (!IsOpen || Time.frameCount == openedFrame) return; // the press that opened it
         if (close != null && close.action.WasPressedThisFrame()) Close();
         else if (interact != null && interact.action.WasPressedThisFrame()) Choose();
-        else
-        {
-            int steer = Steer();
-            if (steer != 0 && steer != lastSteer) Step(steer); // once per push of a stick
-            lastSteer = steer;
-        }
-    }
-
-    int Steer()
-    {
-        float y = move != null ? move.action.ReadValue<Vector2>().y : 0f;
-        return y > 0.5f ? -1 : y < -0.5f ? 1 : 0; // up is the item above
+        else choices.Steer(move);
     }
 }

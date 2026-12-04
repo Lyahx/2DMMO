@@ -267,8 +267,13 @@ public class KasabaSceneTests
         var dialog = Root("Hud").GetComponent<DialogBox>();
         Assert.IsNotNull(dialog, "the NPCs' dialog box");
         so = new SerializedObject(dialog);
-        foreach (var (field, action) in new[] { ("interact", "Interact"), ("click", "Attack"), ("close", "Pause") })
+        foreach (var (field, action) in new[] { ("move", "Move"), ("interact", "Interact"), ("click", "Attack"), ("close", "Pause") })
             Assert.AreEqual(action, ((UnityEngine.InputSystem.InputActionReference)so.FindProperty(field).objectReferenceValue).action.name, field);
+        var shop = Root("Hud").GetComponent<ShopPanel>();
+        Assert.IsNotNull(shop, "Bora's shop panel");
+        so = new SerializedObject(shop);
+        Assert.AreEqual("Pause", ((UnityEngine.InputSystem.InputActionReference)so.FindProperty("close").objectReferenceValue).action.name);
+        Assert.AreSame(AssetDatabase.LoadAssetAtPath<FxSprites>("Assets/Game/Data/FxSprites.asset"), so.FindProperty("sprites").objectReferenceValue, "the shop's icons");
         var inventory = Root("Hud").GetComponent<InventoryPanel>();
         Assert.IsNotNull(inventory, "the inventory panel on I");
         so = new SerializedObject(inventory);
@@ -285,13 +290,15 @@ public class KasabaSceneTests
     public void NpcsTalkAreSolidAndReachable()
     {
         var start = Root("HeroStart").transform.position;
-        foreach (var (name, shown, art, min, max) in new[] { ("Npc_Shop", "Tüccar Bora", "npc_shop", 2, 3), ("Npc_Quest", "Muhafız Yaşar", "npc_quest", 3, 3) })
+        // Task 7: Bora's own lines lead to the shop; Yaşar's come from the quests (QuestText), none of his own
+        foreach (var (name, shown, art, role, min, max) in new[] { ("Npc_Shop", "Tüccar Bora", "npc_shop", NpcRole.Shopkeeper, 2, 3), ("Npc_Quest", "Muhafız Yaşar", "npc_quest", NpcRole.QuestGiver, 0, 0) })
         {
             var npc = Find(name).GetComponent<Npc>();
             Assert.IsNotNull(npc, $"{name} talks");
             Assert.AreEqual(shown, npc.displayName);
-            Assert.That(npc.lines.Length, Is.InRange(min, max), $"{name} lines");
-            foreach (var line in npc.lines) Assert.That(line.Length, Is.InRange(1, 90), $"{name}: short enough for the box: {line}");
+            Assert.AreEqual(role, npc.role);
+            Assert.That(npc.lines?.Length ?? 0, Is.InRange(min, max), $"{name} lines");
+            foreach (var line in npc.lines ?? new string[0]) Assert.That(line.Length, Is.InRange(1, 90), $"{name}: short enough for the box: {line}");
             CollectionAssert.AreEqual(Enumerable.Range(0, 2).Select(i => AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/Town/{art}_idle_{i}.png")).ToArray(), npc.frames);
 
             var solid = npc.GetComponents<Collider>().Where(c => !c.isTrigger).ToArray();

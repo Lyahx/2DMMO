@@ -60,7 +60,12 @@
             <ui:Label name="bossName" text="Ağaç Koruyucu" class="hud-boss-name" picking-mode="Ignore" />
         </ui:VisualElement>
         <ui:Label name="levelUp" class="hud-key hud-levelup" picking-mode="Ignore" />
+        <ui:Label name="reward" class="hud-key hud-levelup hud-reward" picking-mode="Ignore" />
         <ui:Label name="warning" class="hud-key hud-warning" picking-mode="Ignore" />
+        <ui:VisualElement name="questTracker" class="hud-quest" picking-mode="Ignore">
+            <ui:Label name="questName" class="inv-tip-name" picking-mode="Ignore" />
+            <ui:Label name="questGoal" class="inv-tip-text hud-quest-goal" picking-mode="Ignore" />
+        </ui:VisualElement>
         <ui:Label name="interactHint" text="E" class="hud-key hud-hint" picking-mode="Ignore" />
         <ui:VisualElement name="travelMenu" class="menu" picking-mode="Ignore">
             <ui:VisualElement class="menu-panel">
@@ -72,6 +77,7 @@
             <ui:VisualElement class="dialog-panel" picking-mode="Ignore">
                 <ui:Label name="dialogName" class="dialog-name" picking-mode="Ignore" />
                 <ui:Label name="dialogText" class="dialog-text" picking-mode="Ignore" />
+                <ui:VisualElement name="dialogChoices" class="dialog-choices" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="inventory" class="menu" picking-mode="Ignore">
@@ -102,6 +108,25 @@
             <ui:VisualElement name="invTip" class="inv-tip" picking-mode="Ignore">
                 <ui:Label name="invTipName" class="inv-tip-name" picking-mode="Ignore" />
                 <ui:Label name="invTipText" class="inv-tip-text" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="shop" class="menu" picking-mode="Ignore">
+            <ui:VisualElement class="menu-panel">
+                <ui:Label text="Dükkân" class="menu-title" picking-mode="Ignore" />
+                <ui:VisualElement class="inv-body" picking-mode="Ignore">
+                    <ui:VisualElement name="shopStock" class="shop-stock" picking-mode="Ignore" />
+                    <ui:VisualElement picking-mode="Ignore">
+                        <ui:VisualElement name="shopSlots" class="inv-grid" picking-mode="Ignore" />
+                        <ui:VisualElement class="inv-row inv-gold-row" picking-mode="Ignore">
+                            <ui:VisualElement class="inv-gold" picking-mode="Ignore" />
+                            <ui:Label name="shopGold" class="inv-stat" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="shopTip" class="inv-tip" picking-mode="Ignore">
+                <ui:Label class="inv-tip-name" picking-mode="Ignore" />
+                <ui:Label class="inv-tip-text" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="fade" class="fade" picking-mode="Ignore" />
