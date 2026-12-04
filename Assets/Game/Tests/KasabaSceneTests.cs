@@ -245,7 +245,7 @@ public class KasabaSceneTests
         var hero = Root("Hero");
         var start = Root("HeroStart").transform;
         Assert.AreEqual(start.position, hero.transform.position);
-        Assert.AreSame(start, hero.GetComponent<HeroRespawn>().start);
+        Assert.IsNotNull(hero.GetComponent<HeroRespawn>(), "the shared hero; nothing kills it in town");
         Assert.AreSame(hero.transform, Root("CameraRig").GetComponent<CameraRig>().target);
         Assert.IsNotNull(Root("Hud").GetComponent<Hud>());
         Assert.IsNotNull(Root("Sfx").GetComponent<SfxPlayer>());

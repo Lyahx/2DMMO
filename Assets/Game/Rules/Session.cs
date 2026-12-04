@@ -87,6 +87,14 @@ namespace Game.Rules
             return true;
         }
 
+        /// <summary>The hero died: DeathGoldLoss of the gold, rounded down, comes off (9 -> 0, 10 -> 1, 125 -> 12). Returns what it took.</summary>
+        public static int LoseDeathGold()
+        {
+            int lost = (int)(Gold * Tuning.DeathGoldLoss);
+            Gold -= lost;
+            return lost;
+        }
+
         public static void Reset()
         {
             Potions = new PotionBag();

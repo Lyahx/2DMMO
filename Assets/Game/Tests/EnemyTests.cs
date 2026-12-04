@@ -16,9 +16,6 @@ public class EnemyTests
     GameObject hero, floor;
     HeroCombat combat;
 
-    static void Call(Object component, string message) =>
-        component.GetType().GetMethod(message, BindingFlags.Instance | BindingFlags.NonPublic).Invoke(component, null);
-
     [SetUp]
     public void MakeHero()
     {
@@ -649,61 +646,6 @@ public class EnemyTests
         Assert.AreEqual("hop", anim.ClipFor(EnemyState.Retreat));
         Assert.AreEqual("windup", anim.ClipFor(EnemyState.Draw));
         Assert.AreEqual("leap", anim.ClipFor(EnemyState.Shoot));
-    }
-
-    // ---- the hero's death (review focus 5) ----
-
-    [Test]
-    public void HeroRespawnsCleanAndEnemiesGoHomeFull()
-    {
-        var start = new GameObject("TestHeroStart");
-        made.Add(start);
-        start.transform.position = Home + new Vector3(-20f, 0f, 0f);
-        var respawn = hero.AddComponent<HeroRespawn>();
-        respawn.start = start.transform;
-
-        var chaser = MakeSlime(Home);
-        var dead = MakeSlime(Home + new Vector3(5f, 0f, 0f), "B");
-        PlaceHero(Home + new Vector3(0f, 0f, 3f));
-        chaser.Tick(Dt);
-        chaser.TakeHit(new HitInfo { damage = 10, from = hero.transform.position });
-        for (float t = 0f; t < 0.5f; t += Dt) chaser.Tick(Dt);
-        dead.TakeHit(new HitInfo { damage = 30 });
-        for (float t = 0f; t < 1f; t += Dt) dead.Tick(Dt);
-        Assert.IsFalse(dead.gameObject.activeSelf);
-
-        combat.Attack();
-        combat.SkillCooldown(1).Start(6f);
-        combat.Dodge(); // cancels the swing; rolling, collisions with enemies off
-        Assert.IsTrue(Physics.GetIgnoreLayerCollision(HeroCombat.HeroLayer, HeroCombat.EnemyLayer));
-        HitStop.Request(0.08f);
-        Assert.AreEqual(0f, Time.timeScale);
-
-        Call(respawn, "LateUpdate");
-        Assert.AreNotEqual(start.transform.position, hero.transform.position, "alive: no respawn");
-
-        combat.Health.Tick(1f); // the roll's invulnerability over
-        combat.TakeHit(new HitInfo { damage = 200, from = chaser.transform.position });
-        Assert.AreEqual(HeroCombat.CombatState.Dead, combat.State);
-        Call(respawn, "LateUpdate");
-
-        Assert.AreEqual(start.transform.position, hero.transform.position);
-        Assert.AreEqual(Tuning.HeroMaxHp, combat.Health.Current);
-        Assert.IsFalse(combat.Health.Invulnerable);
-        Assert.AreEqual(HeroCombat.CombatState.Free, combat.State);
-        Assert.AreEqual(0, combat.ComboStep);
-        Assert.IsTrue(combat.DodgeCooldown.Ready);
-        for (int i = 0; i < 3; i++) Assert.IsTrue(combat.SkillCooldown(i).Ready, $"skill {i}");
-        Assert.AreEqual(1f, Time.timeScale);
-        Assert.IsFalse(Physics.GetIgnoreLayerCollision(HeroCombat.HeroLayer, HeroCombat.EnemyLayer));
-
-        foreach (var (enemy, home) in new[] { (chaser, Home), (dead, Home + new Vector3(5f, 0f, 0f)) })
-        {
-            Assert.IsTrue(enemy.gameObject.activeSelf, enemy.name);
-            Assert.AreEqual(30, enemy.Health.Current, enemy.name);
-            Assert.AreEqual(EnemyState.Idle, enemy.State, enemy.name);
-            Assert.Less(Flat(enemy.transform.position, home), 1e-3f, enemy.name);
-        }
     }
 
     // ---- sounds (Task 11) ----

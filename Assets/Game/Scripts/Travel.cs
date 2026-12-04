@@ -9,7 +9,9 @@ using UnityEngine.SceneManagement;
 // Lives across the load (DontDestroyOnLoad) and removes itself.
 public class Travel : MonoBehaviour
 {
-    const float MaxStep = 1f / 30f; // the first frame after a load carries the whole load time: the fade-in must still play
+    /// <summary>The longest real step a frame counts: the first frame after a load carries the whole load time, and a fade (or
+    /// the HUD's timers) must still play.</summary>
+    public const float MaxStep = 1f / 30f;
 
     static Travel current;
 

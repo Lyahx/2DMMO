@@ -162,35 +162,6 @@ public class BossTests
     }
 
     [Test]
-    public void ResetPutsEverythingBack()
-    {
-        var b = Started();
-        b.TakeDamage(500);
-        b.Tick(0.81f);
-        b.Tick(0.01f);
-        Assert.AreEqual(2, b.Phase);
-
-        b.Reset();
-        Assert.AreEqual(BossState.Idle, b.State);
-        Assert.AreEqual(1, b.Phase);
-        Assert.AreEqual(800, b.Health.Current);
-        b.Tick(10f);
-        Assert.AreEqual(BossState.Idle, b.State);
-
-        b.Start();
-        b.TakeDamage(400);
-        b.Tick(0.81f);
-        b.Tick(0.01f);
-        Assert.AreEqual(BossState.Roar, b.State, "the roar comes again after a reset");
-
-        var d = Started();
-        d.TakeDamage(800);
-        d.Reset();
-        d.Start();
-        Assert.AreEqual(BossState.Telegraph, d.State, "Reset is total; the arena never resets a dead boss");
-    }
-
-    [Test]
     public void ConeIs90DegreesAnd4UnitsAhead()
     {
         var o = new Vector2(1f, 1f);

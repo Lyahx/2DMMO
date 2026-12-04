@@ -29,7 +29,6 @@ public class HeroCombat : MonoBehaviour, IHittable
     bool swingHit, powerStruck;
     int skill;
     Vector3 swingFacing; // the swing's, or the skill's
-    GameObject charge;   // the power strike's windup blink, removed on respawn
 
     public CombatState State { get; private set; }
     public Health Health { get; } = new Health(Tuning.HeroMaxHp);
@@ -201,7 +200,7 @@ public class HeroCombat : MonoBehaviour, IHittable
             powerStruck = false;
             Animator.PlayClip(null, 0f); // stands still through the windup
             SfxPlayer.Play(SfxId.PowerCharge);
-            if (fx != null) charge = fx.Charge(transform, HurtNumberHeight);
+            if (fx != null) fx.Charge(transform, HurtNumberHeight);
         }
     }
 
@@ -269,32 +268,9 @@ public class HeroCombat : MonoBehaviour, IHittable
         if (Health.Dead)
         {
             combo.Cancel();
-            State = CombatState.Dead; // HeroRespawn brings the hero back
+            State = CombatState.Dead; // HeroRespawn takes it from here
         }
         return dealt;
-    }
-
-    /// <summary>Back at <paramref name="at"/> as new: full health, nothing cooling down, no combo, no freeze (review focus 5).</summary>
-    public void Respawn(Vector3 at)
-    {
-        Health.Refill();
-        DodgeCooldown.Start(0f);
-        foreach (var c in skillCooldowns) c.Start(0f);
-        combo.Cancel();
-        State = CombatState.Free;
-        stateTime = 0f;
-        Physics.IgnoreLayerCollision(HeroLayer, EnemyLayer, false);
-        var stop = FindAnyObjectByType<HitStop>();
-        if (stop != null) stop.Release();
-        var flash = GetComponent<SpriteFlash>();
-        if (flash != null) flash.Stop();
-        if (charge != null) Destroy(charge); // dying mid-windup must not blink over the start
-        Mover.Push(Vector3.zero, 0f);
-        Animator.PlayClip(null, 0f); // back to the move animation
-        var controller = GetComponent<CharacterController>();
-        controller.enabled = false; // a CharacterController overrides a plain position change
-        transform.position = at;
-        controller.enabled = true;
     }
 
     // Swings and rolls go where the player pushes now (a turn between swings), else where the hero already looks.

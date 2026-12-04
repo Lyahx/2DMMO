@@ -167,5 +167,7 @@ namespace Game.Rules
         public const float PickupFxSeconds = 0.3f;    // the sparkle as it is picked up
         public const float WarnSeconds = 1.5f;        // a short HUD warning ("Envanter dolu")
         public const float SavedSeconds = 1.5f;       // the HUD's "Kaydedildi" in the corner after a save
+        public const float DeathScreenSeconds = 2.5f; // real seconds of "Yenildin" before the travel to town
+        public const double DeathGoldLoss = 0.10;     // share of the gold a death takes, rounded down
     }
 }

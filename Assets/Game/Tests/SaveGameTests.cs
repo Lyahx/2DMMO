@@ -106,8 +106,19 @@ public class SaveGameTests
         var label = root.Q<Label>("saved");
         Assert.IsTrue(label.visible, "'Kaydedildi' in the corner");
         Assert.AreEqual("Kaydedildi", label.text);
-        hud.Refresh(Tuning.SavedSeconds);
+        for (float t = 0f; t < Tuning.SavedSeconds + 0.01f; t += Travel.MaxStep) hud.Refresh(Travel.MaxStep);
         Assert.IsFalse(label.visible);
+    }
+
+    // A slow scene load: the new HUD's first frame carries the whole load time. It counts at most Travel.MaxStep, so the
+    // arrival's "Kaydedildi" still shows.
+    [Test]
+    public void AHugeFirstFrameDoesNotEatTheSavedMark()
+    {
+        hud.Saved();
+        hud.Refresh(5f);
+        Assert.IsTrue(root.Q<Label>("saved").visible);
+        Assert.AreEqual(Tuning.SavedSeconds - Travel.MaxStep, hud.SavedLeft, 1e-5f);
     }
 
     [Test]

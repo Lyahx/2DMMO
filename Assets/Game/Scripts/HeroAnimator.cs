@@ -62,6 +62,8 @@ public class HeroAnimator : MonoBehaviour
     public static MoveAnim AnimFor(float speed, float runThreshold) =>
         speed < IdleBelow ? MoveAnim.Idle : speed < runThreshold ? MoveAnim.Walk : MoveAnim.Run;
 
+    public SpriteRenderer Body => body;
+
     // Where the hero looks on the ground plane (Stage 2 attacks go this way).
     public Vector3 WorldFacing => worldFacing;
 

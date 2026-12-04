@@ -45,6 +45,12 @@ public class HudTests
 
     VisualElement Cover(string slot) => root.Q(slot).Q(className: "hud-cover");
 
+    // Real time in frames: Refresh counts at most Travel.MaxStep a frame.
+    void Run(float seconds)
+    {
+        for (float t = 0f; t < seconds - 1e-4f; t += Travel.MaxStep) hud.Refresh(Mathf.Min(Travel.MaxStep, seconds - t));
+    }
+
     [Test]
     public void UxmlHasHealthBarAndFiveSlots()
     {
@@ -119,11 +125,11 @@ public class HudTests
         combat.DodgeCooldown.Tick(1f);
         hud.Refresh(0.02f);
         Assert.IsTrue(flash.ClassListContains("hud-flash--on"), "flash the frame it becomes ready");
-        hud.Refresh(0.1f);
+        Run(0.1f);
         Assert.IsTrue(flash.ClassListContains("hud-flash--on"), "still flashing at 0.12 s");
-        hud.Refresh(0.1f);
+        Run(0.1f);
         Assert.IsFalse(flash.ClassListContains("hud-flash--on"), "flash over after ~0.15 s");
-        hud.Refresh(0.1f);
+        Run(0.1f);
         Assert.IsFalse(flash.ClassListContains("hud-flash--on"), "staying ready does not flash again");
     }
 
@@ -209,7 +215,7 @@ public class HudTests
         Assert.IsFalse(dash.Q<Label>(className: "hud-lock-level").visible);
         Assert.IsTrue(dash.Q(className: "hud-flash").ClassListContains("hud-flash--on"), "a short flash as it opens");
         Assert.IsTrue(root.Q("slotSpin").Q(className: "hud-lock").visible, "the spin waits for 4");
-        hud.Refresh(0.2f);
+        Run(0.2f);
         Assert.IsFalse(dash.Q(className: "hud-flash").ClassListContains("hud-flash--on"));
     }
 

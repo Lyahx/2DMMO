@@ -37,17 +37,6 @@ namespace Game.Rules
             if (State == BossState.Idle) NextPattern();
         }
 
-        /// <summary>Full health, phase 1, Idle, pattern history cleared.</summary>
-        public void Reset()
-        {
-            Health.Refill();
-            Phase = 1;
-            _roarDue = false;
-            _repeat = 0;
-            Pattern = default;
-            Go(BossState.Idle);
-        }
-
         /// <summary>Dead from the start (a floor loaded after this boss fell): no fight, its fall long over.</summary>
         public void Defeat()
         {

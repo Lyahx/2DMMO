@@ -6,8 +6,8 @@ using N = System.Numerics;
 // The tree guardian's body. BossBrain decides; this puts the red GroundMarkers down when a telegraph starts (the root
 // strike's cone is aimed at the hero then and stays put, the rain falls round where the hero stood), hits the hero on the
 // Strike tick if they stand in the area, and clears the marks. It never moves: blows, knockback and launches only hurt it.
-// The fight begins when the hero walks into the arena (BossArena calls Begin) and starts over when the hero dies (HeroRespawn
-// calls ResetFight). A dead boss stays dead, for the whole run: its fall goes into Session, and Kat1 loads it fallen.
+// The fight begins when the hero walks into the arena (BossArena calls Begin); a hero who dies leaves the floor, and Kat1
+// loads a living boss fresh. A dead boss stays dead, for the whole run: its fall goes into Session, and Kat1 loads it fallen.
 // Scaled time, so a hit-stop freezes it.
 public class Boss : MonoBehaviour, IHittable
 {
@@ -66,18 +66,6 @@ public class Boss : MonoBehaviour, IHittable
     {
         Brain.Start();
         React();
-    }
-
-    /// <summary>The hero died: full health, phase 1, no marks, Idle (the bar hides). Does nothing to a dead boss.</summary>
-    public void ResetFight()
-    {
-        if (!Alive) return;
-        Brain.Reset();
-        ClearMarkers();
-        seen = BossState.Idle;
-        hurtLeft = 0f;
-        var flash = GetComponent<SpriteFlash>();
-        if (flash != null) flash.Stop();
     }
 
     // No knockback or launch: a tree stays rooted. HeroCombat flashes it, shows the number and freezes the game.

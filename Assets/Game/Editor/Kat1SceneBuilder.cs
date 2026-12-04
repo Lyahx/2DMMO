@@ -309,8 +309,7 @@ public static class Kat1SceneBuilder
             switch (ch)
             {
                 case 'd':
-                    go = Point("BossDoorStart", null, false);
-                    hero.GetComponent<HeroRespawn>().bossDoor = go.transform; // dying in the boss fight comes back here
+                    go = Point("BossDoorStart", null, false); // just outside the arena's wall: the map tests measure from it
                     break;
                 case 'K':
                     go = Point("Spawn_Boss", Parent("Spawns"), false);

@@ -387,7 +387,7 @@ public static class DioramaSceneBuilder
     internal static GameObject BuildHero(Inputs inputs)
     {
         var set = inputs.HeroSet;
-        var start = new GameObject("HeroStart").transform; // the respawn point; the hero starts here too
+        var start = new GameObject("HeroStart").transform; // the hero starts here
         var hero = new GameObject("Hero");
         hero.transform.position = start.position;
         var controller = hero.AddComponent<CharacterController>(); // HeroMover requires it
@@ -418,7 +418,7 @@ public static class DioramaSceneBuilder
         SetRef(combat, "skill3", inputs.Skill3);
         SetRef(combat, "potion", inputs.Potion);
         SetRef(hero.AddComponent<HeroInteract>(), "interact", inputs.Interact);
-        hero.AddComponent<HeroRespawn>().start = start;
+        hero.AddComponent<HeroRespawn>();
         foreach (var t in hero.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = HeroCombat.HeroLayer; // enemies find the hero here
         return hero;
     }

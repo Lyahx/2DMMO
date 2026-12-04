@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 // Bottom-left health bar with the XP bar and "Sv N" under it, the taken quest's tracker top right (QuestText), the five cooldown slots (Space roll, 1 dash, 2 spin, 3 power, Q potion with Session's count; a skill below its level dimmed under a lock), the E hint over
-// HeroInteract's target, "Seviye N!" and a quest's reward over the hero, a short warning over the slots (Warn), "Kaydedildi" bottom right after a save (Saved), the boss's bar at the top while its fight is on, and the travel's black cover (Travel.Black). Reads HeroCombat every frame, no events. Sizes are art pixels (see Hud.uss); widths and heights are whole pixels so edges stay crisp.
+// HeroInteract's target, "Seviye N!" and a quest's reward over the hero, a short warning over the slots (Warn), "Kaydedildi" bottom right after a save (Saved), the boss's bar at the top while its fight is on, the death screen (grey, "Yenildin") while HeroRespawn.Lost is set, and the travel's black cover (Travel.Black). Reads HeroCombat every frame, no events. Sizes are art pixels (see Hud.uss); widths and heights are whole pixels so edges stay crisp.
 [DefaultExecutionOrder(-200)] // Awake before the UIDocument enables, so it starts on this Hud's own panel copy
 public class Hud : MonoBehaviour
 {
@@ -16,8 +16,8 @@ public class Hud : MonoBehaviour
     [SerializeField] HeroCombat hero;
     [SerializeField] Boss boss;
 
-    VisualElement fill, xpFill, hint, bossBar, bossFill, fade, potionIcon, tracker;
-    Label potionCount, levelText, levelUp, warning, saved, reward, questName, questGoal;
+    VisualElement fill, xpFill, hint, bossBar, bossFill, fade, defeat, potionIcon, tracker;
+    Label potionCount, levelText, levelUp, warning, saved, reward, questName, questGoal, defeatText;
     // the skill slots' (1-3) icon, lock and level; null for the roll and the potion, which never lock
     readonly VisualElement[] icons = new VisualElement[5], locks = new VisualElement[5];
     readonly Label[] lockLevels = new Label[5];
@@ -56,6 +56,8 @@ public class Hud : MonoBehaviour
         bossBar = root.Q("bossBar");
         bossFill = root.Q("bossFill");
         fade = root.Q("fade");
+        defeat = root.Q("defeat");
+        defeatText = root.Q<Label>("defeatText");
         potionIcon = root.Q("iconPotion");
         potionCount = root.Q<Label>("potionCount");
         xpFill = root.Q("xpFill");
@@ -97,6 +99,9 @@ public class Hud : MonoBehaviour
         RewardLeft = Tuning.LevelUpSeconds;
     }
 
+    /// <summary>The death screen's line: what the death took, or just "Yenildin" when it took nothing.</summary>
+    public static string DefeatText(int lost) => lost > 0 ? $"Yenildin — {lost} altın kaybettin" : "Yenildin";
+
     public string RewardText { get; private set; }
     public float RewardLeft { get; private set; }
     public string Warning { get; private set; }
@@ -112,6 +117,7 @@ public class Hud : MonoBehaviour
 
     public void Refresh(float dt)
     {
+        dt = Mathf.Min(dt, Travel.MaxStep); // the first frame after a slow load must not eat "Kaydedildi" (nor a warning)
         if (fade != null) fade.style.opacity = Travel.Black;
         WarnLeft = Mathf.Max(0f, WarnLeft - dt);
         if (warning != null)
@@ -135,6 +141,9 @@ public class Hud : MonoBehaviour
         }
         if (hero == null || fill == null) return;
         fill.style.width = Mathf.CeilToInt(FillWidth * (float)hero.Health.Current / hero.Health.Max); // 1 hp still shows
+        var death = hero.GetComponent<HeroRespawn>();
+        defeat.visible = death != null && death.Lost != null;
+        if (defeat.visible) defeatText.text = DefeatText(death.Lost.Value);
         for (int i = 0; i < covers.Length; i++)
         {
             var cooldown = i == 0 ? hero.DodgeCooldown : i == PotionSlot ? Session.Potions.Cooldown : hero.SkillCooldown(i - 1);

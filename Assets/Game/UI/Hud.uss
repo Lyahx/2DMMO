@@ -509,6 +509,28 @@
 }
 
 /* Travel's black cover over everything; Hud sets its opacity. */
+/* Stage 5a: the hero's death. The world greys under a see-through layer with the line in the middle; Hud shows it while
+   HeroRespawn.Lost is set. Under the travel's fade. */
+.defeat {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    padding-bottom: 80px; /* the line sits above the middle, where the hero lies */
+    background-color: rgba(64, 64, 72, 0.6);
+    visibility: hidden;
+}
+
+.defeat-text {
+    font-size: 11px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
+
 .fade {
     position: absolute;
     left: 0;

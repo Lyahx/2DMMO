@@ -246,7 +246,7 @@ public class TradeQuestTests
         Assert.AreEqual(before, Snapshot());
         CollectionAssert.IsEmpty(ear.Heard);
 
-        hud.Refresh(10f); // the warning runs out
+        for (float t = 0f; t < Tuning.WarnSeconds + 0.01f; t += Travel.MaxStep) hud.Refresh(Travel.MaxStep); // the warning runs out
         Assert.AreEqual(ShopResult.Empty, shop.ClickSlot(5));
         Assert.AreEqual(0f, hud.WarnLeft, "no warning for an empty slot");
         Assert.AreEqual(before, Snapshot());

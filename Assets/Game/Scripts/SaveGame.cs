@@ -37,17 +37,23 @@ public static class SaveGame
         Session.Slot = null;
     }
 
-    /// <summary>Writes Session to the loaded slot; true when it did. Skipped with no slot, outside Session.Places (nowhere a
-    /// save could return to) and while the hero is dead (the death saves once the hero stands in town). A disk error warns.</summary>
+    /// <summary>Writes Session to the loaded slot where the hero stands; true when it did. Skipped with no slot, outside
+    /// Session.Places (nowhere a save could return to) and while the hero is dead (HeroRespawn saved the death already).</summary>
     public static bool Save()
     {
-        if (Session.Slot is not int slot) return false;
         string scene = ActiveScene();
         if (!Session.Places.Contains(scene)) return false;
         var hero = Object.FindAnyObjectByType<HeroCombat>();
         if (hero != null && !hero.Alive) return false;
+        return Save(scene, hero != null ? hero.Health.Current : Stats.MaxHp(Session.Progression, Session.Inventory)); // no hero: it spawns full
+    }
+
+    /// <summary>Writes Session to the loaded slot as if the hero stood in scene with hp (the death: town, full); true when it did.
+    /// Skipped with no slot. A disk error warns.</summary>
+    public static bool Save(string scene, int hp)
+    {
+        if (Session.Slot is not int slot) return false;
         Session.Scene = scene;
-        int hp = hero != null ? hero.Health.Current : Stats.MaxHp(Session.Progression, Session.Inventory); // no hero: it spawns full
         var hud = Object.FindAnyObjectByType<Hud>();
         try
         {

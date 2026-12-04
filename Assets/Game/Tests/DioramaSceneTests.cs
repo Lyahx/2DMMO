@@ -198,7 +198,7 @@ public class DioramaSceneTests
     {
         var start = Root("HeroStart").transform;
         Assert.AreEqual(Vector3.zero, start.position);
-        Assert.AreSame(start, Root("Hero").GetComponent<HeroRespawn>().start);
+        Assert.IsNotNull(Root("Hero").GetComponent<HeroRespawn>());
 
         var spawns = Root("Enemies").GetComponentsInChildren<EnemySpawn>(true);
         Assert.AreEqual(6, spawns.Length);

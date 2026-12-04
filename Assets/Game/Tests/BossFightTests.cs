@@ -19,7 +19,7 @@ public class BossFightTests
     static readonly Vector3 WallAt = Home + new Vector3(0f, 0f, -9f);  // the root wall: the arena's one way in, south
     static readonly Vector3 Inside = WallAt + new Vector3(0f, 0f, BossArena.EnterDepth + 1f); // 6 u from the trunk: out of every mark
 
-    GameObject heroGo, bossGo, hudGo, wallGo, gateGo, doorGo, startGo, rigGo;
+    GameObject heroGo, bossGo, hudGo, wallGo, gateGo, doorGo, rigGo;
     HeroCombat hero;
     Boss boss;
     BossArena arena;
@@ -68,7 +68,7 @@ public class BossFightTests
     [TearDown]
     public void Clean()
     {
-        foreach (var go in new[] { heroGo, bossGo, hudGo, wallGo, gateGo, doorGo, startGo, rigGo }) if (go != null) Object.DestroyImmediate(go);
+        foreach (var go in new[] { heroGo, bossGo, hudGo, wallGo, gateGo, doorGo, rigGo }) if (go != null) Object.DestroyImmediate(go);
         foreach (var m in Object.FindObjectsByType<GroundMarker>()) Object.DestroyImmediate(m.gameObject);
         foreach (var p in Object.FindObjectsByType<Projectile>()) Object.DestroyImmediate(p.gameObject);
         foreach (var o in Object.FindObjectsByType<HitStop>()) Object.DestroyImmediate(o.gameObject);
@@ -273,7 +273,7 @@ public class BossFightTests
     }
 
     [Test]
-    public void ResetFightRefillsClearsAndHidesTheBar()
+    public void BossBarShowsTheFightAndHidesOnDeath()
     {
         hudGo = new GameObject("BossTestHud");
         var hud = hudGo.AddComponent<Hud>();
@@ -292,34 +292,9 @@ public class BossFightTests
         hud.Refresh(0f);
         Assert.AreEqual(Mathf.CeilToInt(BossFillWidth * 500f / 800f), root.Q("bossFill").style.width.value.value);
 
-        boss.ResetFight();
-        hud.Refresh(0f);
-        Assert.AreEqual(BossState.Idle, boss.State);
-        Assert.AreEqual(Tuning.BossHp, boss.Health.Current);
-        Assert.AreEqual(1, boss.Brain.Phase);
-        Assert.AreEqual(0, Live);
-        Assert.IsFalse(bar.visible, "reset hides the bar");
-
-        boss.Begin(); // a new fight
-        Assert.AreEqual(BossState.Telegraph, boss.State);
         boss.TakeHit(new HitInfo { damage = Tuning.BossHp });
         hud.Refresh(0f);
         Assert.IsFalse(bar.visible, "death hides the bar");
-        boss.ResetFight();
-        Assert.AreEqual(BossState.Dead, boss.State, "a dead boss stays dead (review focus 3)");
-    }
-
-    [Test]
-    public void HeroDeathResetsTheFight()
-    {
-        var respawn = heroGo.AddComponent<HeroRespawn>();
-        Wake(BossPattern.Rain, Front);
-        boss.TakeHit(new HitInfo { damage = 100 });
-        hero.TakeHit(new HitInfo { damage = 500 });
-        typeof(HeroRespawn).GetMethod("LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(respawn, null);
-        Assert.AreEqual(BossState.Idle, boss.State);
-        Assert.AreEqual(Tuning.BossHp, boss.Health.Current);
-        Assert.AreEqual(0, Live);
     }
 
     [Test]
@@ -374,11 +349,6 @@ public class BossFightTests
 
         doorGo = new GameObject("BossTestDoor");
         doorGo.transform.position = WallAt + new Vector3(0f, 0f, -2f);
-        startGo = new GameObject("BossTestStart");
-        startGo.transform.position = WallAt + new Vector3(0f, 0f, -30f);
-        var respawn = heroGo.AddComponent<HeroRespawn>();
-        respawn.start = startGo.transform;
-        respawn.bossDoor = doorGo.transform;
 
         gateGo = new GameObject("BossTestGate");
         gateGo.transform.position = Home + new Vector3(0f, 0f, 8f);
@@ -403,13 +373,6 @@ public class BossFightTests
             boss.Tick(Dt);
             gate.Tick(Dt);
         }
-    }
-
-    void Die()
-    {
-        hero.TakeHit(new HitInfo { damage = 500 });
-        typeof(HeroRespawn).GetMethod("LateUpdate", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(heroGo.GetComponent<HeroRespawn>(), null);
-        Physics.SyncTransforms();
     }
 
     static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
@@ -445,49 +408,6 @@ public class BossFightTests
         Physics.IgnoreLayerCollision(HeroCombat.HeroLayer, HeroCombat.EnemyLayer, true); // as while rolling
         cc.Move(new Vector3(0f, 0f, -6f));
         Assert.Greater(heroGo.transform.position.z, box.max.z, "nor roll out");
-    }
-
-    // review focus 1: full boss, wall open, no marks or arrows left, time running, the hero at the door
-    [Test]
-    public void DyingInTheFightBringsTheHeroBackAtTheDoorClean()
-    {
-        MakeArena();
-        Dice(BossPattern.Rain);
-        PlaceHero(Front);
-        Step(1);
-        Assert.IsTrue(arena.Closed);
-        Assert.Greater(Live, 0);
-        Projectile.Spawn(null, null, Inside + Vector3.up * 0.6f, Vector3.back, 8f, 20f, new HitInfo { damage = 10 });
-        boss.TakeHit(new HitInfo { damage = 100 });
-        HitStop.Request(0.5f);
-        Assert.AreEqual(0f, Time.timeScale);
-
-        Die();
-        Assert.AreEqual(0f, Flat(doorGo.transform.position, heroGo.transform.position), 1e-3f, "at the boss door");
-        Assert.AreEqual(Tuning.HeroMaxHp, HeroHp);
-        Assert.AreEqual(BossState.Idle, boss.State);
-        Assert.AreEqual(Tuning.BossHp, boss.Health.Current);
-        Assert.AreEqual(0, Live, "no marks");
-        Assert.AreEqual(0, Object.FindObjectsByType<Projectile>().Length, "no arrows in flight");
-        Assert.AreEqual(1f, Time.timeScale);
-        Step(30);
-        Assert.IsFalse(arena.Closed);
-        Assert.AreSame(arena.frames[3], WallShown);
-
-        PlaceHero(Inside);
-        Step(1);
-        Assert.IsTrue(arena.Closed, "walking in again shuts it again");
-        Assert.IsTrue(boss.Fighting);
-    }
-
-    [Test]
-    public void DyingAnywhereElseBringsTheHeroBackAtTheStart()
-    {
-        MakeArena();
-        PlaceHero(doorGo.transform.position);
-        Step(1);
-        Die();
-        Assert.AreEqual(0f, Flat(startGo.transform.position, heroGo.transform.position), 1e-3f);
     }
 
     // review focus 3
@@ -526,10 +446,6 @@ public class BossFightTests
 
         Step(Mathf.CeilToInt((Tuning.RespawnSeconds + 1f) / Dt));
         Assert.AreEqual(BossState.Dead, boss.State, "no respawn after 30 s");
-        Die();
-        Assert.AreEqual(0f, Flat(startGo.transform.position, heroGo.transform.position), 1e-3f, "no fight on: back at the start");
-        Step(1);
-        Assert.AreEqual(BossState.Dead, boss.State);
         Assert.IsTrue(gate.Opened);
         Assert.IsFalse(arena.Closed);
     }
@@ -567,7 +483,7 @@ public class BossFightTests
             Assert.Less(head.y, crown.y, south + " u south");
         }
 
-        boss.ResetFight();
+        boss.TakeHit(new HitInfo { damage = Tuning.BossHp }); // the fight ends
         rig.Tick(100f);
         Assert.AreEqual(0f, Vector3.Distance(heroGo.transform.position, rigGo.transform.position), 1e-3f, "back on the hero");
         Assert.AreEqual(0f, Vector3.Distance(CameraRig.CameraOffset(35f, 0f, 18f), camGo.transform.localPosition), 1e-3f, "at its normal distance");
@@ -627,17 +543,6 @@ public class BossFightTests
         boss.TakeHit(new HitInfo { damage = Tuning.BossHp });
         Step(150);
         CollectionAssert.AreEquivalent(new[] { SfxId.BossDeath, SfxId.WallOpen, SfxId.GateOpen }, ear.Heard.Where(id => id != SfxId.LevelUp), "each once (and the reward's level-up)");
-    }
-
-    [Test]
-    public void DyingStopsTheShake()
-    {
-        MakeArena();
-        var rig = Rig();
-        rig.Shake.Add(1f, 5f);
-        Die();
-        Assert.AreEqual(0f, rig.Shake.Amplitude);
-        Assert.AreEqual(Vector3.zero, rig.Shake.Offset);
     }
 
     // review focus 2: the boss stays dead for the run (Session). Loading Kat1 again (Start) brings it down on its last frame,

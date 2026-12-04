@@ -299,7 +299,7 @@ public class DropTests
         Assert.AreEqual(Tuning.WarnSeconds, hud.WarnLeft, 1e-4f, "warned");
         Assert.AreEqual("Envanter dolu", hud.Warning);
 
-        hud.Refresh(Tuning.WarnSeconds);
+        for (float t = 0f; t < Tuning.WarnSeconds + 0.01f; t += Travel.MaxStep) hud.Refresh(Travel.MaxStep);
         Assert.AreEqual(0f, hud.WarnLeft, "1.5 s, then gone");
         Tick(jelly, 1f);
         Assert.AreEqual(0f, hud.WarnLeft, "not again while the hero stands on it");

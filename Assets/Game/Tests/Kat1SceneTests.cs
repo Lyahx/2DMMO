@@ -322,7 +322,7 @@ public class Kat1SceneTests
         var hero = Root("Hero");
         var start = Root("HeroStart").transform;
         Assert.AreEqual(start.position, hero.transform.position);
-        Assert.AreSame(start, hero.GetComponent<HeroRespawn>().start);
+        Assert.IsNotNull(hero.GetComponent<HeroRespawn>(), "dying goes to town");
         Assert.IsNotNull(hero.GetComponent<HeroCombat>());
         var rig = Root("CameraRig").GetComponent<CameraRig>();
         Assert.AreSame(hero.transform, rig.target);
@@ -447,8 +447,7 @@ public class Kat1SceneTests
         Assert.GreaterOrEqual(box.size.x, Kat1SceneBuilder.Cell, "fills the one-cell corridor");
 
         var door = Find("BossDoorStart");
-        Assert.AreSame(door, hero.GetComponent<HeroRespawn>().bossDoor);
-        Assert.Less(door.position.z + 0.25f, wall.position.z - box.size.z / 2f, "the hero comes back outside the shut wall");
+        Assert.Less(door.position.z + 0.25f, wall.position.z - box.size.z / 2f, "the door point is outside the shut wall");
         Assert.Greater(boss.transform.position.z, wall.position.z, "the arena is north of its wall");
 
         var gate = Find("Gate").GetComponent<FloorGate>();

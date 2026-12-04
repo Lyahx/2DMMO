@@ -130,6 +130,9 @@
                 <ui:Label class="inv-tip-text" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:VisualElement name="defeat" class="defeat" picking-mode="Ignore">
+            <ui:Label name="defeatText" class="defeat-text" picking-mode="Ignore" />
+        </ui:VisualElement>
         <ui:VisualElement name="fade" class="fade" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

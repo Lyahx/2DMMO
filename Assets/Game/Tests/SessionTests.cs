@@ -47,6 +47,19 @@ public class SessionTests
         Assert.IsTrue(Session.Potions.CanDrink(Hurt(100, 50)), "cooldown cleared too");
     }
 
+    // Stage 5a Task 3: a death costs a tenth of the gold, rounded down
+    [TestCase(0, 0)]
+    [TestCase(9, 0)]
+    [TestCase(10, 1)]
+    [TestCase(125, 12)]
+    public void DeathTakesATenthOfTheGoldRoundedDown(int gold, int lost)
+    {
+        Assert.AreEqual(0.10, Tuning.DeathGoldLoss);
+        Session.AddGold(gold);
+        Assert.AreEqual(lost, Session.LoseDeathGold());
+        Assert.AreEqual(gold - lost, Session.Gold);
+    }
+
     // ---- PotionBag ----
     [Test]
     public void DrinkHealsFortyPercentAndUsesOnePotion()
