@@ -25,7 +25,7 @@ public static class KasabaSceneBuilder
     // so from HeroStart the crystal, both NPCs and two houses are on screen. Nothing tall stands with open floor behind it.
     // On the cobble: 'H' HeroStart, 'X' crystal, 'G' gate and 'T' tower (against the north wall), 'h' house front (against
     // the wall to its north), 'S' stall + 's' shopkeeper, 'Q' quest board + 'q' quest giver (both solid back to that wall),
-    // 'n' bench, 'w' wander point, 'W' well, 'b' barrel, 'c' crates, 'l' lantern, 'f' flag.
+    // 'n' bench seen from the front, '>' '<' a bench seen end-on whose sitter looks east / west, 'w' wander point, 'W' well, 'b' barrel, 'c' crates, 'l' lantern, 'f' flag.
     public static readonly string[] Map =
     {
         "#################",
@@ -38,7 +38,7 @@ public static class KasabaSceneBuilder
         "#.w..Ss.X.qQ..w.#",
         "#.......H.......#",
         "#..w.........w..#",
-        "#...n.......n...#",
+        "#...>.......<...#",
         "#.l.....w.....l.#",
         "#.....n...n.....#",
         "#.w.....w.....w.#",
@@ -108,6 +108,7 @@ public static class KasabaSceneBuilder
         BuildRailing(a);
         var hero = DioramaSceneBuilder.BuildHero(a.Shared); // HeroStart and the hero at the origin = the 'H' cell
         BuildMapObjects(a);
+        BuildFakePlayers(a);
         DioramaSceneBuilder.BuildLighting(a.Shared);
         RenderSettings.sun.color = SunColor;
         DioramaSceneBuilder.BuildCameraRig(a.Shared, hero);
@@ -265,16 +266,11 @@ public static class KasabaSceneBuilder
                     lantern.transform.position = at;
                     DioramaSceneBuilder.AddTrunk(lantern); // the thin pole
                     break;
-                case 's': Npc("Npc_Shop", "npc_shop", at, "Tüccar Bora", ShopLines); break;
-                case 'q': Npc("Npc_Quest", "npc_quest", at, "Muhafız Yaşar", QuestLines); break;
-                case 'n': // fake players sit right here: the bench blocks the hero but stays on the NavMesh
-                    var bench = Sprite(Next("Bench_"), "spr_bench.png", Root("Benches").transform);
-                    bench.transform.position = at;
-                    var seat = bench.AddComponent<BoxCollider>();
-                    seat.size = new Vector3(bench.GetComponent<SpriteRenderer>().sprite.bounds.size.x, 0.6f, 0.4f);
-                    seat.center = new Vector3(0f, 0.3f, 0.2f);
-                    bench.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
-                    break;
+                case 's': Npc("Npc_Shop", "npc_shop", at, "Tüccar Bora", ShopLines, 0f); break;
+                case 'q': Npc("Npc_Quest", "npc_quest", at, "Muhafız Yaşar", QuestLines, 0.5f); break; // half its 1 s blink: out of step
+                case 'n': AddBench(at, Vector3.back); break;
+                case '>': AddBench(at, Vector3.right); break;
+                case '<': AddBench(at, Vector3.left); break;
                 case 'w':
                     var point = new GameObject(Next("Wander_"));
                     point.transform.SetParent(Root("WanderPoints").transform, false);
@@ -306,16 +302,33 @@ public static class KasabaSceneBuilder
             box.center = new Vector3(0f, 0.75f, depth / 2f - 0.5f);
         }
 
-        // E talks (Npc + the HUD's DialogBox). A small solid box at the feet: the hero stops in front, the NavMesh goes round.
-        void Npc(string name, string art, Vector3 at, string shown, string[] lines)
+        // Fake players sit right on the seat: the bench blocks the hero but stays on the NavMesh. A front bench faces the
+        // camera; an end-on one (spr_bench_end) runs into the screen, its sitter shown from the side.
+        void AddBench(Vector3 at, Vector3 facing)
+        {
+            bool front = facing == Vector3.back;
+            var bench = Sprite(Next("Bench_"), front ? "spr_bench.png" : "spr_bench_end.png", Root("Benches").transform);
+            bench.transform.position = at;
+            bench.AddComponent<Bench>().facing = facing;
+            var seat = bench.AddComponent<BoxCollider>();
+            float depth = front ? 0.4f : 0.8f;
+            seat.size = new Vector3(front ? bench.GetComponent<SpriteRenderer>().sprite.bounds.size.x : 0.5f, 0.6f, depth);
+            seat.center = new Vector3(0f, 0.3f, depth / 2f);
+            bench.AddComponent<NavMeshModifier>().ignoreFromBuild = true;
+        }
+
+        // E talks (Npc + the HUD's DialogBox). A solid box at the feet, 0.8 deep so the hero stops ~0.7 u in front (its
+        // sprite no longer hides the NPC's lower half, E's 1.2 still reaches); the NavMesh goes round.
+        void Npc(string name, string art, Vector3 at, string shown, string[] lines, float phase)
         {
             var go = Sprite(name, art + "_idle_0.png", null);
             go.transform.position = at;
             DioramaSceneBuilder.AddContactShadow(go, a.Shared, 1f);
             var box = go.AddComponent<BoxCollider>();
-            box.size = new Vector3(0.6f, 1.5f, 0.4f);
+            box.size = new Vector3(0.6f, 1.5f, 0.8f);
             box.center = Vector3.up * 0.75f;
             var npc = go.AddComponent<Npc>();
+            npc.phase = phase;
             npc.displayName = shown;
             npc.lines = lines;
             npc.frames = new[] { a.Sprite(art + "_idle_0.png"), a.Sprite(art + "_idle_1.png") };
@@ -327,6 +340,35 @@ public static class KasabaSceneBuilder
             if (parent != null) go.transform.SetParent(parent, false);
             DioramaSceneBuilder.AddSprite(go, a.Sprite(sprite), a.Shared.SpriteMaterial);
             return go;
+        }
+    }
+
+    // ---- the crowd ----
+
+    // One fake player per look, each starting on its own wander point (none is near HeroStart or the crystal), seeded by
+    // its look: edit-mode runs (tests) repeat, Play differs every time (FakePlayer.seed).
+    static void BuildFakePlayers(Assets a)
+    {
+        var parent = new GameObject("FakePlayers").transform;
+        var points = Root("WanderPoints").GetComponentsInChildren<Transform>().Where(t => t.name.StartsWith("Wander_")).ToArray();
+        var benches = Root("Benches").GetComponentsInChildren<Bench>();
+        for (int v = 0; v < HeroAssetsBuilder.Looks; v++)
+        {
+            var go = new GameObject($"FakePlayer_{v}");
+            go.transform.SetParent(parent, false);
+            go.transform.position = points[v].position;
+            var set = DioramaSceneBuilder.Load<DirectionalSpriteSet>(HeroAssetsBuilder.PlayerSetPath(v));
+            var body = new GameObject("Body");
+            body.transform.SetParent(go.transform, false);
+            var animator = go.AddComponent<HeroAnimator>();
+            DioramaSceneBuilder.SetRef(animator, "set", set);
+            DioramaSceneBuilder.SetRef(animator, "clips", DioramaSceneBuilder.Load<DirectionalClips>(HeroAssetsBuilder.PlayerClipsPath(v)));
+            DioramaSceneBuilder.SetRef(animator, "body", DioramaSceneBuilder.AddSprite(body, set.downIdle[0], a.Shared.SpriteMaterial));
+            DioramaSceneBuilder.AddContactShadow(go, a.Shared, 1f);
+            var player = go.AddComponent<FakePlayer>();
+            player.points = points;
+            player.benches = benches;
+            player.seed = v;
         }
     }
 

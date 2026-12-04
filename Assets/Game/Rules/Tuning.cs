@@ -90,6 +90,15 @@ namespace Game.Rules
         public const float SeparationSpeed = 1.5f;    // ...at up to this speed (units/s) when right on top of each other
         public const float RenoticeDelay = 2f;        // after giving up on an unreachable hero, this long before noticing again
 
+        // Fake players (the town's crowd)
+        public const float FakeWalkSpeed = 3f;        // the hero's walk, give or take FakeSpeedSpread
+        public const float FakeSpeedSpread = 0.15f;
+        public const float FakeWaitMin = 2f, FakeWaitMax = 6f;   // idling at a wander point
+        public const float FakeSitMin = 6f, FakeSitMax = 15f;    // sitting on a bench
+        public const float FakeSitChance = 0.25f;     // of picking a free bench instead of a wander point
+        public const float FakeSeparationRadius = 1.2f; // fake players closer than this push each other apart and step aside...
+        public const float FakeSeparationSpeed = 3f;  // ...at up to this speed (a walker never closes in: FakePlayer.Avoid)
+
         // Floor 1 enemies
         public const int AlphaWolfHp = 150;
         public const int AlphaWolfDamage = 16;

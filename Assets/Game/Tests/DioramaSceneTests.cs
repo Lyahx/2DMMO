@@ -328,6 +328,7 @@ public class DioramaSceneTests
         // constant pixel size: Hud sets a whole-number scale at runtime (Hud.ScaleFor), so the pixel art stays sharp
         Assert.AreEqual(UnityEngine.UIElements.PanelScaleMode.ConstantPixelSize, panel.scaleMode);
         Assert.AreSame(Root("Hero").GetComponent<HeroCombat>(), Field(hudGo.GetComponent<Hud>(), "hero"));
+        Assert.IsNotNull(hudGo.GetComponent<DialogBox>(), "the shared HUD carries the dialog box");
     }
 
     [Test]

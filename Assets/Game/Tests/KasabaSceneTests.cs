@@ -290,7 +290,7 @@ public class KasabaSceneTests
             var solid = npc.GetComponents<Collider>().Where(c => !c.isTrigger).ToArray();
             Assert.AreEqual(1, solid.Length, $"{name}: the hero does not walk through");
             Assert.That(solid[0].bounds.size.x, Is.InRange(0.3f, 1f), $"{name}: a small box");
-            Assert.That(solid[0].bounds.size.z, Is.InRange(0.2f, 0.8f), $"{name}: a small box");
+            Assert.That(solid[0].bounds.size.z, Is.InRange(0.2f, 1.2f), $"{name}: a small box");
 
             var front = npc.transform.position + Vector3.back * 0.8f;
             Assert.IsTrue(NavMesh.SamplePosition(front, out var hit, 0.3f, NavMesh.AllAreas), $"in front of {name} is walkable");
@@ -299,6 +299,250 @@ public class KasabaSceneTests
             Assert.AreEqual(NavMeshPathStatus.PathComplete, path.status, $"path to the front of {name}");
             Assert.IsFalse(NavMesh.SamplePosition(npc.transform.position, out _, 0.1f, NavMesh.AllAreas), $"fake players walk round {name}");
         }
+    }
+
+    // Task 6: walking straight at an NPC, the hero stops 0.6-0.8 u short of it (its sprite no longer hides the NPC's lower half)
+    // and E still reaches it.
+    [Test]
+    public void HeroStopsClearOfNpcsWithinReach()
+    {
+        var hero = Root("Hero");
+        var cc = hero.GetComponent<CharacterController>();
+        foreach (var name in new[] { "Npc_Shop", "Npc_Quest" })
+        {
+            var npc = Find(name);
+            hero.transform.position = npc.position + Vector3.back * 2f;
+            Physics.SyncTransforms();
+            cc.Move(Vector3.forward * 2f);
+            float standOff = npc.position.z - hero.transform.position.z;
+            Assert.That(standOff, Is.InRange(0.6f, 0.8f), $"{name}: the hero stands this far in front");
+            Assert.AreSame(npc.GetComponent<Npc>(), hero.GetComponent<HeroInteract>().Nearest(), $"{name}: E reaches it from there");
+        }
+    }
+
+    // Task 6: the two NPCs never blink together.
+    [Test]
+    public void NpcsIdleOutOfStep()
+    {
+        var shop = Find("Npc_Shop").GetComponent<Npc>();
+        var quest = Find("Npc_Quest").GetComponent<Npc>();
+        foreach (float t in Enumerable.Range(0, 20).Select(k => 0.05f + k * 0.1f)) // off the frame boundaries
+            Assert.AreNotEqual(System.Array.IndexOf(shop.frames, shop.FrameAt(t)), System.Array.IndexOf(quest.frames, quest.FrameAt(t)), $"t = {t}");
+    }
+
+    // ---- fake players (Task 6) ----
+
+    FakePlayer[] Crowd() => scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<FakePlayer>(true)).OrderBy(p => p.name).ToArray();
+
+    static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
+
+    [Test]
+    public void EachLookHasIdleWalkAndSitFrames()
+    {
+        string[] views = { "down", "up", "side", "diagdown", "diagup" };
+        for (int v = 0; v < 8; v++)
+        {
+            var set = AssetDatabase.LoadAssetAtPath<DirectionalSpriteSet>($"Assets/Game/Data/Players/Player{v}Sprites.asset");
+            Assert.IsNotNull(set, $"look {v}: sprite set");
+            Sprite[] Art(string view, string anim, int n) =>
+                Enumerable.Range(0, n).Select(i => AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/Players/player{v}_{view}_{anim}_{i}.png")).ToArray();
+            foreach (var (facing, view) in new[] { (Facing.Down, "down"), (Facing.Up, "up"), (Facing.Right, "side"), (Facing.DownRight, "diagdown"), (Facing.UpRight, "diagup") })
+            {
+                CollectionAssert.AreEqual(Art(view, "idle", 4), set.Get(facing, MoveAnim.Idle), $"look {v} {view} idle");
+                CollectionAssert.AreEqual(Art(view, "walk", 6), set.Get(facing, MoveAnim.Walk), $"look {v} {view} walk");
+                Assert.IsTrue(set.Get(facing, MoveAnim.Walk).All(s => s != null));
+            }
+            var clips = AssetDatabase.LoadAssetAtPath<DirectionalClips>($"Assets/Game/Data/Players/Player{v}Clips.asset");
+            Assert.IsNotNull(clips, $"look {v}: clips");
+            var sit = clips.Find("sit");
+            Assert.IsNotNull(sit);
+            Assert.IsTrue(sit.loop, "sits on its two frames for as long as it likes");
+            CollectionAssert.AreEqual(Art("down", "sit", 2), sit.down);
+            CollectionAssert.AreEqual(Art("side", "sit", 2), sit.side);
+            Assert.IsTrue(sit.down.Concat(sit.side).All(s => s != null));
+        }
+    }
+
+    [Test]
+    public void EightFakePlayersOneOfEachLookApartAndNotSolid()
+    {
+        var crowd = Crowd();
+        Assert.AreEqual(8, crowd.Length, "one per look");
+        var start = Root("HeroStart").transform.position;
+        var wander = Named("Wander_");
+        var benches = Named("Bench_").Select(b => b.GetComponent<Bench>()).ToArray();
+        for (int v = 0; v < crowd.Length; v++)
+        {
+            var p = crowd[v];
+            var animator = p.GetComponent<HeroAnimator>();
+            Assert.IsNotNull(animator, $"{p.name}: the hero's animator");
+            var so = new SerializedObject(animator);
+            Assert.AreSame(AssetDatabase.LoadAssetAtPath<DirectionalSpriteSet>($"Assets/Game/Data/Players/Player{v}Sprites.asset"), so.FindProperty("set").objectReferenceValue, p.name);
+            Assert.AreSame(AssetDatabase.LoadAssetAtPath<DirectionalClips>($"Assets/Game/Data/Players/Player{v}Clips.asset"), so.FindProperty("clips").objectReferenceValue, p.name);
+            var body = (SpriteRenderer)so.FindProperty("body").objectReferenceValue;
+            Assert.IsNotNull(body);
+            Assert.IsNotNull(body.GetComponent<Billboard>(), "stands up to the camera like the hero");
+            Assert.IsNotNull(p.transform.Find("Shadow"), "the hero's contact shadow");
+            Assert.AreEqual(0, p.GetComponentsInChildren<Collider>(true).Length, $"{p.name} is not solid: the hero walks through, the NavMesh never sees it");
+            Assert.IsNull(p.GetComponent<CharacterController>());
+
+            CollectionAssert.AreEquivalent(wander, p.points, $"{p.name} wanders between every wander point");
+            CollectionAssert.AreEquivalent(benches, p.benches, $"{p.name} knows every bench");
+            Assert.IsTrue(NavMesh.SamplePosition(p.transform.position, out _, 0.3f, NavMesh.AllAreas), $"{p.name} starts on the NavMesh");
+            Assert.Greater(Flat(p.transform.position - start).magnitude, 2f, $"{p.name} keeps clear of HeroStart and the crystal's front");
+            foreach (var q in crowd.Take(v)) Assert.Greater(Flat(p.transform.position - q.transform.position).magnitude, 1f, $"{p.name} and {q.name} start apart");
+        }
+    }
+
+    [Test]
+    public void BenchesFaceTheWayTheSitterLooks()
+    {
+        var crystal = Find("Crystal").position;
+        var benches = Named("Bench_").Select(b => b.GetComponent<Bench>()).ToArray();
+        Assert.IsTrue(benches.All(b => b != null), "every bench is a Bench");
+        Assert.AreEqual(2, benches.Count(b => b.facing == Vector3.back), "two seen from the front: the sitter faces the camera");
+        var side = benches.Where(b => b.facing != Vector3.back).ToArray();
+        Assert.AreEqual(2, side.Length, "two seen end-on: the sitter shows its side");
+        foreach (var b in side)
+        {
+            Assert.AreEqual(1f, Mathf.Abs(b.facing.x), 1e-4f, $"{b.name} faces east or west");
+            Assert.AreEqual(Mathf.Sign(crystal.x - b.transform.position.x), Mathf.Sign(b.facing.x), $"{b.name}'s sitter looks at the crystal");
+            Assert.AreEqual("spr_bench_end", b.GetComponent<SpriteRenderer>().sprite.name);
+        }
+        foreach (var b in benches)
+        {
+            Assert.IsTrue(NavMesh.SamplePosition(b.Seat, out var hit, 0.2f, NavMesh.AllAreas), $"{b.name}: the seat is walkable");
+            Assert.Less(b.Seat.z, b.transform.position.z, $"{b.name}: the sitter sits in front of the bench sprite");
+            Assert.IsTrue(b.GetComponents<Collider>().Any(c => !c.isTrigger), $"{b.name} is solid for the hero");
+        }
+    }
+
+    // One minute of the whole crowd on fixed seeds, in 20 Hz steps: every mode change, the closest two ever came, bench claims.
+    sealed class Run
+    {
+        public readonly System.Collections.Generic.List<(FakePlayer p, float t, FakePlayer.Mode mode, Vector3 target, Vector3 at)> changes = new();
+        public float minGap = float.MaxValue;
+        public string gapAt;
+        public string doubleBench;
+    }
+
+    const float SimStep = 0.05f;
+
+    Run Simulate(float seconds, int seedOffset = 0, float step = SimStep)
+    {
+        var crowd = Crowd();
+        Assert.AreEqual(8, crowd.Length, "the town's crowd");
+        foreach (var p in crowd) p.seed += seedOffset; // before the first tick: other walks than the built ones
+        var run = new Run();
+        var mode = crowd.ToDictionary(p => p, p => (FakePlayer.Mode)(-1));
+        var target = crowd.ToDictionary(p => p, p => Vector3.positiveInfinity);
+        for (float t = 0f; t < seconds; t += step)
+        {
+            foreach (var p in crowd) p.Tick(step);
+            foreach (var p in crowd)
+            {
+                if (p.State == mode[p] && p.Target == target[p]) continue;
+                run.changes.Add((p, t, p.State, p.Target, p.transform.position));
+                mode[p] = p.State;
+                target[p] = p.Target;
+            }
+            for (int i = 0; i < crowd.Length; i++)
+                for (int j = i + 1; j < crowd.Length; j++)
+                {
+                    float d = Flat(crowd[i].transform.position - crowd[j].transform.position).magnitude;
+                    if (d < run.minGap) { run.minGap = d; run.gapAt = $"{crowd[i].name} ({crowd[i].State}) / {crowd[j].name} ({crowd[j].State}) at t = {t:0.00}, {crowd[i].transform.position}"; }
+                }
+            var twice = crowd.Where(p => p.Bench != null).GroupBy(p => p.Bench).FirstOrDefault(g => g.Count() > 1);
+            if (twice != null && run.doubleBench == null) run.doubleBench = $"{twice.Key.name} at t = {t:0.00}";
+        }
+        return run;
+    }
+
+    // A minute each of several crowds (the built seeds, then others), the scene reopened between them.
+    System.Collections.Generic.IEnumerable<(Run, int)> Crowds(float step = SimStep)
+    {
+        foreach (int offset in new[] { 0, 100, 200, 300 })
+        {
+            yield return (Simulate(60f, offset, step), offset);
+            CloseKasaba();
+            OpenKasaba();
+        }
+    }
+
+    [Test]
+    public void FakePlayersArriveWaitAndPickANewPoint()
+    {
+        foreach (var (run, offset) in Crowds())
+        foreach (var p in Crowd())
+        {
+            var mine = run.changes.Where(c => c.p == p).ToList();
+            int arrivals = 0;
+            for (int i = 1; i < mine.Count; i++)
+            {
+                var (_, t, mode, target, at) = mine[i];
+                var prev = mine[i - 1];
+                if (prev.mode == FakePlayer.Mode.Walk && mode != FakePlayer.Mode.Walk)
+                {
+                    arrivals++;
+                    Assert.Less(Flat(at - prev.target).magnitude, 0.3f, $"{p.name} stops at its target (t = {t:0.00})");
+                    Assert.Less(t - prev.t, 20f, $"{p.name} took too long to get there: stuck? (t = {t:0.00})");
+                }
+                if (prev.mode == FakePlayer.Mode.Wait && i > 1) // the first wait is the staggered start
+                {
+                    Assert.That(t - prev.t, Is.InRange(Tuning.FakeWaitMin - SimStep, Tuning.FakeWaitMax + SimStep), $"{p.name} idles 2-6 s (t = {t:0.00})");
+                    Assert.AreEqual(FakePlayer.Mode.Walk, mode, $"{p.name} walks on after idling");
+                    Assert.Greater(Flat(target - prev.target).magnitude, 0.5f, $"{p.name} (seeds +{offset}) picks a new point at t = {t:0.00}: " + string.Join("; ", mine.Skip(i - 3).Take(4).Select(c => $"{c.t:0.00} {c.mode} {c.target} at {c.at}")));
+                }
+            }
+            Assert.GreaterOrEqual(arrivals, 1, $"{p.name} (seeds +{offset}) reached no target in 60 s: stuck");
+        }
+    }
+
+    [Test]
+    public void BenchSeatsOneAndTheSitterGetsUp()
+    {
+        foreach (var (run, offset) in Crowds())
+            Seats(run, offset);
+    }
+
+    void Seats(Run run, int offset)
+    {
+        Assert.IsNull(run.doubleBench, $"seeds +{offset}: two fake players went for the same bench");
+        var sits = run.changes.Where(c => c.mode == FakePlayer.Mode.Sit).ToList();
+        Assert.GreaterOrEqual(sits.Count, 1, $"seeds +{offset}: somebody sat down in a minute");
+        int stoodUp = 0;
+        foreach (var sit in sits)
+        {
+            var bench = sit.p.benches.Single(b => Flat(b.Seat - sit.at).magnitude < 0.01f);
+            Assert.AreEqual(bench.Seat.x, sit.at.x, 1e-4f, $"{sit.p.name} sits right on the seat");
+            var next = run.changes.FirstOrDefault(c => c.p == sit.p && c.t > sit.t);
+            if (next.p == null) continue; // still sitting when the minute ended
+            stoodUp++;
+            Assert.That(next.t - sit.t, Is.InRange(Tuning.FakeSitMin - SimStep, Tuning.FakeSitMax + SimStep), $"{sit.p.name} sits 6-15 s");
+            Assert.AreEqual(FakePlayer.Mode.Walk, next.mode, $"{sit.p.name} gets up and walks off");
+        }
+        Assert.GreaterOrEqual(stoodUp, 1, $"seeds +{offset}: somebody got up again");
+    }
+
+    [Test]
+    public void SittingFakePlayerShowsTheBenchSide()
+    {
+        var crowd = Crowd();
+        foreach (var bench in Named("Bench_").Select(b => b.GetComponent<Bench>()))
+        {
+            var p = crowd[0];
+            p.SitOn(bench);
+            Assert.AreEqual(FakePlayer.Mode.Sit, p.State);
+            Assert.AreEqual(bench.Seat, p.transform.position);
+            Assert.AreEqual(bench.facing, p.GetComponent<HeroAnimator>().WorldFacing, $"{bench.name}: looks the bench's way");
+        }
+    }
+
+    [Test]
+    public void FakePlayersNeverStandOnEachOther()
+    {
+        foreach (var (run, offset) in Crowds(0.01f)) // at Play's frame time
+            Assert.Greater(run.minGap, 0.6f, $"seeds +{offset}, closest: {run.gapAt}");
     }
 
     [Test]

@@ -11,12 +11,15 @@ public class Npc : Interactable
     public string displayName;
     public string[] lines;
     public Sprite[] frames; // *_idle_0..1
+    public float phase;     // seconds added to the clock, so two NPCs side by side do not blink together
+
+    public Sprite FrameAt(float time) => frames[HeroAnimator.FrameIndex(time + phase, Fps, frames.Length)];
 
     public override Vector3 HintPoint => transform.position + Vector3.up * HintHeight;
 
     void Update()
     {
-        if (frames != null && frames.Length > 0) GetComponent<SpriteRenderer>().sprite = frames[HeroAnimator.FrameIndex(Time.time, Fps, frames.Length)];
+        if (frames != null && frames.Length > 0) GetComponent<SpriteRenderer>().sprite = FrameAt(Time.time);
     }
 
     public override void Interact(HeroCombat hero)

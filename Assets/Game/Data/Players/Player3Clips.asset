@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 4aaf50c28aabd4fde84cf1a63e1fb8a8, type: 3}
+  m_Name: Player3Clips
+  m_EditorClassIdentifier: Game::DirectionalClips
+  clips:
+  - name: sit
+    down:
+    - {fileID: 21300000, guid: 7ddcf0c2b598344fa87cc85a4dc28c2c, type: 3}
+    - {fileID: 21300000, guid: 6bfe06a3ab2f849288546e5108f058bb, type: 3}
+    up: []
+    side:
+    - {fileID: 21300000, guid: b08ea1d8b5d7d428da971f2fc3f4de47, type: 3}
+    - {fileID: 21300000, guid: 57efe7194a30d4992b77d4e1557dec8d, type: 3}
+    diagDown: []
+    diagUp: []
+    fps: 2
+    loop: 1

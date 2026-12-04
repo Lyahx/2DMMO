@@ -1,7 +1,8 @@
 using UnityEngine;
 
 // Picks the hero's sprite frame from its velocity and the camera yaw. HeroMover calls Drive.
-// PlayClip (swing, roll) takes over for its duration, then the move animation comes back.
+// PlayClip (swing, roll) takes over for its duration, then the move animation comes back. Fake players use it too
+// (their look's sprites; the looping sit clip).
 public class HeroAnimator : MonoBehaviour
 {
     [SerializeField] DirectionalSpriteSet set;
@@ -82,10 +83,11 @@ public class HeroAnimator : MonoBehaviour
         if (clipName != null)
         {
             clipTime += Time.deltaTime;
-            var clipFrames = clips != null && clipTime < clipDuration ? clips.Get(clipName, facing) : null;
+            var clip = clips != null && clipTime < clipDuration ? clips.Find(clipName) : null;
+            var clipFrames = clip != null ? clips.Get(clipName, facing) : null;
             if (clipFrames != null && clipFrames.Length > 0)
             {
-                body.sprite = clipFrames[ClipFrame(clipTime, clipDuration, clipFrames.Length)];
+                body.sprite = clipFrames[EnemyAnimator.FrameOf(clip, clipFrames.Length, clipTime, clipDuration)]; // a loop (a fake player's sit) cycles at its fps
                 return;
             }
             clipName = null;
