@@ -25,7 +25,8 @@ public class DialogBox : MonoBehaviour
     /// <summary>The last line is up and its choices show under it.</summary>
     public bool Choosing { get; private set; }
 
-    IEnumerable<InputActionReference> Actions => new[] { move, interact, click, close };
+    // HeroCombat enables and disables the shared Attack action. This panel only reads its presses.
+    IEnumerable<InputActionReference> Actions => new[] { move, interact, close };
 
     void OnEnable()
     {

@@ -52,12 +52,12 @@ public class HeroCombat : MonoBehaviour, IHittable
 
     void OnEnable()
     {
-        foreach (var a in Actions) if (a != null) a.action.Enable();
+        foreach (var a in Actions) if (a != null) a.action?.Enable();
     }
 
     void OnDisable()
     {
-        foreach (var a in Actions) if (a != null) a.action.Disable();
+        foreach (var a in Actions) if (a != null) a.action?.Disable();
         Physics.IgnoreLayerCollision(HeroLayer, EnemyLayer, false); // a project setting in the Editor: never leave it on
     }
 

@@ -110,6 +110,67 @@ public class HeroCombatTests
         Assert.AreEqual(Damage.Of(Tuning.HeroAttack, Tuning.ComboMultipliers[0]), dummy.lastDamage);
     }
 
+    [Test]
+    public void LeftMouseButtonHitsASlimeAfterDialogIsDisabled()
+    {
+        const string path = "Assets/Game/Input/Controls.inputactions";
+        Session.Reset();
+        var input = new InputTestFixture();
+        input.Setup();
+        InputActionAsset controls = null;
+        InputActionReference attack = null;
+        try
+        {
+            var mouse = InputSystem.AddDevice<Mouse>();
+            controls = Object.Instantiate(AssetDatabase.LoadAssetAtPath<InputActionAsset>(path));
+            attack = InputActionReference.Create(controls.FindAction("Player/Attack", throwIfNotFound: true));
+            var fields = new SerializedObject(combat);
+            fields.FindProperty("attack").objectReferenceValue = attack;
+            fields.ApplyModifiedPropertiesWithoutUndo();
+            Call(combat, "OnEnable");
+
+            var hud = new GameObject("CombatTestHUD");
+            try
+            {
+                var dialog = hud.AddComponent<DialogBox>();
+                var dialogFields = new SerializedObject(dialog);
+                dialogFields.FindProperty("click").objectReferenceValue = attack;
+                dialogFields.ApplyModifiedPropertiesWithoutUndo();
+                Call(dialog, "OnEnable");
+                Call(dialog, "OnDisable");
+                Assert.IsTrue(attack.action.enabled, "disabling the dialog must leave the hero's Attack enabled");
+            }
+            finally { Object.DestroyImmediate(hud); }
+
+            target = new GameObject("CombatTestSlime") { layer = HeroCombat.EnemyLayer };
+            target.transform.position = hero.transform.position + Vector3.back;
+            var slime = target.AddComponent<Enemy>();
+            var body = target.GetComponent<CharacterController>();
+            body.radius = R;
+            body.height = 0.8f;
+            body.center = new Vector3(0f, 0.4f, 0f);
+            Physics.SyncTransforms();
+            int before = slime.Health.Current;
+
+            input.Press(mouse.leftButton);
+            Assert.IsTrue(attack.action.WasPressedThisFrame());
+            Call(combat, "Update");
+            Assert.AreEqual(HeroCombat.CombatState.Swing, combat.State);
+            input.Release(mouse.leftButton);
+            Run(Tuning.SwingDurations[0]);
+
+            int damage = Damage.Of(Stats.Attack(Session.Progression, Session.Inventory), Tuning.ComboMultipliers[0]);
+            Assert.AreEqual(before - damage, slime.Health.Current);
+        }
+        finally
+        {
+            if (attack != null) Call(combat, "OnDisable");
+            Object.DestroyImmediate(attack);
+            Object.DestroyImmediate(controls);
+            input.TearDown();
+        }
+    }
+
     // Small bodies keep about the old 1.4 centre-to-centre reach; a big one (the boss) is hit from its side.
     [Test]
     public void SwingReachIsMeasuredToTheTargetsSurface()

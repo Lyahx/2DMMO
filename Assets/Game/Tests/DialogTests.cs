@@ -232,6 +232,8 @@ public class DialogTests
     {
         var input = new InputTestFixture();
         input.Setup();
+        InputAction attack = null;
+        bool attackWasEnabled = false;
         try
         {
             var kb = InputSystem.AddDevice<Keyboard>();
@@ -242,6 +244,9 @@ public class DialogTests
             foreach (var (field, action) in new[] { ("move", "Move"), ("interact", "Interact"), ("click", "Attack"), ("close", "Pause") })
                 so.FindProperty(field).objectReferenceValue = refs.Single(r => r.name == "Player/" + action);
             so.ApplyModifiedPropertiesWithoutUndo();
+            attack = refs.Single(r => r.name == "Player/Attack").action;
+            attackWasEnabled = attack.enabled;
+            attack.Enable(); // Normally owned by HeroCombat.
             var flags = BindingFlags.Instance | BindingFlags.NonPublic;
             typeof(DialogBox).GetMethod("OnEnable", flags).Invoke(dialog, null);
             var openedFrame = typeof(DialogBox).GetField("openedFrame", flags);
@@ -276,7 +281,7 @@ public class DialogTests
             picked = -1;
             dialog.Open("Tüccar Bora", Lines, Shop, i => picked = i);
             Press(kb.eKey);
-            Press(kb.eKey);
+            Press(mouse.leftButton);
             Assert.IsTrue(dialog.Choosing);
             Press(kb.escapeKey);
             Assert.IsFalse(dialog.IsOpen, "Esc closes");
@@ -286,6 +291,7 @@ public class DialogTests
         finally
         {
             typeof(DialogBox).GetMethod("OnDisable", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(dialog, null);
+            if (!attackWasEnabled) attack?.Disable();
             input.TearDown();
         }
     }
