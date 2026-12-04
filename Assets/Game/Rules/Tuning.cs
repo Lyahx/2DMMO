@@ -41,6 +41,7 @@ namespace Game.Rules
         public const int StartPotions = 3;
         public const float PotionHealFraction = 0.4f; // of max health, rounded to the nearest whole point
         public const float PotionCooldown = 1f;       // game seconds, like the skill cooldowns
+        public const int PotionPrice = 20;            // the shop (stage 4b)
 
         // Progression (stage 4b)
         public const int MaxLevel = 10;

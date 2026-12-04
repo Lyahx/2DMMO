@@ -21,6 +21,7 @@ namespace Game.Rules
         public static int Gold { get; private set; }
         public static Inventory Inventory { get; private set; } = new Inventory();
         public static Progression Progression { get; private set; } = new Progression();
+        public static Quests Quests { get; private set; } = new Quests();
 
         public static void AddGold(int amount)
         {
@@ -44,6 +45,7 @@ namespace Game.Rules
             Gold = 0;
             Inventory = new Inventory();
             Progression = new Progression();
+            Quests = new Quests();
         }
     }
 }

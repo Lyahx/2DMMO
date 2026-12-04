@@ -64,6 +64,15 @@ namespace Game.Rules
             return true;
         }
 
+        /// <summary>Takes from this one slot (the shop sells what was clicked). False, and nothing taken, when it holds fewer.</summary>
+        public bool RemoveAt(int slot, int count = 1)
+        {
+            if (count <= 0) throw new ArgumentOutOfRangeException(nameof(count));
+            if (_slots[slot] is not ItemStack s || s.Count < count) return false;
+            _slots[slot] = s.Count == count ? null : new ItemStack(s.Item, s.Count - count);
+            return true;
+        }
+
         public int Count(ItemId item)
         {
             int n = 0;
