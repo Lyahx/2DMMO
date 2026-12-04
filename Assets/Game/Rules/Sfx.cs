@@ -7,7 +7,7 @@ namespace Game.Rules
     public enum SfxId { Swing, Hit, HeavyHit, Dodge, Dash, Spin, PowerCharge, PowerStrike, HeroHurt, EnemyDeath,
         BoarPaw, BoarCharge, BoarCrash, BowDraw, ArrowLoose, ArrowBreak, BossRoar, RootStrike, Quake, Rain, BossDeath,
         SpringHeal, ChestOpen, WallShut, WallOpen, GateOpen, CrystalMenu, Teleport, DialogBlip,
-        PotionDrink, PotionDeny, LevelUp, GoldPickup, ItemPickup }
+        PotionDrink, PotionDeny, LevelUp, GoldPickup, ItemPickup, Equip }
 
     /// <summary>A trimmed sfxr voice. Slide is octaves per second (negative falls). Times are seconds.</summary>
     public struct SfxParams
@@ -67,6 +67,8 @@ namespace Game.Rules
             ArpStep = 1.335f, ArpTime = 0.05f }; // a coin's clink: two quick high notes, a fourth apart
         public static readonly SfxParams ItemPickup = new SfxParams { Wave = Wave.Square, Frequency = 520f, Slide = 2f, Duty = 0.25f, Attack = 0.01f, Sustain = 0.06f, Decay = 0.1f, Volume = 0.3f }; // a short rising tone
 
+        public static readonly SfxParams Equip = new SfxParams { Wave = Wave.Noise, Frequency = 2500f, Slide = -3f, Sustain = 0.01f, Decay = 0.05f, Volume = 0.35f }; // a short "tak" as gear goes on or off
+
         public static SfxParams Of(SfxId id) => id switch
         {
             SfxId.Swing => Swing,
@@ -103,6 +105,7 @@ namespace Game.Rules
             SfxId.LevelUp => LevelUp,
             SfxId.GoldPickup => GoldPickup,
             SfxId.ItemPickup => ItemPickup,
+            SfxId.Equip => Equip,
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, null),
         };
 

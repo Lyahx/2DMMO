@@ -329,6 +329,7 @@ public class DioramaSceneTests
         Assert.AreEqual(UnityEngine.UIElements.PanelScaleMode.ConstantPixelSize, panel.scaleMode);
         Assert.AreSame(Root("Hero").GetComponent<HeroCombat>(), Field(hudGo.GetComponent<Hud>(), "hero"));
         Assert.IsNotNull(hudGo.GetComponent<DialogBox>(), "the shared HUD carries the dialog box");
+        Assert.IsNotNull(hudGo.GetComponent<InventoryPanel>(), "and the inventory panel");
     }
 
     [Test]

@@ -328,6 +328,106 @@
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 
+/* The inventory on I (InventoryPanel), in the travel menu's frame: worn gear, stats and gold left, the 5 x 4 bag right. */
+.inv-body {
+    flex-direction: row;
+}
+
+.inv-left {
+    width: 66px;
+    margin-right: 6px;
+}
+
+.inv-row {
+    flex-direction: row;
+    margin-bottom: 3px;
+}
+
+.inv-grid {
+    width: 110px;
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.inv-slot {
+    width: 20px;
+    height: 20px;
+    margin: 1px;
+    background-image: url("project://database/Assets/Art/Ui/ui_inv_slot.png");
+}
+
+/* the 16 px item icon inside the slot's frame */
+.inv-icon {
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 16px;
+    height: 16px;
+}
+
+/* nothing worn: the faint silhouette of the slot's gear */
+.inv-weapon.inv-empty {
+    background-image: url("project://database/Assets/Art/Ui/ui_equip_weapon.png");
+}
+
+.inv-armor.inv-empty {
+    background-image: url("project://database/Assets/Art/Ui/ui_equip_armor.png");
+}
+
+/* after the silhouettes: the hovered slot gets the gold frame */
+.inv-slot:hover {
+    background-image: url("project://database/Assets/Art/Ui/ui_inv_slot_sel.png");
+}
+
+.inv-stat {
+    padding: 0;
+    margin: 0;
+    font-size: 9px;
+    color: rgb(255, 255, 255);
+    text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
+
+.inv-gold-row {
+    margin-top: 3px;
+    align-items: center;
+}
+
+.inv-gold {
+    width: 10px;
+    height: 10px;
+    margin-right: 3px;
+    background-image: url("project://database/Assets/Art/Ui/ui_gold.png");
+}
+
+/* the item's name, stat and price beside the hovered slot (InventoryPanel places it) */
+.inv-tip {
+    position: absolute;
+    display: none;
+    padding: 4px 5px 5px 5px;
+    background-image: url("project://database/Assets/Art/Ui/ui_tooltip.png");
+    -unity-slice-left: 4;
+    -unity-slice-right: 4;
+    -unity-slice-top: 4;
+    -unity-slice-bottom: 4;
+}
+
+.inv-tip-name {
+    padding: 0;
+    margin: 0;
+    font-size: 9px;
+    -unity-font-style: bold;
+    color: rgb(255, 214, 120);
+    text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
+
+.inv-tip-text {
+    padding: 0;
+    margin: 0;
+    font-size: 7px;
+    color: rgb(255, 255, 255);
+    text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
+
 /* Travel's black cover over everything; Hud sets its opacity. */
 .fade {
     position: absolute;

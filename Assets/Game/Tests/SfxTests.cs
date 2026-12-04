@@ -148,6 +148,15 @@ public class SfxTests
         Assert.Less(item.Frequency, gold.Frequency);
     }
 
+    // Stage 4b: wearing or taking off gear in the inventory: a short "tak", a noise click, not a tone like the pickups
+    [Test]
+    public void EquipIsAShortClick()
+    {
+        var p = Sfx.Of(SfxId.Equip);
+        Assert.Less(p.Attack + p.Sustain + p.Decay, 0.1f);
+        Assert.AreEqual(Wave.Noise, p.Wave);
+    }
+
     [Test]
     public void SwingStepsDifferInPitch()
     {

@@ -74,6 +74,36 @@
                 <ui:Label name="dialogText" class="dialog-text" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:VisualElement name="inventory" class="menu" picking-mode="Ignore">
+            <ui:VisualElement class="menu-panel">
+                <ui:Label text="Envanter" class="menu-title" picking-mode="Ignore" />
+                <ui:VisualElement class="inv-body" picking-mode="Ignore">
+                    <ui:VisualElement class="inv-left" picking-mode="Ignore">
+                        <ui:VisualElement class="inv-row" picking-mode="Ignore">
+                            <ui:VisualElement name="invWeapon" class="inv-slot inv-weapon">
+                                <ui:VisualElement class="inv-icon" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                            <ui:VisualElement name="invArmor" class="inv-slot inv-armor">
+                                <ui:VisualElement class="inv-icon" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                        </ui:VisualElement>
+                        <ui:Label name="invLevel" class="inv-stat" picking-mode="Ignore" />
+                        <ui:Label name="invXp" class="inv-stat" picking-mode="Ignore" />
+                        <ui:Label name="invHp" class="inv-stat" picking-mode="Ignore" />
+                        <ui:Label name="invAttack" class="inv-stat" picking-mode="Ignore" />
+                        <ui:VisualElement class="inv-row inv-gold-row" picking-mode="Ignore">
+                            <ui:VisualElement class="inv-gold" picking-mode="Ignore" />
+                            <ui:Label name="invGold" class="inv-stat" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:VisualElement name="invSlots" class="inv-grid" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="invTip" class="inv-tip" picking-mode="Ignore">
+                <ui:Label name="invTipName" class="inv-tip-name" picking-mode="Ignore" />
+                <ui:Label name="invTipText" class="inv-tip-text" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
         <ui:VisualElement name="fade" class="fade" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

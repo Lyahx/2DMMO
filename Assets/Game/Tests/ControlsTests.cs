@@ -21,7 +21,9 @@ public class ControlsTests
         ("Potion", new[] { "<Keyboard>/q" }),
         ("Interact", new[] { "<Keyboard>/e", "<Keyboard>/enter" }), // Enter also picks in the travel menu
         ("Pause", new[] { "<Keyboard>/escape" }),
+        ("Inventory", new[] { "<Keyboard>/i" }),
     };
+    static readonly string[] NoGamepadYet = { "Inventory" }; // spec: the inventory's gamepad button comes later
 
     [Test]
     public void EveryV1ActionIsBound()
@@ -37,6 +39,7 @@ public class ControlsTests
             Assert.IsNotNull(action, name);
             var paths = action.bindings.Select(b => b.path).ToList();
             foreach (var key in keys) CollectionAssert.Contains(paths, key, $"{name} keyboard/mouse");
+            if (NoGamepadYet.Contains(name)) continue;
             Assert.IsTrue(paths.Any(p => p.StartsWith("<Gamepad>/", StringComparison.Ordinal)), $"{name} has no gamepad binding");
         }
         CollectionAssert.Contains(map.FindAction("Potion").bindings.Select(b => b.path).ToList(), "<Gamepad>/dpad/up");

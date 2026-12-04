@@ -269,6 +269,13 @@ public class KasabaSceneTests
         so = new SerializedObject(dialog);
         foreach (var (field, action) in new[] { ("interact", "Interact"), ("click", "Attack"), ("close", "Pause") })
             Assert.AreEqual(action, ((UnityEngine.InputSystem.InputActionReference)so.FindProperty(field).objectReferenceValue).action.name, field);
+        var inventory = Root("Hud").GetComponent<InventoryPanel>();
+        Assert.IsNotNull(inventory, "the inventory panel on I");
+        so = new SerializedObject(inventory);
+        foreach (var (field, action) in new[] { ("toggle", "Inventory"), ("close", "Pause") })
+            Assert.AreEqual(action, ((UnityEngine.InputSystem.InputActionReference)so.FindProperty(field).objectReferenceValue).action.name, field);
+        Assert.AreSame(combat, so.FindProperty("hero").objectReferenceValue);
+        Assert.AreSame(AssetDatabase.LoadAssetAtPath<FxSprites>("Assets/Game/Data/FxSprites.asset"), so.FindProperty("sprites").objectReferenceValue, "the item icons");
         Assert.IsNotNull(Root("NavMesh").GetComponent<NavMeshSurface>().navMeshData);
         Assert.AreEqual("Kasaba_NavMesh", Path.GetFileNameWithoutExtension(AssetDatabase.GetAssetPath(Root("NavMesh").GetComponent<NavMeshSurface>().navMeshData)));
     }

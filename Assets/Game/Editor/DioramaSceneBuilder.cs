@@ -91,6 +91,7 @@ public static class DioramaSceneBuilder
         public readonly InputActionReference Attack = ActionReference("Player/Attack"), Dodge = ActionReference("Player/Dodge");
         public readonly InputActionReference Skill1 = ActionReference("Player/Skill1"), Skill2 = ActionReference("Player/Skill2"), Skill3 = ActionReference("Player/Skill3");
         public readonly InputActionReference Interact = ActionReference("Player/Interact"), Pause = ActionReference("Player/Pause"), Potion = ActionReference("Player/Potion");
+        public readonly InputActionReference Inventory = ActionReference("Player/Inventory");
         public readonly Material Grass = LitMaterial("Ground_Grass", ArtDir + "tex_grass.png", Vector2.one * GroundSize * TilesPerUnit);
         public readonly Material Dirt = LitMaterial("Ground_Dirt", ArtDir + "tex_dirt.png", new Vector2(PathWidth, GroundSize) * TilesPerUnit);
         public readonly VisualTreeAsset HudTree = Load<VisualTreeAsset>(UiDir + "Hud.uxml");
@@ -562,6 +563,11 @@ public static class DioramaSceneBuilder
         SetRef(dialog, "interact", inputs.Interact);
         SetRef(dialog, "click", inputs.Attack);
         SetRef(dialog, "close", inputs.Pause);
+        var inventory = go.AddComponent<InventoryPanel>(); // I; the bag's icons are the drops' (FxSprites.items)
+        SetRef(inventory, "toggle", inputs.Inventory);
+        SetRef(inventory, "close", inputs.Pause);
+        SetRef(inventory, "hero", hero);
+        SetRef(inventory, "sprites", inputs.Fx);
     }
 
     // The travel crystal (town square, Kat1's start): its shimmer frames and the E that opens the travel menu. The caller
