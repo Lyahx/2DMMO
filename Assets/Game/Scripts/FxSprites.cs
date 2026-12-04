@@ -15,4 +15,9 @@ public class FxSprites : ScriptableObject
     public Sprite[] teleport; // 4 frames, 32x64: the travel's light column on arrival
     public Sprite[] heal;     // 4 frames, 32x32: green crosses rising from a potion
     public Sprite[] levelup;  // 5 frames, 32x64: the level-up's gold column and ground ring
+    // Drops (Pickup). Not fx_, so pivoted at their feet.
+    public Sprite[] pickup;   // 3 frames, 16x16: the sparkle as a drop is picked up (fx_, centred)
+    public Sprite[] coin, pile; // 4 frames each, 16x16: gold glinting, one coin (1-9) or a pile
+    public Sprite[] items;    // by ItemId: the same 16x16 icons the UI shows
+    public Sprite shadow;     // the contact shadow blob under a drop
 }

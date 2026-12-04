@@ -134,6 +134,20 @@ public class SfxTests
             Assert.AreEqual(p.ArpStep, (float)Crossings(step) / Crossings(step - 1), 0.15f, $"step {step}");
     }
 
+    // Stage 4b: picking up gold is a short bright clink (two quick high notes), an item a short rising tone; both short so a
+    // pile of drops picked up together does not drag.
+    [Test]
+    public void PickupSoundsAreShortAndBright()
+    {
+        var gold = Sfx.Of(SfxId.GoldPickup);
+        var item = Sfx.Of(SfxId.ItemPickup);
+        foreach (var p in new[] { gold, item }) Assert.Less(p.Attack + p.Sustain + p.Decay, 0.25f);
+        Assert.Greater(gold.Frequency, 1000f, "a clink");
+        Assert.Greater(gold.ArpStep, 1f, "two notes up");
+        Assert.Greater(item.Slide, 0f, "rising");
+        Assert.Less(item.Frequency, gold.Frequency);
+    }
+
     [Test]
     public void SwingStepsDifferInPitch()
     {

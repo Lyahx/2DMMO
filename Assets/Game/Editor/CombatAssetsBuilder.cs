@@ -62,6 +62,11 @@ public static class CombatAssetsBuilder
         fx.teleport = Strip("Fx", "fx_teleport", 4);
         fx.heal = Strip("Fx", "fx_heal", 4);
         fx.levelup = Strip("Fx", "fx_levelup", 5);
+        fx.pickup = Strip("Fx", "fx_pickup", 3);
+        fx.coin = Strip("Items", "spr_gold_coin", 4);
+        fx.pile = Strip("Items", "spr_gold_pile", 4);
+        fx.items = System.Array.ConvertAll((Game.Rules.ItemId[])System.Enum.GetValues(typeof(Game.Rules.ItemId)), id => LoadSprite("Ui/" + Game.Rules.Items.Get(id).Icon));
+        fx.shadow = LoadSprite("Diorama/spr_shadow_blob");
         fx.markLine = new[] { LoadSprite("Fx/fx_mark_cone_line"), LoadSprite("Fx/fx_mark_ring_line"), LoadSprite("Fx/fx_mark_circle_line") };
         fx.markFill = new[] { LoadSprite("Fx/fx_mark_cone_fill"), LoadSprite("Fx/fx_mark_ring_fill"), LoadSprite("Fx/fx_mark_circle_fill") };
         fx.rain = new[] { LoadSprite("Fx/fx_leaf_0"), LoadSprite("Fx/fx_leaf_1"), LoadSprite("Fx/fx_fruit") };

@@ -11,6 +11,8 @@ public class HitFx : MonoBehaviour
 
     [SerializeField] FxSprites sprites;
 
+    public FxSprites Sprites => sprites; // Pickup draws its gold and item icons from here
+
     /// <summary>Lays the trail art flat (face up) with its front, +X in the art, along the world facing. The camera's yaw plays no part.</summary>
     public static Quaternion SlashRotation(Vector3 facing) =>
         Quaternion.Euler(0f, Mathf.Atan2(-facing.z, facing.x) * Mathf.Rad2Deg, 0f) * Quaternion.Euler(90f, 0f, 0f);
@@ -54,6 +56,10 @@ public class HitFx : MonoBehaviour
         go.transform.SetParent(hero, true);
         return go;
     }
+
+    // The sparkle where a drop was picked up.
+    public GameObject Pickup(Vector3 point) =>
+        SpriteFx.Spawn("Pickup", sprites.pickup, Tuning.PickupFxSeconds, Forward(point), Quaternion.identity, true);
 
     public GameObject Number(int damage, Vector3 point, Color color) =>
         DamageNumber.Spawn(sprites.digits, damage, Forward(point), color);

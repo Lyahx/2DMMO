@@ -1,8 +1,8 @@
 using Game.Rules;
 using UnityEngine;
 
-// Opens once with E: the open sprite, a spark and a thud, then it takes no more presses (the hint goes). What it holds
-// comes in Aşama 4b. Opened lasts the run (Session): Kat1 loads it open again, quietly. No saves yet.
+// Opens once with E: the open sprite, a spark and a thud, and Loot.Chest (30 gold, the steel sword) hops out; then it takes
+// no more presses (the hint goes). Opened lasts the run (Session): Kat1 loads it open again, quietly and empty. No saves yet.
 [RequireComponent(typeof(SpriteRenderer))]
 public class Chest : Interactable
 {
@@ -25,6 +25,7 @@ public class Chest : Interactable
         Show();
         Session.ChestOpened = true;
         SfxPlayer.Play(SfxId.ChestOpen);
+        Pickup.Reward(Loot.Chest, transform.position, hero);
         var fx = hero.GetComponent<HitFx>();
         if (fx != null) fx.Spark(transform.position + Vector3.up * SparkHeight);
     }

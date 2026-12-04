@@ -48,6 +48,8 @@ public class HitFeelTests
         foreach (var o in Object.FindObjectsByType<HitStop>()) Object.DestroyImmediate(o.gameObject);
         foreach (var o in Object.FindObjectsByType<SpriteFx>()) Object.DestroyImmediate(o.gameObject);
         foreach (var o in Object.FindObjectsByType<DamageNumber>()) Object.DestroyImmediate(o.gameObject);
+        foreach (var o in Object.FindObjectsByType<Pickup>()) Object.DestroyImmediate(o.gameObject); // kills drop loot and XP (Stage 4b)
+        Session.Reset();
         Time.timeScale = 1f;
         Physics.IgnoreLayerCollision(HeroCombat.HeroLayer, HeroCombat.EnemyLayer, false);
     }

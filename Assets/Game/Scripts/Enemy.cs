@@ -3,7 +3,8 @@ using UnityEngine;
 using UnityEngine.AI;
 
 // One enemy body. EnemyBrain decides; this moves the CharacterController by the brain's state, lands the lunge on the
-// hero (once per lunge), takes hits (HeroCombat flashes it; knockback and launch are here) and melts away on death.
+// hero (once per lunge), takes hits (HeroCombat flashes it; knockback and launch are here) and melts away on death,
+// giving its XP, gold and loot once as it dies (Pickup.Reward; the slime hunt counts it).
 // Its home is the parent EnemySpawn, which also brings it back. Tick runs on scaled time, so hit-stop freezes it.
 // Chase and return walk a NavMesh path (no NavMeshAgent: the CharacterController still moves the body); the windup and
 // lunge go straight on purpose. Enemies closer than SeparationRadius push each other apart.
@@ -154,6 +155,9 @@ public class Enemy : MonoBehaviour, IHittable
             SfxPlayer.Play(SfxId.EnemyDeath);
             Controller.enabled = false; // nothing bumps into or swings at a melting body
             deadFor = 0f;
+            var foe = (Foe)(int)species; // the dead take no hits (dealt is 0), so this runs once per death
+            Session.Quests.OnKill(foe);
+            Pickup.Reward(Loot.Roll(foe, Pickup.Dice), transform.position, hero);
         }
         else Brain.Hit(); // cuts a windup or lunge
 

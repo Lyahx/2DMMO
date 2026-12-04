@@ -12,6 +12,7 @@ using N = System.Numerics;
 public class Boss : MonoBehaviour, IHittable
 {
     const float HurtShow = 0.2f; // the hurt frame after a landed blow, while it waits between patterns
+    const float DropAhead = 1.5f; // its reward falls this far in front of the trunk (towards the camera), not behind the tree
 
     [SerializeField] SpriteRenderer body;
     [SerializeField] FxSprites fx; // markLine, markFill, rain
@@ -170,6 +171,7 @@ public class Boss : MonoBehaviour, IHittable
         DropColliders();
         Session.BossDefeated = true;
         SfxPlayer.Play(SfxId.BossDeath);
+        Pickup.Reward(Loot.Roll(Foe.Boss, Pickup.Dice), transform.position + Vector3.back * DropAhead, hero); // once: StayDead never falls
     }
 
     void DropColliders()

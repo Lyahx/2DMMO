@@ -73,6 +73,8 @@ public class BossFightTests
         foreach (var p in Object.FindObjectsByType<Projectile>()) Object.DestroyImmediate(p.gameObject);
         foreach (var o in Object.FindObjectsByType<HitStop>()) Object.DestroyImmediate(o.gameObject);
         Time.timeScale = 1f;
+        foreach (var o in Object.FindObjectsByType<Pickup>()) Object.DestroyImmediate(o.gameObject); // kills drop loot and XP (Stage 4b)
+        Session.Reset();
         Physics.IgnoreLayerCollision(HeroCombat.HeroLayer, HeroCombat.EnemyLayer, false);
     }
 
@@ -246,7 +248,7 @@ public class BossFightTests
         Ticks(120);
         Assert.AreEqual(BossState.Dead, boss.State);
         Assert.AreEqual(0, Live);
-        Assert.AreEqual(Tuning.HeroMaxHp, HeroHp);
+        Assert.AreEqual(hero.Health.Max, HeroHp, "no blow after death (its XP levelled the hero up: a higher max, full)");
         Assert.AreEqual(1, Deaths());
     }
 
@@ -603,7 +605,7 @@ public class BossFightTests
         Assert.AreEqual(1, ear.Heard.Count(id => id == SfxId.BossRoar));
         Assert.AreEqual(Tuning.ShakeRoar, rig.Shake.Amplitude, 1e-5f, "the roar's shake (the rig ticks it in LateUpdate)");
         boss.TakeHit(new HitInfo { damage = Tuning.BossHp });
-        Assert.AreEqual(SfxId.BossDeath, ear.Heard.Last());
+        Assert.AreEqual(SfxId.BossDeath, ear.Heard.Last(id => id != SfxId.LevelUp), "(its 300 XP levels the hero up after)");
         CollectionAssert.DoesNotContain(ear.Heard, SfxId.EnemyDeath);
         CollectionAssert.DoesNotContain(ear.Heard, SfxId.HeavyHit);
     }
@@ -624,7 +626,7 @@ public class BossFightTests
         ear.Heard.Clear();
         boss.TakeHit(new HitInfo { damage = Tuning.BossHp });
         Step(150);
-        CollectionAssert.AreEquivalent(new[] { SfxId.BossDeath, SfxId.WallOpen, SfxId.GateOpen }, ear.Heard, "each once");
+        CollectionAssert.AreEquivalent(new[] { SfxId.BossDeath, SfxId.WallOpen, SfxId.GateOpen }, ear.Heard.Where(id => id != SfxId.LevelUp), "each once (and the reward's level-up)");
     }
 
     [Test]

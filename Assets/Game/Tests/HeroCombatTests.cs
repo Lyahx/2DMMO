@@ -48,6 +48,8 @@ public class HeroCombatTests
         // a landed swing requests a hit-stop that nothing ticks in EditMode: never leave time frozen (final review)
         foreach (var o in Object.FindObjectsByType<HitStop>()) Object.DestroyImmediate(o.gameObject);
         Time.timeScale = 1f;
+        foreach (var o in Object.FindObjectsByType<Pickup>()) Object.DestroyImmediate(o.gameObject); // kills drop loot and XP (Stage 4b)
+        Session.Reset();
     }
 
     Dummy PlaceTarget(Vector3 offset)

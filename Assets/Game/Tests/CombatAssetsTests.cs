@@ -1,3 +1,4 @@
+using Game.Rules;
 using System.Linq;
 using System.Reflection;
 using NUnit.Framework;
@@ -157,6 +158,12 @@ public class CombatAssetsTests
         foreach (var sprite in fx.heal) Assert.IsNotNull(sprite);
         Assert.AreEqual(5, fx.levelup.Length, "the level-up's gold column");
         foreach (var sprite in fx.levelup) Assert.IsNotNull(sprite);
+        Assert.AreEqual(3, fx.pickup.Length, "the pickup sparkle");
+        CollectionAssert.AreEqual(new[] { "spr_gold_coin_0", "spr_gold_coin_1", "spr_gold_coin_2", "spr_gold_coin_3" }, fx.coin.Select(s => s.name));
+        CollectionAssert.AreEqual(new[] { "spr_gold_pile_0", "spr_gold_pile_1", "spr_gold_pile_2", "spr_gold_pile_3" }, fx.pile.Select(s => s.name));
+        var ids = (ItemId[])System.Enum.GetValues(typeof(ItemId)); // by ItemId: the same icon the UI shows
+        CollectionAssert.AreEqual(ids.Select(id => Items.Get(id).Icon), fx.items.Select(s => s.name));
+        Assert.AreEqual("spr_shadow_blob", fx.shadow.name);
         Assert.AreEqual(10, fx.digits.Length);
         foreach (var group in new[] { fx.slash, fx.charge, fx.spark, fx.digits })
             foreach (var sprite in group) Assert.IsNotNull(sprite);

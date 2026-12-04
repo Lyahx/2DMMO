@@ -69,3 +69,27 @@ MonoBehaviour:
   - {fileID: 21300000, guid: ea31f2fb6dc99489792902f236ebbdda, type: 3}
   - {fileID: 21300000, guid: f829d7fec63614935b144fdf898a6a16, type: 3}
   - {fileID: 21300000, guid: bdb62a157022344e1876aec129129435, type: 3}
+  pickup:
+  - {fileID: 21300000, guid: f623208fbcfe140a49766eba7bf44118, type: 3}
+  - {fileID: 21300000, guid: 63b0241c99a8a475cbc8c21276ed9eb0, type: 3}
+  - {fileID: 21300000, guid: 0535de42c1182428e9b3e9fb978083a4, type: 3}
+  coin:
+  - {fileID: 21300000, guid: 3457bb81ab0044e15a349f36b1cf2fd6, type: 3}
+  - {fileID: 21300000, guid: 26fc41a05f44a459cbc9076c6dc64cd1, type: 3}
+  - {fileID: 21300000, guid: fd0f6b20de0a5436e848cab4b84e6b8f, type: 3}
+  - {fileID: 21300000, guid: bd0d149db690b4206a74f0fa923d4efc, type: 3}
+  pile:
+  - {fileID: 21300000, guid: a82ddefec483044dd9b5f14577fed40f, type: 3}
+  - {fileID: 21300000, guid: 1e47e1b10b6c54a9da15ddea50e6b331, type: 3}
+  - {fileID: 21300000, guid: e15fcbdf94f694f6c81398252cead73b, type: 3}
+  - {fileID: 21300000, guid: 0654db137147a4ae09b8b90277832aae, type: 3}
+  items:
+  - {fileID: 21300000, guid: fb0033659eb074f4fbef82ea37f4121d, type: 3}
+  - {fileID: 21300000, guid: 92601809756f344b4bffae9f7a4d9e20, type: 3}
+  - {fileID: 21300000, guid: 8fe2d1c290ee04d29bf68599039cdf2d, type: 3}
+  - {fileID: 21300000, guid: f8e6aecfcaa444721ae7c2826d7f8669, type: 3}
+  - {fileID: 21300000, guid: 88ece0c74dfbc44798e0d68d34a416b5, type: 3}
+  - {fileID: 21300000, guid: ff72c04ca814f4b46a938d7ff05d57f4, type: 3}
+  - {fileID: 21300000, guid: 4db7a21134ece4c0e9e0b4e9751c5624, type: 3}
+  - {fileID: 21300000, guid: 2163c3776e64f495cbca10fd26655724, type: 3}
+  shadow: {fileID: 21300000, guid: 1f8659cfced9442ec9228abdaf1d6555, type: 3}

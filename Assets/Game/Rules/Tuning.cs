@@ -156,5 +156,15 @@ namespace Game.Rules
         public const float TeleportFxSeconds = 0.8f;  // the light column on arrival, mostly after the fade-in
         public const float HealFxSeconds = 0.6f;      // the potion's rising green crosses
         public const float LevelUpSeconds = 1.5f;     // the level-up's gold column and its "Seviye N!" over the head
+
+        // Drops (Stage 4b): gold and items hop out of a kill or the chest and lie on the floor until the hero walks over them.
+        public const float PickupLife = 60f;          // seconds on the floor...
+        public const float PickupBlink = 5f;          // ...blinking for the last of them
+        public const float PickupReach = 0.8f;        // the hero picks it up this close (flat distance)
+        public const float PickupHopMin = 0.5f;       // it lands this far from where it fell, in a random direction...
+        public const float PickupHopMax = 1.2f;
+        public const float PickupHopTime = 0.35f;     // ...along an arc this long
+        public const float PickupFxSeconds = 0.3f;    // the sparkle as it is picked up
+        public const float WarnSeconds = 1.5f;        // a short HUD warning ("Envanter dolu")
     }
 }

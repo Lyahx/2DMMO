@@ -3,7 +3,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 // Bottom-left health bar with the XP bar and "Sv N" under it, the five cooldown slots (Space roll, 1 dash, 2 spin, 3 power, Q potion with Session's count; a skill below its level dimmed under a lock), the E hint over
-// HeroInteract's target, "Seviye N!" over the hero as it levels up, the boss's bar at the top while its fight is on, and the travel's black cover (Travel.Black). Reads HeroCombat every frame, no events. Sizes are art pixels (see Hud.uss); widths and heights are whole pixels so edges stay crisp.
+// HeroInteract's target, "Seviye N!" over the hero as it levels up, a short warning over the slots (Warn), the boss's bar at the top while its fight is on, and the travel's black cover (Travel.Black). Reads HeroCombat every frame, no events. Sizes are art pixels (see Hud.uss); widths and heights are whole pixels so edges stay crisp.
 [DefaultExecutionOrder(-200)] // Awake before the UIDocument enables, so it starts on this Hud's own panel copy
 public class Hud : MonoBehaviour
 {
@@ -17,7 +17,7 @@ public class Hud : MonoBehaviour
     [SerializeField] Boss boss;
 
     VisualElement fill, xpFill, hint, bossBar, bossFill, fade, potionIcon;
-    Label potionCount, levelText, levelUp;
+    Label potionCount, levelText, levelUp, warning;
     // the skill slots' (1-3) icon, lock and level; null for the roll and the potion, which never lock
     readonly VisualElement[] icons = new VisualElement[5], locks = new VisualElement[5];
     readonly Label[] lockLevels = new Label[5];
@@ -61,6 +61,7 @@ public class Hud : MonoBehaviour
         xpFill = root.Q("xpFill");
         levelText = root.Q<Label>("levelText");
         levelUp = root.Q<Label>("levelUp");
+        warning = root.Q<Label>("warning");
         for (int i = 0; i < SlotNames.Length; i++)
         {
             var slot = root.Q(SlotNames[i]);
@@ -74,6 +75,16 @@ public class Hud : MonoBehaviour
         }
     }
 
+    /// <summary>A short line over the hotbar for WarnSeconds ("Envanter dolu"); a new one replaces it.</summary>
+    public void Warn(string text)
+    {
+        Warning = text;
+        WarnLeft = Tuning.WarnSeconds;
+    }
+
+    public string Warning { get; private set; }
+    public float WarnLeft { get; private set; }
+
     public void Bind(HeroCombat combat, Boss guardian = null)
     {
         hero = combat;
@@ -84,6 +95,12 @@ public class Hud : MonoBehaviour
     public void Refresh(float dt)
     {
         if (fade != null) fade.style.opacity = Travel.Black;
+        WarnLeft = Mathf.Max(0f, WarnLeft - dt);
+        if (warning != null)
+        {
+            warning.visible = WarnLeft > 0f;
+            warning.text = Warning;
+        }
         if (hero == null || fill == null) return;
         fill.style.width = Mathf.CeilToInt(FillWidth * (float)hero.Health.Current / hero.Health.Max); // 1 hp still shows
         for (int i = 0; i < covers.Length; i++)

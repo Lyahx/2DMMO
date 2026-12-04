@@ -60,6 +60,7 @@
             <ui:Label name="bossName" text="Ağaç Koruyucu" class="hud-boss-name" picking-mode="Ignore" />
         </ui:VisualElement>
         <ui:Label name="levelUp" class="hud-key hud-levelup" picking-mode="Ignore" />
+        <ui:Label name="warning" class="hud-key hud-warning" picking-mode="Ignore" />
         <ui:Label name="interactHint" text="E" class="hud-key hud-hint" picking-mode="Ignore" />
         <ui:VisualElement name="travelMenu" class="menu" picking-mode="Ignore">
             <ui:VisualElement class="menu-panel">

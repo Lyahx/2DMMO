@@ -59,6 +59,8 @@ public class EnemyTests
         foreach (var o in Object.FindObjectsByType<HitStop>()) Object.DestroyImmediate(o.gameObject);
         foreach (var o in Object.FindObjectsByType<Projectile>()) Object.DestroyImmediate(o.gameObject);
         Time.timeScale = 1f;
+        foreach (var o in Object.FindObjectsByType<Pickup>()) Object.DestroyImmediate(o.gameObject); // kills drop loot and XP (Stage 4b)
+        Session.Reset();
         Physics.IgnoreLayerCollision(HeroCombat.HeroLayer, HeroCombat.EnemyLayer, false);
     }
 
