@@ -169,5 +169,8 @@ namespace Game.Rules
         public const float SavedSeconds = 1.5f;       // the HUD's "Kaydedildi" in the corner after a save
         public const float DeathScreenSeconds = 2.5f; // real seconds of "Yenildin" before the travel to town
         public const double DeathGoldLoss = 0.10;     // share of the gold a death takes, rounded down
+
+        // Settings (Stage 5a): the volumes' defaults, 0..100, before the player moves a slider (SettingsPanel)
+        public const int MasterVolume = 100, SfxVolume = 70, MusicVolume = 70;
     }
 }

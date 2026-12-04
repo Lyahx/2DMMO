@@ -5,7 +5,8 @@ using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 // A column of menu buttons (the crystal's places, a dialog's choices): a mouse click picks one, W/S (the stick) moves the
-// highlight once per push, round the ends, skipping greyed ones. The owner reads E/Enter and calls its own pick.
+// highlight once per push, round the ends, skipping greyed ones. The owner reads E/Enter and calls its own pick. The buttons
+// never take focus: UI Toolkit's own navigation would move a clicked one with W/S and click it again on Enter.
 public sealed class ChoiceList
 {
     readonly VisualElement list;
@@ -25,7 +26,7 @@ public sealed class ChoiceList
         for (int i = 0; i < labels.Count; i++)
         {
             int index = i;
-            var item = new Button(() => pick(index)) { text = labels[i] };
+            var item = new Button(() => pick(index)) { text = labels[i], focusable = false }; // no UI Toolkit W/S or Enter besides ours
             item.AddToClassList("menu-item");
             list.Add(item);
             items.Add(item);

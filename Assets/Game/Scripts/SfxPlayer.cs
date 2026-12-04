@@ -10,7 +10,8 @@ public class SfxPlayer : MonoBehaviour
 {
     const int SampleRate = 44100;
 
-    [SerializeField, Range(0f, 1f)] float master = 0.7f; // the Esc menu's volume (Stage 4)
+    /// <summary>The sounds' level, 0..1: the settings' "Efekt" (SettingsPanel).</summary>
+    public static float Volume = Tuning.SfxVolume / 100f;
 
     static SfxPlayer current;
     readonly Dictionary<(SfxId, float), AudioClip> clips = new Dictionary<(SfxId, float), AudioClip>();
@@ -28,7 +29,7 @@ public class SfxPlayer : MonoBehaviour
 #if UNITY_EDITOR
         Played.Add(id);
 #endif
-        current.source.PlayOneShot(current.Clip(id, pitch), current.master);
+        current.source.PlayOneShot(current.Clip(id, pitch), Volume);
     }
 
     void OnEnable()

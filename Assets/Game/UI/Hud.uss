@@ -297,6 +297,56 @@
     opacity: 1;
 }
 
+/* Stage 5a: the settings' volume sliders (SettingsPanel), in the menu's frame, lit like a menu item: name left, a thin track. */
+.settings-slider {
+    flex-direction: row;
+    align-items: center;
+}
+
+.settings-slider > .unity-label {
+    min-width: 34px;
+    width: 34px;
+    padding: 0;
+    margin: 0;
+    font-size: 9px;
+    color: rgb(255, 255, 255);
+    text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
+
+.settings-slider .unity-base-slider__input {
+    width: 64px;
+    min-width: 64px;
+    flex-grow: 0;
+    height: 8px;
+}
+
+.settings-slider .unity-base-slider__drag-container {
+    height: 8px;
+}
+
+.settings-slider .unity-base-slider__tracker {
+    height: 2px;
+    top: 3px;
+    margin: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgb(24, 16, 30);
+}
+
+.settings-slider .unity-base-slider__dragger {
+    width: 4px;
+    height: 8px;
+    top: 0;
+    margin: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgb(170, 200, 255);
+}
+
+.settings-slider .unity-base-slider__dragger-border {
+    display: none;
+}
+
 /* The NPCs' dialog box (DialogBox): a 9-slice wooden frame at the bottom, over the cooldown slots, name on top. */
 .dialog {
     position: absolute;

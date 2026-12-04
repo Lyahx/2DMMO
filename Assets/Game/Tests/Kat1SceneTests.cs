@@ -331,6 +331,8 @@ public class Kat1SceneTests
         Assert.IsNotNull(Root("Hud").GetComponent<Hud>());
         Assert.IsNotNull(Root("Hud").GetComponent<DialogBox>(), "the shared HUD carries the dialog box");
         Assert.IsNotNull(Root("Hud").GetComponent<InventoryPanel>(), "and the inventory panel");
+        Assert.IsNotNull(Root("Hud").GetComponent<PauseMenu>(), "and the Esc menu");
+        Assert.IsNotNull(Root("Hud").GetComponent<SettingsPanel>(), "with its settings");
         Assert.IsNotNull(Root("Sfx").GetComponent<SfxPlayer>());
         Assert.IsTrue(Root("Global Volume").GetComponent<Volume>().isGlobal);
         Assert.AreEqual(LightType.Directional, Root("Sun").GetComponent<Light>().type);

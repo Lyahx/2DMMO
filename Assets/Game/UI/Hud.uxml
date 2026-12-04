@@ -130,6 +130,20 @@
                 <ui:Label class="inv-tip-text" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:VisualElement name="pauseMenu" class="menu" picking-mode="Ignore">
+            <ui:VisualElement class="menu-panel">
+                <ui:Label text="Menü" class="menu-title" picking-mode="Ignore" />
+                <ui:VisualElement name="pauseList" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="settings" class="menu" picking-mode="Ignore">
+            <ui:VisualElement class="menu-panel">
+                <ui:Label text="Ayarlar" class="menu-title" picking-mode="Ignore" />
+                <ui:SliderInt name="volMaster" label="Genel" low-value="0" high-value="100" focusable="false" class="menu-item settings-slider" />
+                <ui:SliderInt name="volSfx" label="Efekt" low-value="0" high-value="100" focusable="false" class="menu-item settings-slider" />
+                <ui:SliderInt name="volMusic" label="Müzik" low-value="0" high-value="100" focusable="false" class="menu-item settings-slider" />
+            </ui:VisualElement>
+        </ui:VisualElement>
         <ui:VisualElement name="defeat" class="defeat" picking-mode="Ignore">
             <ui:Label name="defeatText" class="defeat-text" picking-mode="Ignore" />
         </ui:VisualElement>

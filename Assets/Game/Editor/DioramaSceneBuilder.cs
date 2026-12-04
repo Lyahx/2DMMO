@@ -572,6 +572,11 @@ public static class DioramaSceneBuilder
         var shop = go.AddComponent<ShopPanel>(); // Bora's "Dükkân"; never opens where he is not
         SetRef(shop, "close", inputs.Pause);
         SetRef(shop, "sprites", inputs.Fx);
+        SetRef(go.AddComponent<SettingsPanel>(), "move", inputs.Move); // the Esc menu's "Ayarlar"
+        var pause = go.AddComponent<PauseMenu>(); // Esc / Start when no other panel is open
+        SetRef(pause, "move", inputs.Move);
+        SetRef(pause, "interact", inputs.Interact);
+        SetRef(pause, "close", inputs.Pause);
     }
 
     // The travel crystal (town square, Kat1's start): its shimmer frames and the E that opens the travel menu. The caller
