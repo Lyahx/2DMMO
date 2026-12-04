@@ -48,6 +48,14 @@ namespace Game.Rules
             Go(BossState.Idle);
         }
 
+        /// <summary>Dead from the start (a floor loaded after this boss fell): no fight, its fall long over.</summary>
+        public void Defeat()
+        {
+            Health.TakeDamage(Health.Max);
+            Go(BossState.Dead);
+            StateTime = 3600f; // an hour ago: any death clip has played out
+        }
+
         /// <summary>Landed damage; 0 before the fight starts and once dead.</summary>
         public int TakeDamage(int amount)
         {

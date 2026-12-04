@@ -252,6 +252,18 @@ public class KasabaSceneTests
         Assert.AreSame(hero.transform, Root("CameraRig").GetComponent<CameraRig>().target);
         Assert.IsNotNull(Root("Hud").GetComponent<Hud>());
         Assert.IsNotNull(Root("Sfx").GetComponent<SfxPlayer>());
+        var combat = hero.GetComponent<HeroCombat>();
+        Assert.AreEqual(combat.Health.Max, combat.Health.Current, "a new hero in every scene: full health on entering the town");
+
+        // the crystal and its menu (shared HUD builder: Kat1 and the Diorama have the menu too)
+        var crystal = Find("Crystal").GetComponent<Crystal>();
+        Assert.IsNotNull(crystal, "E on the crystal opens the travel menu");
+        CollectionAssert.AreEqual(Enumerable.Range(0, 4).Select(i => AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/Town/spr_crystal_{i}.png")).ToArray(), crystal.frames);
+        var menu = Root("Hud").GetComponent<TravelMenu>();
+        Assert.IsNotNull(menu);
+        var so = new SerializedObject(menu);
+        foreach (var (field, action) in new[] { ("move", "Move"), ("interact", "Interact"), ("close", "Pause") })
+            Assert.AreEqual(action, ((UnityEngine.InputSystem.InputActionReference)so.FindProperty(field).objectReferenceValue).action.name, field);
         Assert.IsNotNull(Root("NavMesh").GetComponent<NavMeshSurface>().navMeshData);
         Assert.AreEqual("Kasaba_NavMesh", Path.GetFileNameWithoutExtension(AssetDatabase.GetAssetPath(Root("NavMesh").GetComponent<NavMeshSurface>().navMeshData)));
     }

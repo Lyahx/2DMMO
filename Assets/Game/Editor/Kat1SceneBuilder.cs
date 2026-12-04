@@ -30,7 +30,7 @@ public static class Kat1SceneBuilder
     // Row 0 is north (top of the screen); the floor is walked from H at the bottom up to the boss K.
     // Ground: '.' grass, '=' dirt path, ',' forest floor, '#' hedge wall (trees on top where they hide nothing).
     // On the ground (the cell takes its neighbours' ground): 't' meadow tree, 'T' dark tree, 'i' thin tree, 'o' rock,
-    // 'L' light shaft, 'H' HeroStart, 'd' BossDoorStart, 'D' root wall, 'K' boss, 'G' 2nd floor gate, 'P' spring, 'C' chest,
+    // 'L' light shaft, 'H' HeroStart, 'd' BossDoorStart, 'D' root wall, 'K' boss, 'G' 2nd floor gate, 'P' spring, 'C' chest, 'X' crystal (home),
     // 'B' boar, 'R' archer, 'A' alpha wolf + 'E' elite wolves (one group, EliteAlertRadius), 'a' 'b' 'c' slime groups, 'w' 'v' wolf pairs.
     public static readonly string[] Map =
     {
@@ -89,7 +89,7 @@ public static class Kat1SceneBuilder
         "#####.o.=====...........########",
         "#####.......=..t........########",
         "#####.......=...........########",
-        "#####.......H...........########",
+        "#####......XH...........########",
         "#####...................########",
         "#####...................########",
         "################################",
@@ -384,6 +384,13 @@ public static class Kat1SceneBuilder
                     beam.shadowCastingMode = ShadowCastingMode.Off;
                     beam.receiveShadows = false;
                     gate.shaft.SetActive(false);
+                    break;
+                case 'X': // the way home, right by HeroStart: solid base as in the town
+                    go = Prop("Crystal", "Assets/Art/Town/spr_crystal_0.png");
+                    var plinth = go.AddComponent<BoxCollider>();
+                    plinth.size = new Vector3(go.GetComponent<SpriteRenderer>().sprite.bounds.size.x * 0.9f, 1.5f, 0.6f);
+                    plinth.center = Vector3.up * 0.75f;
+                    DioramaSceneBuilder.AddCrystal(go);
                     break;
                 case 'L':
                     go = Point("Shaft_", Parent("LightShafts"), true);

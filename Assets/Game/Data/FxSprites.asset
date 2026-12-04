@@ -53,3 +53,8 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 461be8c023b434279b7830dc7aa26cb7, type: 3}
   - {fileID: 21300000, guid: 1f3d1f65870df4b6b9b0a90f97adff6e, type: 3}
   - {fileID: 21300000, guid: 69c51c678c07e459b9845243f68778d8, type: 3}
+  teleport:
+  - {fileID: 21300000, guid: 08ce0ec1f94a1476f9a7d87a63573e85, type: 3}
+  - {fileID: 21300000, guid: 7f07edab9cd6f4982a20ad0ab8d63fd3, type: 3}
+  - {fileID: 21300000, guid: 24739247fb56c43f8b61791d47f8e6b9, type: 3}
+  - {fileID: 21300000, guid: cf6c80df0ef9b4d50b86d42d037a899d, type: 3}

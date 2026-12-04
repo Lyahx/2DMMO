@@ -95,7 +95,7 @@ public class Kat1SceneTests
         Assert.IsTrue(map[0].All(ch => ch == '#') && map[^1].All(ch => ch == '#'), "top and bottom rows are wall");
         Assert.IsTrue(map.All(r => r[0] == '#' && r[^1] == '#'), "left and right columns are wall");
         int Count(char ch) => map.Sum(r => r.Count(c => c == ch));
-        foreach (var single in "HdDKGPCA") Assert.AreEqual(1, Count(single), $"one '{single}'");
+        foreach (var single in "HdDKGPCAX") Assert.AreEqual(1, Count(single), $"one '{single}'");
         Assert.AreEqual(3, Count('E'), "three elite wolves");
         Assert.GreaterOrEqual(Count('B'), 3, "boars");
         Assert.GreaterOrEqual(Count('R'), 3, "archers");
@@ -407,6 +407,21 @@ public class Kat1SceneTests
         for (int i = 0; i < 3; i++)
             Assert.AreSame(AssetDatabase.LoadAssetAtPath<Sprite>($"{art}spr_spring_{i}.png"), frames.GetArrayElementAtIndex(i).objectReferenceValue);
         Assert.IsEmpty(spring.GetComponentsInChildren<Collider>(), "no collider: it checks the hero's distance");
+    }
+
+    // The way home: a crystal right by HeroStart, solid, on screen, clear of the path north.
+    [Test]
+    public void CrystalStandsByHeroStart()
+    {
+        var start = Root("HeroStart").transform.position;
+        var crystal = Find("Crystal");
+        Assert.IsNotNull(crystal.GetComponent<Crystal>());
+        Assert.AreEqual(4, crystal.GetComponent<Crystal>().frames.Length);
+        Assert.IsTrue(crystal.GetComponents<Collider>().Any(c => !c.isTrigger && c.enabled), "its base is solid");
+        Assert.That(Flat(start, crystal.position), Is.InRange(1.5f, 3f), "right by HeroStart");
+        Assert.Less(crystal.position.x, start.x, "beside the path north, not on it");
+        Assert.IsTrue(NavMesh.SamplePosition(crystal.position, out var hit, 1.5f, NavMesh.AllAreas), "walkable next to it");
+        PathLength(start, hit.position, out _);
     }
 
     [Test]

@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 
 // Walks/runs the hero relative to the camera. Camera rig root yaw = cameraPivot's y rotation.
-// Walks only while HeroCombat is Free; Push (swing step, roll, knockback) moves the hero regardless.
+// Walks only while HeroCombat.CanAct (Free, no panel open); Push (swing step, roll, knockback) moves the hero regardless.
 [RequireComponent(typeof(CharacterController))]
 public class HeroMover : MonoBehaviour
 {
@@ -62,7 +62,7 @@ public class HeroMover : MonoBehaviour
     public void Tick(float dt)
     {
         float speed = runAction != null && runAction.IsPressed() ? runSpeed : walkSpeed;
-        bool free = combat == null || combat.State == HeroCombat.CombatState.Free;
+        bool free = combat != null ? combat.CanAct : !UiLock.Held;
         var input = InputDirection;
         var velocity = free ? input * speed : Vector3.zero;
         var step = velocity * dt;

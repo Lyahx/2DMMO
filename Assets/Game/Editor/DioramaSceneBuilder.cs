@@ -90,7 +90,7 @@ public static class DioramaSceneBuilder
         public readonly InputActionReference Move = ActionReference("Player/Move"), Run = ActionReference("Player/Run");
         public readonly InputActionReference Attack = ActionReference("Player/Attack"), Dodge = ActionReference("Player/Dodge");
         public readonly InputActionReference Skill1 = ActionReference("Player/Skill1"), Skill2 = ActionReference("Player/Skill2"), Skill3 = ActionReference("Player/Skill3");
-        public readonly InputActionReference Interact = ActionReference("Player/Interact");
+        public readonly InputActionReference Interact = ActionReference("Player/Interact"), Pause = ActionReference("Player/Pause");
         public readonly Material Grass = LitMaterial("Ground_Grass", ArtDir + "tex_grass.png", Vector2.one * GroundSize * TilesPerUnit);
         public readonly Material Dirt = LitMaterial("Ground_Dirt", ArtDir + "tex_dirt.png", new Vector2(PathWidth, GroundSize) * TilesPerUnit);
         public readonly VisualTreeAsset HudTree = Load<VisualTreeAsset>(UiDir + "Hud.uxml");
@@ -553,7 +553,16 @@ public static class DioramaSceneBuilder
         doc.panelSettings = inputs.HudPanel;
         doc.visualTreeAsset = inputs.HudTree;
         SetRef(go.AddComponent<Hud>(), "hero", hero);
+        var menu = go.AddComponent<TravelMenu>(); // after the UIDocument too; never opens where there is no crystal
+        SetRef(menu, "move", inputs.Move);
+        SetRef(menu, "interact", inputs.Interact);
+        SetRef(menu, "close", inputs.Pause);
     }
+
+    // The travel crystal (town square, Kat1's start): its shimmer frames and the E that opens the travel menu. The caller
+    // gives it its sprite and solid base.
+    internal static void AddCrystal(GameObject go) =>
+        go.AddComponent<Crystal>().frames = Enumerable.Range(0, 4).Select(i => Load<Sprite>($"Assets/Art/Town/spr_crystal_{i}.png")).ToArray();
 
     // ---- helpers ----
 

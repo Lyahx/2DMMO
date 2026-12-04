@@ -37,6 +37,8 @@ public class HeroCombat : MonoBehaviour, IHittable
     /// <summary>The swing in progress, or the one the next attack starts.</summary>
     public int ComboStep => combo.Step;
     public bool Alive => !Health.Dead;
+    /// <summary>Free and not held by a panel or a travel (UiLock): what walking, E and the potion need.</summary>
+    public bool CanAct => State == CombatState.Free && !UiLock.Held;
 
     HeroMover Mover => GetComponent<HeroMover>();
     HeroAnimator Animator => GetComponent<HeroAnimator>();
@@ -122,16 +124,16 @@ public class HeroCombat : MonoBehaviour, IHittable
         State = CombatState.Free;
     }
 
-    // A press mid-swing is queued by the combo; anywhere else but Free it is dropped.
+    // A press mid-swing is queued by the combo; anywhere else but Free it is dropped, and so is any while UiLock holds the hero.
     public void Attack()
     {
-        if (State != CombatState.Free && State != CombatState.Swing) return;
+        if (UiLock.Held || (State != CombatState.Free && State != CombatState.Swing)) return;
         if (combo.TryAttack(out int step)) StartSwing(step);
     }
 
     public void Dodge()
     {
-        if ((State != CombatState.Free && State != CombatState.Swing) || !DodgeCooldown.Ready) return;
+        if (UiLock.Held || (State != CombatState.Free && State != CombatState.Swing) || !DodgeCooldown.Ready) return;
         combo.Cancel(); // the queued press goes with it
         var dir = Heading();
         Animator.Drive(dir, 0f);
@@ -148,7 +150,7 @@ public class HeroCombat : MonoBehaviour, IHittable
     /// <summary>0 dash, 1 spin, 2 power strike. Starts from Free or mid-combo (cutting it); on cooldown it does nothing.</summary>
     public void UseSkill(int index)
     {
-        if ((State != CombatState.Free && State != CombatState.Swing) || !skillCooldowns[index].Ready) return;
+        if (UiLock.Held || (State != CombatState.Free && State != CombatState.Swing) || !skillCooldowns[index].Ready) return;
         combo.Cancel(); // the queued press goes with it
         skillCooldowns[index].Start(SkillCooldowns[index]);
         skill = index;

@@ -2,7 +2,8 @@ using Game.Rules;
 using UnityEngine;
 
 // The stone gate to floor 2 at the back of the boss area. Shut until the boss falls, then it shows open in a flash of
-// light (the glow starts bright and settles) with a light shaft in front, and stays so. Solid either way: the way on to
+// light (the glow starts bright and settles) with a light shaft in front, and stays so: loaded again after the boss fell
+// (Session), it is open from the start, softly lit and quiet. Solid either way: the way on to
 // floor 2 comes in stage 4.
 public class FloorGate : MonoBehaviour
 {
@@ -18,6 +19,11 @@ public class FloorGate : MonoBehaviour
 
     public bool Opened => openFor >= 0f;
 
+    void Start()
+    {
+        if (Session.BossDefeated) Open(FlashTime);
+    }
+
     void Update() => Tick(Time.deltaTime);
 
     public void Tick(float dt)
@@ -25,13 +31,20 @@ public class FloorGate : MonoBehaviour
         if (Opened) openFor += dt;
         else if (boss != null && !boss.Alive)
         {
-            openFor = 0f;
-            GetComponent<SpriteRenderer>().sprite = open;
-            shaft.SetActive(true);
-            glow.enabled = true;
+            Open(0f);
             SfxPlayer.Play(SfxId.GateOpen);
         }
         else return;
         glow.intensity = Mathf.Lerp(FlashPeak, Glow, openFor / FlashTime);
+    }
+
+    // `ago` seconds into its flash: FlashTime or more is settled.
+    void Open(float ago)
+    {
+        openFor = ago;
+        GetComponent<SpriteRenderer>().sprite = open;
+        shaft.SetActive(true);
+        glow.enabled = true;
+        glow.intensity = Mathf.Lerp(FlashPeak, Glow, ago / FlashTime);
     }
 }

@@ -1,9 +1,9 @@
 using UnityEngine;
 using UnityEngine.InputSystem;
 
-// E (Interact) uses the nearest usable Interactable within Reach of the hero. Only from Free: a press while swinging,
-// rolling, using a skill or dead is dropped, like any other press the combat state cannot take. Target (the one E
-// would use, null while dead) puts the HUD's E hint over it.
+// E (Interact) uses the nearest usable Interactable within Reach of the hero. Only when HeroCombat.CanAct: a press while
+// swinging, rolling, using a skill, dead or held by a panel (UiLock) is dropped. Target (the one E would use, null while
+// dead or held) puts the HUD's E hint over it.
 [RequireComponent(typeof(HeroCombat))]
 public class HeroInteract : MonoBehaviour
 {
@@ -28,7 +28,7 @@ public class HeroInteract : MonoBehaviour
 
     void Update()
     {
-        Target = Nearest();
+        Target = UiLock.Held ? null : Nearest();
         if (interact != null && interact.action.WasPressedThisFrame()) TryInteract();
     }
 
@@ -56,7 +56,7 @@ public class HeroInteract : MonoBehaviour
     /// <summary>What a press of E does. False when nothing happened.</summary>
     public bool TryInteract()
     {
-        if (Combat.State != HeroCombat.CombatState.Free) return false;
+        if (!Combat.CanAct) return false;
         var target = Nearest();
         if (target == null) return false;
         target.Interact(Combat);

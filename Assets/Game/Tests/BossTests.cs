@@ -237,4 +237,18 @@ public class BossTests
                 Assert.Greater(Vector2.Distance(pts[i], pts[j]), 2f * Tuning.BossRainRadius, "the drops don't overlap");
         }
     }
+
+    [Test]
+    public void DefeatedIsDeadFromTheStartAndStaysSo()
+    {
+        var b = new BossBrain(n => 0);
+        b.Defeat();
+        Assert.AreEqual(BossState.Dead, b.State);
+        Assert.IsTrue(b.Health.Dead);
+        Assert.Greater(b.StateTime, 60f, "its fall long over");
+        b.Start();
+        b.Tick(5f);
+        Assert.AreEqual(BossState.Dead, b.State);
+        Assert.AreEqual(0, b.TakeDamage(10));
+    }
 }

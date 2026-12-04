@@ -6,7 +6,7 @@ namespace Game.Rules
 
     public enum SfxId { Swing, Hit, HeavyHit, Dodge, Dash, Spin, PowerCharge, PowerStrike, HeroHurt, EnemyDeath,
         BoarPaw, BoarCharge, BoarCrash, BowDraw, ArrowLoose, ArrowBreak, BossRoar, RootStrike, Quake, Rain, BossDeath,
-        SpringHeal, ChestOpen, WallShut, WallOpen, GateOpen }
+        SpringHeal, ChestOpen, WallShut, WallOpen, GateOpen, CrystalMenu, Teleport }
 
     /// <summary>A trimmed sfxr voice. Slide is octaves per second (negative falls). Times are seconds.</summary>
     public struct SfxParams
@@ -50,6 +50,10 @@ namespace Game.Rules
         public static readonly SfxParams WallOpen = new SfxParams { Wave = Wave.Noise, Frequency = 400f, Slide = -1.5f, Attack = 0.02f, Sustain = 0.15f, Decay = 0.2f, Volume = 0.5f };  // and sink back
         public static readonly SfxParams GateOpen = new SfxParams { Wave = Wave.Sine, Frequency = 440f, Slide = 0.8f, Attack = 0.3f, Sustain = 0.4f, Decay = 0.8f, Volume = 0.5f };    // a swell with the gate's flash of light
 
+        // Town (Stage 4a).
+        public static readonly SfxParams CrystalMenu = new SfxParams { Wave = Wave.Sine, Frequency = 1320f, Slide = -0.2f, Attack = 0.005f, Sustain = 0.04f, Decay = 0.45f, Volume = 0.3f };  // a soft bell
+        public static readonly SfxParams Teleport = new SfxParams { Wave = Wave.Square, Frequency = 500f, Slide = 2.5f, Duty = 0.25f, Attack = 0.05f, Sustain = 0.25f, Decay = 0.3f, Volume = 0.3f }; // a rising shimmer
+
         public static SfxParams Of(SfxId id) => id switch
         {
             SfxId.Swing => Swing,
@@ -78,6 +82,8 @@ namespace Game.Rules
             SfxId.WallShut => WallShut,
             SfxId.WallOpen => WallOpen,
             SfxId.GateOpen => GateOpen,
+            SfxId.CrystalMenu => CrystalMenu,
+            SfxId.Teleport => Teleport,
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, null),
         };
 

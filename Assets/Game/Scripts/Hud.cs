@@ -2,7 +2,7 @@ using UnityEngine;
 using UnityEngine.UIElements;
 
 // Bottom-left health bar and the four cooldown slots (Space roll, 1 dash, 2 spin, 3 power), the E hint over
-// HeroInteract's target, and the boss's bar at the top while its fight is on. Reads HeroCombat every frame, no events. Sizes are art pixels (see Hud.uss); widths and heights are whole pixels so edges stay crisp.
+// HeroInteract's target, the boss's bar at the top while its fight is on, and the travel's black cover (Travel.Black). Reads HeroCombat every frame, no events. Sizes are art pixels (see Hud.uss); widths and heights are whole pixels so edges stay crisp.
 [DefaultExecutionOrder(-200)] // Awake before the UIDocument enables, so it starts on this Hud's own panel copy
 public class Hud : MonoBehaviour
 {
@@ -13,7 +13,7 @@ public class Hud : MonoBehaviour
     [SerializeField] HeroCombat hero;
     [SerializeField] Boss boss;
 
-    VisualElement fill, hint, bossBar, bossFill;
+    VisualElement fill, hint, bossBar, bossFill, fade;
     readonly VisualElement[] covers = new VisualElement[4], flashes = new VisualElement[4];
     readonly bool[] wasReady = { true, true, true, true };
     readonly float[] flashLeft = new float[4];
@@ -32,7 +32,8 @@ public class Hud : MonoBehaviour
 
     void OnDestroy() => Destroy(panel);
 
-    void OnEnable() => Attach(GetComponent<UIDocument>().rootVisualElement);
+    // Not OnEnable: on a scene load this runs before the UIDocument's OnEnable has built the tree (order -200).
+    void Start() => Attach(GetComponent<UIDocument>().rootVisualElement);
 
     void Update()
     {
@@ -46,6 +47,7 @@ public class Hud : MonoBehaviour
         hint = root.Q("interactHint");
         bossBar = root.Q("bossBar");
         bossFill = root.Q("bossFill");
+        fade = root.Q("fade");
         for (int i = 0; i < SlotNames.Length; i++)
         {
             var slot = root.Q(SlotNames[i]);
@@ -63,6 +65,7 @@ public class Hud : MonoBehaviour
 
     public void Refresh(float dt)
     {
+        if (fade != null) fade.style.opacity = Travel.Black;
         if (hero == null || fill == null) return;
         fill.style.width = Mathf.CeilToInt(FillWidth * (float)hero.Health.Current / hero.Health.Max); // 1 hp still shows
         for (int i = 0; i < covers.Length; i++)

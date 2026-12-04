@@ -637,4 +637,64 @@ public class BossFightTests
         Assert.AreEqual(0f, rig.Shake.Amplitude);
         Assert.AreEqual(Vector3.zero, rig.Shake.Offset);
     }
+
+    // review focus 2: the boss stays dead for the run (Session). Loading Kat1 again (Start) brings it down on its last frame,
+    // the wall sunk and the gate open and softly lit, with no sound, flash or fight.
+    [Test]
+    public void AFallenBossStaysDownWhenTheFloorLoadsAgain()
+    {
+        Session.Reset();
+        var fresh = new[] { Object.Instantiate(bossGo), Object.Instantiate(bossGo) }; // the reloaded floor's bosses, before the kill
+        try
+        {
+            void Start(MonoBehaviour b) => b.GetType().GetMethod("Start", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(b, null);
+            Dice(BossPattern.Cone);
+            boss.Begin();
+            boss.TakeHit(new HitInfo { damage = Tuning.BossHp });
+            Assert.IsTrue(Session.BossDefeated, "remembered");
+
+            Session.Reset();
+            var alive = fresh[0].GetComponent<Boss>();
+            Start(alive);
+            Assert.AreEqual(BossState.Idle, alive.State, "a new run: alive");
+            Assert.IsTrue(alive.GetComponentsInChildren<Collider>().All(c => c.enabled));
+
+            Session.BossDefeated = true;
+            MakeArena();
+            using var ear = new SfxEar();
+            var again = fresh[1].GetComponent<Boss>();
+            arena.boss = gate.boss = again;
+            Start(again);
+            Start(gate);
+            Assert.AreEqual(BossState.Dead, again.State);
+            Assert.IsFalse(again.Alive);
+            Assert.IsFalse(again.Fighting, "no bar");
+            Assert.IsTrue(again.GetComponentsInChildren<Collider>().All(c => !c.enabled), "the hero walks over it");
+            again.GetComponent<BossAnimator>().Show();
+            var death = AssetDatabase.LoadAssetAtPath<DirectionalClips>("Assets/Game/Data/BossClips.asset").Find("death").down;
+            Assert.AreSame(death[^1], again.Body.sprite, "already fallen: the last frame");
+            Assert.IsTrue(gate.Opened);
+            Assert.AreSame(gate.open, gateGo.GetComponent<SpriteRenderer>().sprite);
+            Assert.IsTrue(gate.glow.enabled && gate.shaft.activeSelf);
+            float lit = gate.glow.intensity;
+            Assert.Greater(lit, 0f);
+            PlaceHero(Inside);
+            for (int i = 0; i < 60; i++)
+            {
+                arena.Tick(Dt);
+                again.Tick(Dt);
+                gate.Tick(Dt);
+            }
+            Assert.AreEqual(lit, gate.glow.intensity, 1e-4f, "already settled: no flash");
+            Assert.IsFalse(arena.Closed, "no fight starts");
+            Assert.AreSame(arena.frames[3], WallShown);
+            Assert.AreEqual(BossState.Dead, again.State);
+            CollectionAssert.IsEmpty(ear.Heard, "no death groan, wall or gate sound");
+        }
+        finally
+        {
+            foreach (var go in fresh) Object.DestroyImmediate(go);
+            Session.Reset();
+        }
+    }
 }

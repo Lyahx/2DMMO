@@ -2,7 +2,7 @@ using Game.Rules;
 using UnityEngine;
 
 // Opens once with E: the open sprite, a spark and a thud, then it takes no more presses (the hint goes). What it holds
-// comes in Aşama 4. Opened lasts until the scene loads again (no saves yet).
+// comes in Aşama 4b. Opened lasts the run (Session): Kat1 loads it open again, quietly. No saves yet.
 [RequireComponent(typeof(SpriteRenderer))]
 public class Chest : Interactable
 {
@@ -14,13 +14,24 @@ public class Chest : Interactable
 
     public override bool CanInteract => !Opened;
 
+    void Start()
+    {
+        if (Session.ChestOpened) Show();
+    }
+
     public override void Interact(HeroCombat hero)
     {
         if (Opened) return;
-        Opened = true;
-        GetComponent<SpriteRenderer>().sprite = open;
+        Show();
+        Session.ChestOpened = true;
         SfxPlayer.Play(SfxId.ChestOpen);
         var fx = hero.GetComponent<HitFx>();
         if (fx != null) fx.Spark(transform.position + Vector3.up * SparkHeight);
+    }
+
+    void Show()
+    {
+        Opened = true;
+        GetComponent<SpriteRenderer>().sprite = open;
     }
 }

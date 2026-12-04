@@ -224,6 +224,7 @@ public static class KasabaSceneBuilder
                 case 'X':
                     var crystal = Prop("Crystal", "spr_crystal_0.png", 0.6f);
                     crystal.transform.position = at;
+                    DioramaSceneBuilder.AddCrystal(crystal);
                     break;
                 case 'G': // stands against the wall face
                     Prop("Gate", "spr_gate.png", 0.5f).transform.position = at + Vector3.forward * (h - 0.3f);

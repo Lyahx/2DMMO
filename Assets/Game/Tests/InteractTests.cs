@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Collections.Generic;
 using Game.Rules;
 using NUnit.Framework;
@@ -100,6 +101,37 @@ public class InteractTests
         Assert.AreSame(open, chest.GetComponent<SpriteRenderer>().sprite);
         Assert.IsFalse(interact.TryInteract(), "nothing left to open");
         Assert.IsNull(interact.Nearest(), "no E hint over an opened chest");
+    }
+
+    // review focus 2: Kat1 remembers its chest for the run (Session); Start reads it when the floor loads again
+    [Test]
+    public void AnOpenedChestStaysOpenWhenTheFloorLoadsAgain()
+    {
+        Session.Reset();
+        try
+        {
+            var open = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Floor1/spr_chest_open.png");
+            var first = MakeChest(Home + new Vector3(0.8f, 0f, 0f), open);
+            Assert.IsTrue(interact.TryInteract());
+            Assert.IsTrue(Session.ChestOpened, "remembered");
+
+            using var ear = new SfxEar();
+            var again = MakeChest(Home + new Vector3(0f, 0f, 30f), open); // the floor's new chest
+            typeof(Chest).GetMethod("Start", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(again, null);
+            Assert.IsTrue(again.Opened);
+            Assert.IsFalse(again.CanInteract, "no E hint");
+            Assert.AreSame(open, again.GetComponent<SpriteRenderer>().sprite);
+            CollectionAssert.IsEmpty(ear.Heard, "quiet");
+
+            Session.Reset();
+            var fresh = MakeChest(Home + new Vector3(0f, 0f, 60f), open);
+            typeof(Chest).GetMethod("Start", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(fresh, null);
+            Assert.IsFalse(fresh.Opened, "a new run: shut");
+        }
+        finally
+        {
+            Session.Reset();
+        }
     }
 
     [Test]

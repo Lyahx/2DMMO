@@ -41,5 +41,12 @@
             <ui:Label name="bossName" text="Ağaç Koruyucu" class="hud-boss-name" picking-mode="Ignore" />
         </ui:VisualElement>
         <ui:Label name="interactHint" text="E" class="hud-key hud-hint" picking-mode="Ignore" />
+        <ui:VisualElement name="travelMenu" class="menu" picking-mode="Ignore">
+            <ui:VisualElement class="menu-panel">
+                <ui:Label text="Işınlan" class="menu-title" picking-mode="Ignore" />
+                <ui:VisualElement name="travelList" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:VisualElement name="fade" class="fade" picking-mode="Ignore" />
     </ui:VisualElement>
 </ui:UXML>

@@ -19,7 +19,7 @@ public class ControlsTests
         ("Skill2", new[] { "<Keyboard>/2" }),
         ("Skill3", new[] { "<Keyboard>/3" }),
         ("Potion", new[] { "<Keyboard>/q" }),
-        ("Interact", new[] { "<Keyboard>/e" }),
+        ("Interact", new[] { "<Keyboard>/e", "<Keyboard>/enter" }), // Enter also picks in the travel menu
         ("Pause", new[] { "<Keyboard>/escape" }),
     };
 

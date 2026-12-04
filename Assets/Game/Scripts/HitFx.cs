@@ -35,6 +35,10 @@ public class HitFx : MonoBehaviour
     public GameObject Spark(Vector3 point) =>
         SpriteFx.Spawn("Spark", sprites.spark, Tuning.SparkSeconds, Forward(point), Quaternion.identity, true);
 
+    // The travel's light column on arrival; drawn up from its bottom edge but pivoted at its centre (fx_), so lifted half its height.
+    public GameObject Teleport(Vector3 feet) =>
+        SpriteFx.Spawn("Teleport", sprites.teleport, Tuning.TeleportFxSeconds, Forward(feet + Vector3.up * sprites.teleport[0].bounds.extents.y), Quaternion.identity, true);
+
     public GameObject Number(int damage, Vector3 point, Color color) =>
         DamageNumber.Spawn(sprites.digits, damage, Forward(point), color);
 

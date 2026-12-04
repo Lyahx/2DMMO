@@ -7,7 +7,8 @@ using N = System.Numerics;
 // strike's cone is aimed at the hero then and stays put, the rain falls round where the hero stood), hits the hero on the
 // Strike tick if they stand in the area, and clears the marks. It never moves: blows, knockback and launches only hurt it.
 // The fight begins when the hero walks into the arena (BossArena calls Begin) and starts over when the hero dies (HeroRespawn
-// calls ResetFight). A dead boss stays dead. Scaled time, so a hit-stop freezes it.
+// calls ResetFight). A dead boss stays dead, for the whole run: its fall goes into Session, and Kat1 loads it fallen.
+// Scaled time, so a hit-stop freezes it.
 public class Boss : MonoBehaviour, IHittable
 {
     const float HurtShow = 0.2f; // the hurt frame after a landed blow, while it waits between patterns
@@ -37,7 +38,20 @@ public class Boss : MonoBehaviour, IHittable
 
     static N.Vector2 Flat(Vector3 v) => new(v.x, v.z);
 
+    void Start()
+    {
+        if (Session.BossDefeated) StayDead();
+    }
+
     void Update() => Tick(Time.deltaTime);
+
+    /// <summary>Fallen before this floor loaded: dead on its last frame, no colliders, no sound.</summary>
+    public void StayDead()
+    {
+        Brain.Defeat();
+        seen = BossState.Dead;
+        DropColliders();
+    }
 
     public void Tick(float dt)
     {
@@ -153,8 +167,14 @@ public class Boss : MonoBehaviour, IHittable
     void Fall()
     {
         ClearMarkers();
-        foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false; // the hero walks over the fallen tree
+        DropColliders();
+        Session.BossDefeated = true;
         SfxPlayer.Play(SfxId.BossDeath);
+    }
+
+    void DropColliders()
+    {
+        foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = false; // the hero walks over the fallen tree
     }
 
     void ClearMarkers()

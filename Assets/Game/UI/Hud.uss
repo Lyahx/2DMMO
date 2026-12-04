@@ -150,3 +150,68 @@
     color: rgb(255, 255, 255);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
+
+/* The crystal's travel menu (TravelMenu): a 9-slice steel frame in the middle, one button per place. */
+.menu {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    align-items: center;
+    justify-content: center;
+    display: none;
+}
+
+.menu-panel {
+    min-width: 96px;
+    padding: 9px 10px 10px 10px;
+    background-image: url("project://database/Assets/Art/Ui/ui_menu.png");
+    -unity-slice-left: 8;
+    -unity-slice-right: 8;
+    -unity-slice-top: 8;
+    -unity-slice-bottom: 8;
+}
+
+.menu-title {
+    padding: 0;
+    margin: 0 0 4px 0;
+    font-size: 9px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(170, 200, 255);
+    text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
+
+.menu-item {
+    margin: 1px 0;
+    padding: 2px 6px;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    font-size: 9px;
+    -unity-text-align: middle-center;
+    color: rgb(255, 255, 255);
+    text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
+
+.menu-item:hover, .menu-item--on {
+    background-color: rgba(120, 160, 255, 0.35);
+}
+
+.menu-item:disabled {
+    color: rgb(120, 120, 130);
+    background-color: rgba(0, 0, 0, 0);
+    opacity: 1;
+}
+
+/* Travel's black cover over everything; Hud sets its opacity. */
+.fade {
+    position: absolute;
+    left: 0;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    background-color: rgb(0, 0, 0);
+    opacity: 0;
+}
