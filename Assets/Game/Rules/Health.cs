@@ -15,7 +15,7 @@ namespace Game.Rules
             _hurtInvuln = hurtInvuln;
         }
 
-        public int Max { get; }
+        public int Max { get; private set; }
         public int Current { get; private set; }
         public bool Invulnerable => _invuln > 0f;
         public bool Dead => Current <= 0;
@@ -38,6 +38,13 @@ namespace Game.Rules
         public void Heal(int amount)
         {
             if (!Dead && amount > 0) Current = Math.Min(Max, Current + amount);
+        }
+
+        /// <summary>Keeps the health share (80% stays 80%, armour on or off); never kills the living (at least 1), never raises the dead.</summary>
+        public void SetMax(int max)
+        {
+            if (!Dead) Current = Math.Clamp((int)MathF.Round((float)Current * max / Max), 1, max);
+            Max = max;
         }
 
         public void Refill()

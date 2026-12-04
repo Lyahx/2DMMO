@@ -2,21 +2,26 @@ using Game.Rules;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// Bottom-left health bar and the five cooldown slots (Space roll, 1 dash, 2 spin, 3 power, Q potion with Session's count), the E hint over
-// HeroInteract's target, the boss's bar at the top while its fight is on, and the travel's black cover (Travel.Black). Reads HeroCombat every frame, no events. Sizes are art pixels (see Hud.uss); widths and heights are whole pixels so edges stay crisp.
+// Bottom-left health bar with the XP bar and "Sv N" under it, the five cooldown slots (Space roll, 1 dash, 2 spin, 3 power, Q potion with Session's count; a skill below its level dimmed under a lock), the E hint over
+// HeroInteract's target, "Seviye N!" over the hero as it levels up, the boss's bar at the top while its fight is on, and the travel's black cover (Travel.Black). Reads HeroCombat every frame, no events. Sizes are art pixels (see Hud.uss); widths and heights are whole pixels so edges stay crisp.
 [DefaultExecutionOrder(-200)] // Awake before the UIDocument enables, so it starts on this Hud's own panel copy
 public class Hud : MonoBehaviour
 {
     const float FlashTime = 0.15f;
-    const int FillWidth = 60, CoverHeight = 16, BossFillWidth = 156; // ui_hp_fill, the slot's icon area, ui_boss_fill
+    const int FillWidth = 60, CoverHeight = 16, BossFillWidth = 156; // ui_hp_fill (and ui_xp_fill), the slot's icon area, ui_boss_fill
+    const float LevelUpHeight = 1.6f, LevelUpRise = 12f; // world units over the feet (above the head), art pixels it rises
     static readonly string[] SlotNames = { "slotDodge", "slotDash", "slotSpin", "slotPower", "slotPotion" };
     const int PotionSlot = 4;
 
     [SerializeField] HeroCombat hero;
     [SerializeField] Boss boss;
 
-    VisualElement fill, hint, bossBar, bossFill, fade, potionIcon;
-    Label potionCount;
+    VisualElement fill, xpFill, hint, bossBar, bossFill, fade, potionIcon;
+    Label potionCount, levelText, levelUp;
+    // the skill slots' (1-3) icon, lock and level; null for the roll and the potion, which never lock
+    readonly VisualElement[] icons = new VisualElement[5], locks = new VisualElement[5];
+    readonly Label[] lockLevels = new Label[5];
+    readonly bool[] wasLocked = new bool[5];
     readonly VisualElement[] covers = new VisualElement[5], flashes = new VisualElement[5];
     readonly bool[] wasReady = { true, true, true, true, true };
     readonly float[] flashLeft = new float[5];
@@ -53,11 +58,19 @@ public class Hud : MonoBehaviour
         fade = root.Q("fade");
         potionIcon = root.Q("iconPotion");
         potionCount = root.Q<Label>("potionCount");
+        xpFill = root.Q("xpFill");
+        levelText = root.Q<Label>("levelText");
+        levelUp = root.Q<Label>("levelUp");
         for (int i = 0; i < SlotNames.Length; i++)
         {
             var slot = root.Q(SlotNames[i]);
             covers[i] = slot.Q(className: "hud-cover");
             flashes[i] = slot.Q(className: "hud-flash");
+            locks[i] = slot.Q(className: "hud-lock");
+            if (locks[i] == null) continue;
+            icons[i] = slot.Q(className: "hud-icon");
+            lockLevels[i] = slot.Q<Label>(className: "hud-lock-level");
+            lockLevels[i].text = "Sv " + Progression.UnlockLevel((Skill)(i - 1));
         }
     }
 
@@ -76,20 +89,46 @@ public class Hud : MonoBehaviour
         for (int i = 0; i < covers.Length; i++)
         {
             var cooldown = i == 0 ? hero.DodgeCooldown : i == PotionSlot ? Session.Potions.Cooldown : hero.SkillCooldown(i - 1);
+            bool locked = locks[i] != null && !Session.Progression.IsUnlocked((Skill)(i - 1));
             covers[i].style.height = Mathf.CeilToInt(cooldown.Fraction01 * CoverHeight);
-            covers[i].visible = !cooldown.Ready; // its 1 px top edge would still show at height 0
+            covers[i].visible = !cooldown.Ready && !locked; // its 1 px top edge would still show at height 0
             flashLeft[i] = Mathf.Max(0f, flashLeft[i] - dt);
-            if (cooldown.Ready && !wasReady[i]) flashLeft[i] = FlashTime;
+            if ((cooldown.Ready && !wasReady[i]) || (wasLocked[i] && !locked)) flashLeft[i] = FlashTime; // ready again, or just unlocked
             wasReady[i] = cooldown.Ready;
+            wasLocked[i] = locked;
+            if (locks[i] != null)
+            {
+                locks[i].visible = lockLevels[i].visible = locked;
+                icons[i].EnableInClassList("hud-icon--locked", locked);
+            }
             flashes[i].EnableInClassList("hud-flash--on", flashLeft[i] > 0f);
         }
         int potions = Session.Potions.Count; // every frame: the shop (4b) adds without telling
         potionCount.text = potions.ToString();
         potionIcon.EnableInClassList("hud-icon--empty", potions == 0);
+        var progress = Session.Progression; // every frame: kills and quests add XP without telling
+        xpFill.style.width = progress.AtMaxLevel ? FillWidth : Mathf.FloorToInt(FillWidth * (float)progress.Xp / progress.XpToNext);
+        levelText.text = "Sv " + progress.Level;
+        ShowLevelUp();
         ShowHint();
         bool fight = boss != null && boss.Fighting;
         bossBar.visible = fight;
         if (fight) bossFill.style.width = Mathf.CeilToInt(BossFillWidth * (float)boss.Health.Current / boss.Health.Max);
+    }
+
+    // Like a damage number, but text: rises over the head easing out, opaque for the first half, then fades.
+    void ShowLevelUp()
+    {
+        levelUp.visible = hero.LevelUpLeft > 0f;
+        if (!levelUp.visible) return;
+        levelUp.text = "Seviye " + Session.Progression.Level + "!"; // several levels at once: the last one
+        float t = 1f - hero.LevelUpLeft / Tuning.LevelUpSeconds;
+        levelUp.style.opacity = Mathf.Clamp01(2f * (1f - t));
+        var cam = Camera.main;
+        if (levelUp.panel == null || cam == null) return; // a test's detached tree
+        var at = RuntimePanelUtils.CameraTransformWorldToPanel(levelUp.panel, hero.transform.position + Vector3.up * LevelUpHeight, cam);
+        levelUp.style.left = Mathf.Round(at.x);
+        levelUp.style.top = Mathf.Round(at.y - LevelUpRise * (1f - (1f - t) * (1f - t)));
     }
 
     void ShowHint()

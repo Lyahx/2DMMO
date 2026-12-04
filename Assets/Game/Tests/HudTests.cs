@@ -20,6 +20,7 @@ public class HudTests
     [SetUp]
     public void Make()
     {
+        Session.Reset(); // level 1
         heroGo = new GameObject("HudTestHero");
         combat = heroGo.AddComponent<HeroCombat>();
         hudGo = new GameObject("HudTestHud");
@@ -33,6 +34,7 @@ public class HudTests
     {
         Object.DestroyImmediate(heroGo);
         Object.DestroyImmediate(hudGo);
+        Session.Reset();
     }
 
     static float Px(StyleLength length)
@@ -96,6 +98,7 @@ public class HudTests
     [Test]
     public void CooldownCoversItsShareOfTheSlot()
     {
+        Session.Progression.AddXp(1500); // level 6: no slot locked
         var spin = combat.SkillCooldown(1);
         spin.Start(2f);
         spin.Tick(1f); // Fraction01 0.5
@@ -154,6 +157,75 @@ public class HudTests
         Assert.AreEqual("0", count.text);
         Assert.IsTrue(icon.ClassListContains("hud-icon--empty"), "faded at 0");
         Session.Reset();
+    }
+
+    // Stage 4b: the XP bar under the health bar, "Sv N" beside it; full at the level cap.
+    [Test]
+    public void XpBarAndLevelFollowTheSession()
+    {
+        var xp = root.Q("xpFill");
+        var level = root.Q<Label>("levelText");
+        Assert.IsNotNull(root.Q("xpFrame"));
+        hud.Bind(combat);
+        Assert.AreEqual(0f, Px(xp.style.width));
+        Assert.AreEqual("Sv 1", level.text);
+
+        Session.Progression.AddXp(150); // level 2, 50 of 200
+        hud.Refresh(0f);
+        Assert.AreEqual(FillWidth / 4, Px(xp.style.width), "a quarter of the way");
+        Assert.AreEqual("Sv 2", level.text);
+
+        Session.Progression.AddXp(100000);
+        hud.Refresh(0f);
+        Assert.AreEqual(FillWidth, Px(xp.style.width), "level 10: full");
+        Assert.AreEqual("Sv 10", level.text);
+    }
+
+    // review focus 4 on screen: a locked skill's icon is dimmed under a small lock with its level; no cooldown shows; it flashes open.
+    [Test]
+    public void LockedSlotsDimTheirIconAndShowTheLevelUntilUnlocked()
+    {
+        var names = new[] { "slotDash", "slotSpin", "slotPower" };
+        var levels = new[] { "Sv 2", "Sv 4", "Sv 6" };
+        combat.SkillCooldown(0).Start(2f); // cooling: still no cover while locked
+        hud.Bind(combat);
+        for (int i = 0; i < 3; i++)
+        {
+            var slot = root.Q(names[i]);
+            Assert.IsTrue(slot.Q(className: "hud-icon").ClassListContains("hud-icon--locked"), names[i]);
+            Assert.IsTrue(slot.Q(className: "hud-lock").visible, names[i]);
+            Assert.AreEqual(levels[i], slot.Q<Label>(className: "hud-lock-level").text);
+            Assert.IsTrue(slot.Q<Label>(className: "hud-lock-level").visible, names[i]);
+        }
+        Assert.IsFalse(Cover("slotDash").visible, "no cooldown on a locked slot");
+        Assert.IsNull(root.Q("slotDodge").Q(className: "hud-lock"), "the roll is never locked");
+
+        combat.SkillCooldown(0).Start(0f);
+        HeroCombat.GainXp(100); // level 2: the dash opens
+        hud.Refresh(0.02f);
+        var dash = root.Q("slotDash");
+        Assert.IsFalse(dash.Q(className: "hud-icon").ClassListContains("hud-icon--locked"));
+        Assert.IsFalse(dash.Q(className: "hud-lock").visible);
+        Assert.IsFalse(dash.Q<Label>(className: "hud-lock-level").visible);
+        Assert.IsTrue(dash.Q(className: "hud-flash").ClassListContains("hud-flash--on"), "a short flash as it opens");
+        Assert.IsTrue(root.Q("slotSpin").Q(className: "hud-lock").visible, "the spin waits for 4");
+        hud.Refresh(0.2f);
+        Assert.IsFalse(dash.Q(className: "hud-flash").ClassListContains("hud-flash--on"));
+    }
+
+    [Test]
+    public void LevelUpTextShowsWhileTheHeroShowsIt()
+    {
+        var text = root.Q<Label>("levelUp");
+        hud.Bind(combat);
+        Assert.IsFalse(text.visible);
+        HeroCombat.GainXp(300); // two levels: the last one is written
+        hud.Refresh(0f);
+        Assert.IsTrue(text.visible);
+        Assert.AreEqual("Seviye 3!", text.text);
+        combat.Tick(Tuning.LevelUpSeconds + 0.05f);
+        hud.Refresh(0f);
+        Assert.IsFalse(text.visible);
     }
 
     [TestCase(360, 1)]

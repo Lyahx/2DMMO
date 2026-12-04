@@ -7,13 +7,15 @@ namespace Game.Rules
     public enum SfxId { Swing, Hit, HeavyHit, Dodge, Dash, Spin, PowerCharge, PowerStrike, HeroHurt, EnemyDeath,
         BoarPaw, BoarCharge, BoarCrash, BowDraw, ArrowLoose, ArrowBreak, BossRoar, RootStrike, Quake, Rain, BossDeath,
         SpringHeal, ChestOpen, WallShut, WallOpen, GateOpen, CrystalMenu, Teleport, DialogBlip,
-        PotionDrink, PotionDeny }
+        PotionDrink, PotionDeny, LevelUp }
 
     /// <summary>A trimmed sfxr voice. Slide is octaves per second (negative falls). Times are seconds.</summary>
     public struct SfxParams
     {
         public Wave Wave;
         public float Frequency, Slide, Duty, Attack, Sustain, Decay, Volume;
+        /// <summary>Arpeggio: every ArpTime the pitch jumps by ArpStep (0: none).</summary>
+        public float ArpStep, ArpTime;
     }
 
     // sfxr-style sound maker: one wave, a pitch slide and a linear attack/sustain/decay envelope. Every sound of the
@@ -58,6 +60,10 @@ namespace Game.Rules
         public static readonly SfxParams PotionDrink = new SfxParams { Wave = Wave.Sine, Frequency = 240f, Slide = 2.5f, Attack = 0.01f, Sustain = 0.12f, Decay = 0.12f, Volume = 0.45f };  // a gulp rising
         public static readonly SfxParams PotionDeny = new SfxParams { Wave = Wave.Square, Frequency = 140f, Slide = -1f, Duty = 0.5f, Sustain = 0.015f, Decay = 0.04f, Volume = 0.3f };    // a short dull tick
 
+        // Progress (Stage 4b).
+        public static readonly SfxParams LevelUp = new SfxParams { Wave = Wave.Square, Frequency = 392f, Duty = 0.5f, Attack = 0.01f, Sustain = 0.3f, Decay = 0.2f, Volume = 0.35f,
+            ArpStep = 1.26f, ArpTime = 0.08f }; // G4 up in major thirds every 0.08 s: a rising arpeggio
+
         public static SfxParams Of(SfxId id) => id switch
         {
             SfxId.Swing => Swing,
@@ -91,6 +97,7 @@ namespace Game.Rules
             SfxId.DialogBlip => DialogBlip,
             SfxId.PotionDrink => PotionDrink,
             SfxId.PotionDeny => PotionDeny,
+            SfxId.LevelUp => LevelUp,
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, null),
         };
 
@@ -106,7 +113,8 @@ namespace Game.Rules
             for (int i = 0; i < length; i++)
             {
                 float t = (float)i / sampleRate;
-                phase += p.Frequency * MathF.Pow(2f, p.Slide * t) / sampleRate;
+                float arp = p.ArpTime > 0f ? MathF.Pow(p.ArpStep, MathF.Floor(t / p.ArpTime)) : 1f;
+                phase += p.Frequency * arp * MathF.Pow(2f, p.Slide * t) / sampleRate;
                 bool wrapped = phase >= 1f || i == 0;
                 phase -= MathF.Floor(phase);
                 if (wrapped) noise = (float)(random.NextDouble() * 2.0 - 1.0); // sfxr noise: a new value every period

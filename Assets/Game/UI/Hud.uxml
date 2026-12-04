@@ -6,6 +6,12 @@
                 <ui:VisualElement class="hud-hp-fill-image" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:VisualElement name="xpFrame" class="hud-xp" picking-mode="Ignore">
+            <ui:VisualElement name="xpFill" class="hud-xp-fill" picking-mode="Ignore">
+                <ui:VisualElement class="hud-xp-fill-image" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
+        <ui:Label name="levelText" text="Sv 1" class="hud-key hud-level" picking-mode="Ignore" />
         <ui:VisualElement name="slots" class="hud-slots" picking-mode="Ignore">
             <ui:VisualElement name="slotDodge" class="hud-slot" picking-mode="Ignore">
                 <ui:VisualElement name="iconDodge" class="hud-icon" picking-mode="Ignore" />
@@ -18,18 +24,24 @@
                 <ui:VisualElement class="hud-cover" picking-mode="Ignore" />
                 <ui:VisualElement class="hud-flash" picking-mode="Ignore" />
                 <ui:Label text="1" class="hud-key" picking-mode="Ignore" />
+                <ui:VisualElement class="hud-lock" picking-mode="Ignore" />
+                <ui:Label class="hud-key hud-lock-level" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="slotSpin" class="hud-slot" picking-mode="Ignore">
                 <ui:VisualElement name="iconSpin" class="hud-icon" picking-mode="Ignore" />
                 <ui:VisualElement class="hud-cover" picking-mode="Ignore" />
                 <ui:VisualElement class="hud-flash" picking-mode="Ignore" />
                 <ui:Label text="2" class="hud-key" picking-mode="Ignore" />
+                <ui:VisualElement class="hud-lock" picking-mode="Ignore" />
+                <ui:Label class="hud-key hud-lock-level" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="slotPower" class="hud-slot" picking-mode="Ignore">
                 <ui:VisualElement name="iconPower" class="hud-icon" picking-mode="Ignore" />
                 <ui:VisualElement class="hud-cover" picking-mode="Ignore" />
                 <ui:VisualElement class="hud-flash" picking-mode="Ignore" />
                 <ui:Label text="3" class="hud-key" picking-mode="Ignore" />
+                <ui:VisualElement class="hud-lock" picking-mode="Ignore" />
+                <ui:Label class="hud-key hud-lock-level" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="slotPotion" class="hud-slot" picking-mode="Ignore">
                 <ui:VisualElement name="iconPotion" class="hud-icon" picking-mode="Ignore" />
@@ -47,6 +59,7 @@
             </ui:VisualElement>
             <ui:Label name="bossName" text="Ağaç Koruyucu" class="hud-boss-name" picking-mode="Ignore" />
         </ui:VisualElement>
+        <ui:Label name="levelUp" class="hud-key hud-levelup" picking-mode="Ignore" />
         <ui:Label name="interactHint" text="E" class="hud-key hud-hint" picking-mode="Ignore" />
         <ui:VisualElement name="travelMenu" class="menu" picking-mode="Ignore">
             <ui:VisualElement class="menu-panel">

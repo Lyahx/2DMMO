@@ -24,6 +24,8 @@ public class SkillTests
     [SetUp]
     public void MakeHero()
     {
+        Session.Reset();
+        Session.Progression.AddXp(1500); // level 6: every skill unlocked (Stage 4b); the hero below keeps 4a's 100 hp
         hero = new GameObject("SkillTestHero") { layer = HeroCombat.HeroLayer };
         hero.transform.position = new Vector3(700f, 0f, 700f); // away from anything an open scene has at the origin
         mover = hero.AddComponent<HeroMover>();
@@ -47,6 +49,7 @@ public class SkillTests
         foreach (var o in Object.FindObjectsByType<HitStop>()) Object.DestroyImmediate(o.gameObject);
         Time.timeScale = 1f;
         Physics.IgnoreLayerCollision(HeroCombat.HeroLayer, HeroCombat.EnemyLayer, false);
+        Session.Reset();
     }
 
     void Run(float seconds)
@@ -67,6 +70,8 @@ public class SkillTests
         return target.AddComponent<Dummy>();
     }
 
+    static int Attack => Stats.Attack(Session.Progression, Session.Inventory);
+
     static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
 
     [Test]
@@ -81,7 +86,7 @@ public class SkillTests
         Assert.AreEqual(Tuning.DashDistance, Flat(start, hero.transform.position), 0.05f);
         Assert.Less(hero.transform.position.z, start.z, "went the way the hero faces (-Z)");
         Assert.AreEqual(1, dummy.hits, "one hit per dash, not one per frame");
-        Assert.AreEqual(Damage.Of(Tuning.HeroAttack, Tuning.DashMultiplier), dummy.last.damage);
+        Assert.AreEqual(Damage.Of(Attack, Tuning.DashMultiplier), dummy.last.damage);
         Assert.AreEqual(HeroCombat.CombatState.Free, combat.State);
         Assert.IsFalse(Physics.GetIgnoreLayerCollision(HeroCombat.HeroLayer, HeroCombat.EnemyLayer));
     }
@@ -141,7 +146,7 @@ public class SkillTests
         var dummy = PlaceTarget(new Vector3(0f, 0f, 1.5f)); // the hero faces -Z
         combat.UseSkill(1);
         Assert.AreEqual(1, dummy.hits);
-        Assert.AreEqual(Damage.Of(Tuning.HeroAttack, Tuning.SpinMultiplier), dummy.last.damage);
+        Assert.AreEqual(Damage.Of(Attack, Tuning.SpinMultiplier), dummy.last.damage);
     }
 
     [Test]
@@ -156,7 +161,7 @@ public class SkillTests
         Assert.AreEqual(HeroCombat.CombatState.Skill, combat.State, "but does not cancel");
         Run(Tuning.PowerWindup - 0.2f + 0.05f);
         Assert.AreEqual(1, dummy.hits);
-        Assert.AreEqual(Damage.Of(Tuning.HeroAttack, Tuning.PowerMultiplier), dummy.last.damage);
+        Assert.AreEqual(Damage.Of(Attack, Tuning.PowerMultiplier), dummy.last.damage);
         Assert.AreEqual(Tuning.PowerKnockback, dummy.last.launch, "launches the target");
     }
 

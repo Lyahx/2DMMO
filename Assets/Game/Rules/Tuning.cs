@@ -155,5 +155,6 @@ namespace Game.Rules
         public const float TravelFade = 0.3f;         // real seconds to black, and as long back from it
         public const float TeleportFxSeconds = 0.8f;  // the light column on arrival, mostly after the fade-in
         public const float HealFxSeconds = 0.6f;      // the potion's rising green crosses
+        public const float LevelUpSeconds = 1.5f;     // the level-up's gold column and its "Seviye N!" over the head
     }
 }

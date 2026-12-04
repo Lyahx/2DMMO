@@ -47,6 +47,14 @@ public class HitFx : MonoBehaviour
         return go;
     }
 
+    // The level-up's gold column (fx_teleport's shape) standing on the hero's feet and walking with it.
+    public GameObject LevelUp(Transform hero)
+    {
+        var go = SpriteFx.Spawn("LevelUp", sprites.levelup, Tuning.LevelUpSeconds, Forward(hero.position + Vector3.up * sprites.levelup[0].bounds.extents.y), Quaternion.identity, true);
+        go.transform.SetParent(hero, true);
+        return go;
+    }
+
     public GameObject Number(int damage, Vector3 point, Color color) =>
         DamageNumber.Spawn(sprites.digits, damage, Forward(point), color);
 

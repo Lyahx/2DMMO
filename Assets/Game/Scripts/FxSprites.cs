@@ -14,4 +14,5 @@ public class FxSprites : ScriptableObject
     public Sprite[] rain;     // what falls on the rain marks: leaf, leaf, fruit
     public Sprite[] teleport; // 4 frames, 32x64: the travel's light column on arrival
     public Sprite[] heal;     // 4 frames, 32x32: green crosses rising from a potion
+    public Sprite[] levelup;  // 5 frames, 32x64: the level-up's gold column and ground ring
 }

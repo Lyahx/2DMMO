@@ -155,6 +155,8 @@ public class CombatAssetsTests
         foreach (var sprite in fx.teleport) Assert.IsNotNull(sprite);
         Assert.AreEqual(4, fx.heal.Length, "the potion's green glow");
         foreach (var sprite in fx.heal) Assert.IsNotNull(sprite);
+        Assert.AreEqual(5, fx.levelup.Length, "the level-up's gold column");
+        foreach (var sprite in fx.levelup) Assert.IsNotNull(sprite);
         Assert.AreEqual(10, fx.digits.Length);
         foreach (var group in new[] { fx.slash, fx.charge, fx.spark, fx.digits })
             foreach (var sprite in group) Assert.IsNotNull(sprite);

@@ -89,6 +89,32 @@ public class RulesTests
         Assert.IsTrue(h.Dead);
     }
 
+    // Stage 4b: armour keeps the health share (80% stays 80%), never over Max, never kills, never raises the dead.
+    [Test]
+    public void SetMaxKeepsTheShareAndNeverRaisesTheDead()
+    {
+        var h = new Health(100, 0f);
+        h.TakeDamage(20);
+        h.SetMax(150);
+        Assert.AreEqual(150, h.Max);
+        Assert.AreEqual(120, h.Current, "80% stays 80%");
+        h.SetMax(100);
+        Assert.AreEqual(80, h.Current, "and back down");
+        h.SetMax(100);
+        Assert.AreEqual(80, h.Current, "same max: nothing changes");
+
+        h.TakeDamage(79);
+        h.SetMax(10);
+        Assert.AreEqual(1, h.Current, "1 of 100 rounds to 0 of 10: still alive");
+        Assert.LessOrEqual(h.Current, h.Max);
+
+        h.TakeDamage(5);
+        Assert.IsTrue(h.Dead);
+        h.SetMax(200);
+        Assert.AreEqual(0, h.Current, "the dead stay dead");
+        Assert.AreEqual(200, h.Max);
+    }
+
     // ---- Cooldown ----
     [Test]
     public void CooldownStartsReadyThenCountsDown()

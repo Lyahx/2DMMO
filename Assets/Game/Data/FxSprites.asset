@@ -63,3 +63,9 @@ MonoBehaviour:
   - {fileID: 21300000, guid: e2566b743d9a545a28b4f9637a5c319c, type: 3}
   - {fileID: 21300000, guid: 51fd71c07cae44c62b0b605406d4ed1c, type: 3}
   - {fileID: 21300000, guid: d2dfba00d76d74002883d4fc9975f957, type: 3}
+  levelup:
+  - {fileID: 21300000, guid: 2a324e5c6a0524452b22e2de20978039, type: 3}
+  - {fileID: 21300000, guid: 4145678cdc1c749d0a345b22d461ae5f, type: 3}
+  - {fileID: 21300000, guid: ea31f2fb6dc99489792902f236ebbdda, type: 3}
+  - {fileID: 21300000, guid: f829d7fec63614935b144fdf898a6a16, type: 3}
+  - {fileID: 21300000, guid: bdb62a157022344e1876aec129129435, type: 3}

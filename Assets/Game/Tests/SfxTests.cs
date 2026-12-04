@@ -116,6 +116,24 @@ public class SfxTests
         Assert.Greater(drink.Attack + drink.Sustain + drink.Decay, 0.15f, "the gulp is longer than the tick");
     }
 
+    // Stage 4b: the level-up is a rising arpeggio: the pitch climbs in steps of ArpStep every ArpTime, flat in between.
+    [Test]
+    public void LevelUpClimbsInSteps()
+    {
+        var p = Sfx.Of(SfxId.LevelUp);
+        Assert.Greater(p.ArpStep, 1f, "rising");
+        Assert.Greater(p.ArpTime, 0f);
+        var samples = Sfx.Render(p, Rate);
+        int Crossings(int step)
+        {
+            int from = (int)((step * p.ArpTime + 0.01f) * Rate), to = (int)(((step + 1) * p.ArpTime - 0.01f) * Rate), n = 0;
+            for (int i = from + 1; i < to; i++) if (samples[i] > 0f != samples[i - 1] > 0f) n++;
+            return n;
+        }
+        for (int step = 1; step < 4; step++)
+            Assert.AreEqual(p.ArpStep, (float)Crossings(step) / Crossings(step - 1), 0.15f, $"step {step}");
+    }
+
     [Test]
     public void SwingStepsDifferInPitch()
     {

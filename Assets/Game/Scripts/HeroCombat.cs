@@ -38,6 +38,8 @@ public class HeroCombat : MonoBehaviour, IHittable
     /// <summary>The swing in progress, or the one the next attack starts.</summary>
     public int ComboStep => combo.Step;
     public bool Alive => !Health.Dead;
+    /// <summary>Seconds the "Seviye N!" over the head has left (0: none).</summary>
+    public float LevelUpLeft { get; private set; }
     /// <summary>Free and not held by a panel or a travel (UiLock): what walking, E and the potion need.</summary>
     public bool CanAct => State == CombatState.Free && !UiLock.Held;
 
@@ -45,6 +47,8 @@ public class HeroCombat : MonoBehaviour, IHittable
     HeroAnimator Animator => GetComponent<HeroAnimator>();
 
     IEnumerable<InputActionReference> Actions => new[] { attack, dodge, skill1, skill2, skill3, potion };
+
+    void Awake() => RefreshStats(); // a scene's hero spawns full with Session's health: from full, the share keeps it full
 
     void OnEnable()
     {
@@ -76,6 +80,7 @@ public class HeroCombat : MonoBehaviour, IHittable
         foreach (var c in skillCooldowns) c.Tick(dt);
         combo.Tick(dt);
         stateTime += dt;
+        LevelUpLeft = Mathf.Max(0f, LevelUpLeft - dt);
 
         if (State == CombatState.Swing)
         {
@@ -150,10 +155,17 @@ public class HeroCombat : MonoBehaviour, IHittable
         Animator.PlayClip("roll", Tuning.RollDuration);
     }
 
-    /// <summary>0 dash, 1 spin, 2 power strike. Starts from Free or mid-combo (cutting it); on cooldown it does nothing.</summary>
+    /// <summary>0 dash, 1 spin, 2 power strike. Starts from Free or mid-combo (cutting it); on cooldown it does nothing; below its
+    /// level (Session.Progression) it gets the dull tick, whichever key or button asked.</summary>
     public void UseSkill(int index)
     {
-        if (UiLock.Held || (State != CombatState.Free && State != CombatState.Swing) || !skillCooldowns[index].Ready) return;
+        if (UiLock.Held) return;
+        if (!Session.Progression.IsUnlocked((Skill)index))
+        {
+            SfxPlayer.Play(SfxId.PotionDeny);
+            return;
+        }
+        if ((State != CombatState.Free && State != CombatState.Swing) || !skillCooldowns[index].Ready) return;
         combo.Cancel(); // the queued press goes with it
         skillCooldowns[index].Start(SkillCooldowns[index]);
         skill = index;
@@ -186,6 +198,31 @@ public class HeroCombat : MonoBehaviour, IHittable
             SfxPlayer.Play(SfxId.PowerCharge);
             if (fx != null) charge = fx.Charge(transform, HurtNumberHeight);
         }
+    }
+
+    /// <summary>Health's max from Session's level and armour, keeping the share (80% stays 80%). Call it after equipping (Task 6).</summary>
+    public void RefreshStats() => Health.SetMax(Stats.MaxHp(Session.Progression, Session.Inventory));
+
+    /// <summary>The one way XP comes in (kills, quests): Session's rule, then the scene's hero shows the level-up once, however many
+    /// levels it climbed. With no hero in the scene only the rule runs. Returns the levels climbed.</summary>
+    public static int GainXp(int amount)
+    {
+        int levels = Session.Progression.AddXp(amount);
+        var hero = levels > 0 ? FindAnyObjectByType<HeroCombat>() : null;
+        if (hero != null) hero.LevelUp();
+        return levels;
+    }
+
+    /// <summary>After Session.Progression climbed (GainXp, or Quests.TurnIn's levelsGained > 0): new max, full health (the dead stay
+    /// dead), the gold column, "Seviye N!" (Hud draws it while LevelUpLeft > 0) and the arpeggio.</summary>
+    public void LevelUp()
+    {
+        RefreshStats();
+        Health.Heal(Health.Max);
+        LevelUpLeft = Tuning.LevelUpSeconds;
+        SfxPlayer.Play(SfxId.LevelUp);
+        var fx = GetComponent<HitFx>();
+        if (fx != null) fx.LevelUp(transform);
     }
 
     /// <summary>Q: heals from Session.Potions when Free. A panel or travel swallows the press; anything else refused gets a dull tick.</summary>
@@ -311,7 +348,7 @@ public class HeroCombat : MonoBehaviour, IHittable
     // shortcut: an enemy with two colliders in range is hit twice (without `once`); fine while every enemy has one.
     bool Strike(float radius, float multiplier, float knockback, float launch, System.Func<Vector3, float, bool> inArea, HashSet<IHittable> once = null)
     {
-        int damage = Damage.Of(Tuning.HeroAttack, multiplier);
+        int damage = Damage.Of(Stats.Attack(Session.Progression, Session.Inventory), multiplier); // read per blow: a new sword counts at once
         var fx = GetComponent<HitFx>();
         bool landed = false;
         var at = transform.position; // a band from the feet 1 u up: reach is flat, a body's height does not shorten it

@@ -10,7 +10,7 @@
 .hud-hp {
     position: absolute;
     left: 8px;
-    bottom: 8px;
+    bottom: 16px;
     width: 64px;
     height: 10px;
     background-image: url("project://database/Assets/Art/Ui/ui_hp_frame.png");
@@ -30,6 +30,32 @@
     height: 6px;
     flex-shrink: 0;
     background-image: url("project://database/Assets/Art/Ui/ui_hp_fill.png");
+}
+
+/* Stage 4b: the XP bar under the health bar (same width, thinner), "Sv N" to its right. */
+.hud-xp {
+    position: absolute;
+    left: 8px;
+    bottom: 8px;
+    width: 64px;
+    height: 7px;
+    background-image: url("project://database/Assets/Art/Ui/ui_xp_frame.png");
+}
+
+.hud-xp-fill {
+    position: absolute;
+    left: 2px;
+    top: 2px;
+    width: 60px;
+    height: 3px;
+    overflow: hidden;
+}
+
+.hud-xp-fill-image {
+    width: 60px;
+    height: 3px;
+    flex-shrink: 0;
+    background-image: url("project://database/Assets/Art/Ui/ui_xp_fill.png");
 }
 
 .hud-slots {
@@ -62,8 +88,8 @@
 #iconPower { background-image: url("project://database/Assets/Art/Ui/ui_icon_power.png"); }
 #iconPotion { background-image: url("project://database/Assets/Art/Ui/ui_icon_potion.png"); }
 
-/* the potion slot: none left, the icon fades */
-.hud-icon--empty {
+/* the potion slot: none left, the icon fades; a skill below its level too */
+.hud-icon--empty, .hud-icon--locked {
     opacity: 0.35;
 }
 
@@ -111,6 +137,41 @@
 .hud-count {
     bottom: auto;
     top: -3px;
+}
+
+/* "Sv N" right of the XP bar (after .hud-key, which it overrides) */
+.hud-level {
+    left: 75px;
+    right: auto;
+    bottom: 6px;
+}
+
+/* A locked skill: a small lock on the slot's bottom right corner (over the key), the level it opens at on top. */
+.hud-lock {
+    position: absolute;
+    right: -3px;
+    bottom: -3px;
+    width: 12px;
+    height: 14px;
+    background-image: url("project://database/Assets/Art/Ui/ui_lock.png");
+    visibility: hidden;
+}
+
+.hud-lock-level {
+    bottom: auto;
+    top: -3px;
+    color: rgb(255, 214, 120);
+    visibility: hidden;
+}
+
+/* "Seviye N!" over the hero's head as it levels up; Hud places its bottom centre, lifts and fades it. */
+.hud-levelup {
+    right: auto;
+    bottom: auto;
+    translate: -50% -100%;
+    font-size: 11px;
+    color: rgb(255, 214, 120);
+    visibility: hidden;
 }
 
 /* The E over the nearest usable thing; Hud places its bottom centre at the thing's screen point. */
