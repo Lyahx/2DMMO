@@ -29,6 +29,15 @@ namespace Game.Rules
         bool _accepted;  // the current one was accepted
         int _slimes;     // slimes killed since the hunt was accepted
 
+        public Quests() { }
+        /// <summary>A loaded save's raw state (the three fields below).</summary>
+        public Quests(int index, bool accepted, int slimes) { _current = index; _accepted = accepted; _slimes = slimes; }
+
+        // Raw state for Session.ToSave; everything else reads State and Progress.
+        public int Index => _current;
+        public bool Accepted => _accepted;
+        public int Slimes => _slimes;
+
         /// <summary>The quest Yaşar talks about; null once all three are done.</summary>
         public QuestId? Current => _current < Table.Length ? (QuestId)_current : null;
 

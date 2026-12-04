@@ -22,12 +22,22 @@ namespace Game.Rules
 
         public ItemStack? this[int slot] => _slots[slot];
 
+        public Inventory() { }
+
+        /// <summary>Rebuilds a saved inventory (Session.Load); SaveSlots.Read already checked the stacks.</summary>
+        public Inventory(ItemStack?[] slots, ItemId? weapon, ItemId? armor)
+        {
+            Array.Copy(slots, _slots, _slots.Length);
+            Weapon = weapon;
+            Armor = armor;
+        }
+
         public int FreeSlots
         {
             get { int n = 0; foreach (var s in _slots) if (s == null) n++; return n; }
         }
 
-        static int StackLimit(ItemId item) => Items.Get(item).Kind == ItemKind.Loot ? Tuning.MaxStack : 1;
+        internal static int StackLimit(ItemId item) => Items.Get(item).Kind == ItemKind.Loot ? Tuning.MaxStack : 1;
 
         /// <summary>Tops up existing stacks, then fills empty slots in order. False, and nothing added, unless all of it fits.</summary>
         public bool TryAdd(ItemId item, int count = 1)

@@ -13,6 +13,10 @@ namespace Game.Rules
         public int XpToNext => Level * Tuning.XpPerLevel;
         public bool AtMaxLevel => Level >= Tuning.MaxLevel;
 
+        public Progression() { }
+        /// <summary>A loaded save's level and XP.</summary>
+        public Progression(int level, int xp) { Level = level; Xp = xp; }
+
         /// <summary>Returns how many levels this gain climbed (one kill can climb several).</summary>
         public int AddXp(int amount)
         {

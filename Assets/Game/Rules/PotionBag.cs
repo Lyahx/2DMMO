@@ -8,6 +8,10 @@ namespace Game.Rules
         readonly Cooldown _cooldown = new Cooldown();
 
         public int Count { get; private set; } = Tuning.StartPotions;
+
+        public PotionBag() { }
+        /// <summary>A loaded save's count; the cooldown starts ready.</summary>
+        public PotionBag(int count) => Count = count;
         /// <summary>The wait after a drink (HUD cover).</summary>
         public Cooldown Cooldown => _cooldown;
 
