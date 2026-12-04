@@ -39,6 +39,14 @@ public class HitFx : MonoBehaviour
     public GameObject Teleport(Vector3 feet) =>
         SpriteFx.Spawn("Teleport", sprites.teleport, Tuning.TeleportFxSeconds, Forward(feet + Vector3.up * sprites.teleport[0].bounds.extents.y), Quaternion.identity, true);
 
+    // The potion's green crosses over the hero's body, moving with it.
+    public GameObject Heal(Transform hero, float height)
+    {
+        var go = SpriteFx.Spawn("Heal", sprites.heal, Tuning.HealFxSeconds, Forward(hero.position + Vector3.up * height), Quaternion.identity, true);
+        go.transform.SetParent(hero, true);
+        return go;
+    }
+
     public GameObject Number(int damage, Vector3 point, Color color) =>
         DamageNumber.Spawn(sprites.digits, damage, Forward(point), color);
 

@@ -60,6 +60,12 @@
 #iconDash { background-image: url("project://database/Assets/Art/Ui/ui_icon_dash.png"); }
 #iconSpin { background-image: url("project://database/Assets/Art/Ui/ui_icon_spin.png"); }
 #iconPower { background-image: url("project://database/Assets/Art/Ui/ui_icon_power.png"); }
+#iconPotion { background-image: url("project://database/Assets/Art/Ui/ui_icon_potion.png"); }
+
+/* the potion slot: none left, the icon fades */
+.hud-icon--empty {
+    opacity: 0.35;
+}
 
 /* bottom-anchored: its top edge starts at the slot's top and moves down as the wait runs out */
 .hud-cover {
@@ -99,6 +105,12 @@
     -unity-font-style: bold;
     color: rgb(255, 255, 255);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
+
+/* the potion count in the slot's top right corner, the key stays bottom right */
+.hud-count {
+    bottom: auto;
+    top: -3px;
 }
 
 /* The E over the nearest usable thing; Hud places its bottom centre at the thing's screen point. */

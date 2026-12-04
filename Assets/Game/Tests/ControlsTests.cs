@@ -39,5 +39,8 @@ public class ControlsTests
             foreach (var key in keys) CollectionAssert.Contains(paths, key, $"{name} keyboard/mouse");
             Assert.IsTrue(paths.Any(p => p.StartsWith("<Gamepad>/", StringComparison.Ordinal)), $"{name} has no gamepad binding");
         }
+        CollectionAssert.Contains(map.FindAction("Potion").bindings.Select(b => b.path).ToList(), "<Gamepad>/dpad/up");
+        var gamepad = map.bindings.Where(b => b.path.StartsWith("<Gamepad>/", StringComparison.Ordinal)).Select(b => b.path).ToList();
+        CollectionAssert.AllItemsAreUnique(gamepad, "no gamepad button does two things");
     }
 }

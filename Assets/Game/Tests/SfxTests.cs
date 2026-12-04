@@ -105,6 +105,17 @@ public class SfxTests
         Assert.Less(p.Attack + p.Sustain + p.Decay, 0.1f);
     }
 
+    // Q pressed when the bag refuses: a short, low tick, unlike the gulp of a drink
+    [Test]
+    public void PotionDenyIsAShortDullTick()
+    {
+        var deny = Sfx.Of(SfxId.PotionDeny);
+        var drink = Sfx.Of(SfxId.PotionDrink);
+        Assert.Less(deny.Attack + deny.Sustain + deny.Decay, 0.1f);
+        Assert.Less(deny.Frequency, 200f, "dull");
+        Assert.Greater(drink.Attack + drink.Sustain + drink.Decay, 0.15f, "the gulp is longer than the tick");
+    }
+
     [Test]
     public void SwingStepsDifferInPitch()
     {

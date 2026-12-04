@@ -13,11 +13,12 @@ public class HeroCombat : MonoBehaviour, IHittable
 
     public const int HeroLayer = 8, EnemyLayer = 9;
     const float HurtNumberHeight = 1.4f; // above the hero's head
-    static readonly Color HurtNumberColor = new Color(1f, 0.3f, 0.3f);
+    const float HealFxHeight = 0.67f;    // the hero's middle (32 px at 24 PPU): the 32 px glow covers the body
+    static readonly Color HurtNumberColor = new Color(1f, 0.3f, 0.3f), HealNumberColor = new Color(0.4f, 1f, 0.4f);
     static readonly float[] SkillCooldowns = { Tuning.DashCooldown, Tuning.SpinCooldown, Tuning.PowerCooldown };
     const int Dash = 0, Spin = 1, Power = 2;
 
-    [SerializeField] InputActionReference attack, dodge, skill1, skill2, skill3;
+    [SerializeField] InputActionReference attack, dodge, skill1, skill2, skill3, potion;
 
     readonly ComboTracker combo = new ComboTracker();
     readonly Cooldown[] skillCooldowns = { new Cooldown(), new Cooldown(), new Cooldown() };
@@ -43,7 +44,7 @@ public class HeroCombat : MonoBehaviour, IHittable
     HeroMover Mover => GetComponent<HeroMover>();
     HeroAnimator Animator => GetComponent<HeroAnimator>();
 
-    IEnumerable<InputActionReference> Actions => new[] { attack, dodge, skill1, skill2, skill3 };
+    IEnumerable<InputActionReference> Actions => new[] { attack, dodge, skill1, skill2, skill3, potion };
 
     void OnEnable()
     {
@@ -63,12 +64,14 @@ public class HeroCombat : MonoBehaviour, IHittable
         if (skill1 != null && skill1.action.WasPressedThisFrame()) UseSkill(Dash);
         if (skill2 != null && skill2.action.WasPressedThisFrame()) UseSkill(Spin);
         if (skill3 != null && skill3.action.WasPressedThisFrame()) UseSkill(Power);
+        if (potion != null && potion.action.WasPressedThisFrame()) DrinkPotion();
         Tick(Time.deltaTime);
     }
 
     public void Tick(float dt)
     {
         Health.Tick(dt);
+        Session.Potions.Tick(dt); // the bag crosses scenes; the hero of the scene ticks it
         DodgeCooldown.Tick(dt);
         foreach (var c in skillCooldowns) c.Tick(dt);
         combo.Tick(dt);
@@ -183,6 +186,23 @@ public class HeroCombat : MonoBehaviour, IHittable
             SfxPlayer.Play(SfxId.PowerCharge);
             if (fx != null) charge = fx.Charge(transform, HurtNumberHeight);
         }
+    }
+
+    /// <summary>Q: heals from Session.Potions when Free. A panel or travel swallows the press; anything else refused gets a dull tick.</summary>
+    public void DrinkPotion()
+    {
+        if (UiLock.Held) return;
+        int before = Health.Current;
+        if (State != CombatState.Free || !Session.Potions.TryDrink(Health))
+        {
+            SfxPlayer.Play(SfxId.PotionDeny);
+            return;
+        }
+        SfxPlayer.Play(SfxId.PotionDrink);
+        var fx = GetComponent<HitFx>();
+        if (fx == null) return;
+        fx.Heal(transform, HealFxHeight);
+        fx.Number(Health.Current - before, transform.position + Vector3.up * HurtNumberHeight, HealNumberColor);
     }
 
     public int TakeHit(HitInfo hit)

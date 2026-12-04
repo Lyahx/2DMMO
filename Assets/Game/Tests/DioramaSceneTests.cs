@@ -166,7 +166,7 @@ public class DioramaSceneTests
         var hero = Root("Hero");
         var combat = hero.GetComponent<HeroCombat>();
         Assert.IsNotNull(combat);
-        foreach (var (field, action) in new[] { ("attack", "Attack"), ("dodge", "Dodge"), ("skill1", "Skill1"), ("skill2", "Skill2"), ("skill3", "Skill3") })
+        foreach (var (field, action) in new[] { ("attack", "Attack"), ("dodge", "Dodge"), ("skill1", "Skill1"), ("skill2", "Skill2"), ("skill3", "Skill3"), ("potion", "Potion") })
             Assert.AreEqual(action, ((InputActionReference)Field(combat, field)).action.name, field);
         Assert.IsNotNull(hero.GetComponent<SpriteFlash>());
         Assert.AreSame(AssetDatabase.LoadAssetAtPath<FxSprites>("Assets/Game/Data/FxSprites.asset"), Field(hero.GetComponent<HitFx>(), "sprites"));

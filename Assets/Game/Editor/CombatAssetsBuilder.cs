@@ -60,6 +60,7 @@ public static class CombatAssetsBuilder
         fx.spark = Strip("Fx", "fx_spark", 4);
         fx.stun = Strip("Fx", "fx_stun", 3);
         fx.teleport = Strip("Fx", "fx_teleport", 4);
+        fx.heal = Strip("Fx", "fx_heal", 4);
         fx.markLine = new[] { LoadSprite("Fx/fx_mark_cone_line"), LoadSprite("Fx/fx_mark_ring_line"), LoadSprite("Fx/fx_mark_circle_line") };
         fx.markFill = new[] { LoadSprite("Fx/fx_mark_cone_fill"), LoadSprite("Fx/fx_mark_ring_fill"), LoadSprite("Fx/fx_mark_circle_fill") };
         fx.rain = new[] { LoadSprite("Fx/fx_leaf_0"), LoadSprite("Fx/fx_leaf_1"), LoadSprite("Fx/fx_fruit") };

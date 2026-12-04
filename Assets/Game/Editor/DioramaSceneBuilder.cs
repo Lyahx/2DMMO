@@ -90,7 +90,7 @@ public static class DioramaSceneBuilder
         public readonly InputActionReference Move = ActionReference("Player/Move"), Run = ActionReference("Player/Run");
         public readonly InputActionReference Attack = ActionReference("Player/Attack"), Dodge = ActionReference("Player/Dodge");
         public readonly InputActionReference Skill1 = ActionReference("Player/Skill1"), Skill2 = ActionReference("Player/Skill2"), Skill3 = ActionReference("Player/Skill3");
-        public readonly InputActionReference Interact = ActionReference("Player/Interact"), Pause = ActionReference("Player/Pause");
+        public readonly InputActionReference Interact = ActionReference("Player/Interact"), Pause = ActionReference("Player/Pause"), Potion = ActionReference("Player/Potion");
         public readonly Material Grass = LitMaterial("Ground_Grass", ArtDir + "tex_grass.png", Vector2.one * GroundSize * TilesPerUnit);
         public readonly Material Dirt = LitMaterial("Ground_Dirt", ArtDir + "tex_dirt.png", new Vector2(PathWidth, GroundSize) * TilesPerUnit);
         public readonly VisualTreeAsset HudTree = Load<VisualTreeAsset>(UiDir + "Hud.uxml");
@@ -415,6 +415,7 @@ public static class DioramaSceneBuilder
         SetRef(combat, "skill1", inputs.Skill1);
         SetRef(combat, "skill2", inputs.Skill2);
         SetRef(combat, "skill3", inputs.Skill3);
+        SetRef(combat, "potion", inputs.Potion);
         SetRef(hero.AddComponent<HeroInteract>(), "interact", inputs.Interact);
         hero.AddComponent<HeroRespawn>().start = start;
         foreach (var t in hero.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = HeroCombat.HeroLayer; // enemies find the hero here

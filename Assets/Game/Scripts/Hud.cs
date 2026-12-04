@@ -1,22 +1,25 @@
+using Game.Rules;
 using UnityEngine;
 using UnityEngine.UIElements;
 
-// Bottom-left health bar and the four cooldown slots (Space roll, 1 dash, 2 spin, 3 power), the E hint over
+// Bottom-left health bar and the five cooldown slots (Space roll, 1 dash, 2 spin, 3 power, Q potion with Session's count), the E hint over
 // HeroInteract's target, the boss's bar at the top while its fight is on, and the travel's black cover (Travel.Black). Reads HeroCombat every frame, no events. Sizes are art pixels (see Hud.uss); widths and heights are whole pixels so edges stay crisp.
 [DefaultExecutionOrder(-200)] // Awake before the UIDocument enables, so it starts on this Hud's own panel copy
 public class Hud : MonoBehaviour
 {
     const float FlashTime = 0.15f;
     const int FillWidth = 60, CoverHeight = 16, BossFillWidth = 156; // ui_hp_fill, the slot's icon area, ui_boss_fill
-    static readonly string[] SlotNames = { "slotDodge", "slotDash", "slotSpin", "slotPower" };
+    static readonly string[] SlotNames = { "slotDodge", "slotDash", "slotSpin", "slotPower", "slotPotion" };
+    const int PotionSlot = 4;
 
     [SerializeField] HeroCombat hero;
     [SerializeField] Boss boss;
 
-    VisualElement fill, hint, bossBar, bossFill, fade;
-    readonly VisualElement[] covers = new VisualElement[4], flashes = new VisualElement[4];
-    readonly bool[] wasReady = { true, true, true, true };
-    readonly float[] flashLeft = new float[4];
+    VisualElement fill, hint, bossBar, bossFill, fade, potionIcon;
+    Label potionCount;
+    readonly VisualElement[] covers = new VisualElement[5], flashes = new VisualElement[5];
+    readonly bool[] wasReady = { true, true, true, true, true };
+    readonly float[] flashLeft = new float[5];
 
     PanelSettings panel; // a runtime copy, so the scale set below never dirties the asset
 
@@ -48,6 +51,8 @@ public class Hud : MonoBehaviour
         bossBar = root.Q("bossBar");
         bossFill = root.Q("bossFill");
         fade = root.Q("fade");
+        potionIcon = root.Q("iconPotion");
+        potionCount = root.Q<Label>("potionCount");
         for (int i = 0; i < SlotNames.Length; i++)
         {
             var slot = root.Q(SlotNames[i]);
@@ -70,7 +75,7 @@ public class Hud : MonoBehaviour
         fill.style.width = Mathf.CeilToInt(FillWidth * (float)hero.Health.Current / hero.Health.Max); // 1 hp still shows
         for (int i = 0; i < covers.Length; i++)
         {
-            var cooldown = i == 0 ? hero.DodgeCooldown : hero.SkillCooldown(i - 1);
+            var cooldown = i == 0 ? hero.DodgeCooldown : i == PotionSlot ? Session.Potions.Cooldown : hero.SkillCooldown(i - 1);
             covers[i].style.height = Mathf.CeilToInt(cooldown.Fraction01 * CoverHeight);
             covers[i].visible = !cooldown.Ready; // its 1 px top edge would still show at height 0
             flashLeft[i] = Mathf.Max(0f, flashLeft[i] - dt);
@@ -78,6 +83,9 @@ public class Hud : MonoBehaviour
             wasReady[i] = cooldown.Ready;
             flashes[i].EnableInClassList("hud-flash--on", flashLeft[i] > 0f);
         }
+        int potions = Session.Potions.Count; // every frame: the shop (4b) adds without telling
+        potionCount.text = potions.ToString();
+        potionIcon.EnableInClassList("hud-icon--empty", potions == 0);
         ShowHint();
         bool fight = boss != null && boss.Fighting;
         bossBar.visible = fight;

@@ -8,6 +8,8 @@ namespace Game.Rules
         readonly Cooldown _cooldown = new Cooldown();
 
         public int Count { get; private set; } = Tuning.StartPotions;
+        /// <summary>The wait after a drink (HUD cover).</summary>
+        public Cooldown Cooldown => _cooldown;
 
         /// <summary>False with no potions, full or dead health, or the cooldown still running.</summary>
         public bool CanDrink(Health health) =>

@@ -31,6 +31,13 @@
                 <ui:VisualElement class="hud-flash" picking-mode="Ignore" />
                 <ui:Label text="3" class="hud-key" picking-mode="Ignore" />
             </ui:VisualElement>
+            <ui:VisualElement name="slotPotion" class="hud-slot" picking-mode="Ignore">
+                <ui:VisualElement name="iconPotion" class="hud-icon" picking-mode="Ignore" />
+                <ui:VisualElement class="hud-cover" picking-mode="Ignore" />
+                <ui:VisualElement class="hud-flash" picking-mode="Ignore" />
+                <ui:Label text="Q" class="hud-key" picking-mode="Ignore" />
+                <ui:Label name="potionCount" text="3" class="hud-key hud-count" picking-mode="Ignore" />
+            </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="bossBar" class="hud-boss" picking-mode="Ignore">
             <ui:VisualElement name="bossFrame" class="hud-boss-frame" picking-mode="Ignore">
