@@ -18,10 +18,32 @@ namespace Game.Rules
         public static bool BossDefeated { get; set; }
         public static bool ChestOpened { get; set; }
 
+        public static int Gold { get; private set; }
+        public static Inventory Inventory { get; private set; } = new Inventory();
+        public static Progression Progression { get; private set; } = new Progression();
+
+        public static void AddGold(int amount)
+        {
+            if (amount < 0) throw new System.ArgumentOutOfRangeException(nameof(amount));
+            Gold += amount;
+        }
+
+        /// <summary>False, and nothing spent, when there is not enough: gold never goes below zero.</summary>
+        public static bool TrySpend(int amount)
+        {
+            if (amount < 0) throw new System.ArgumentOutOfRangeException(nameof(amount));
+            if (amount > Gold) return false;
+            Gold -= amount;
+            return true;
+        }
+
         public static void Reset()
         {
             Potions = new PotionBag();
             BossDefeated = ChestOpened = false;
+            Gold = 0;
+            Inventory = new Inventory();
+            Progression = new Progression();
         }
     }
 }

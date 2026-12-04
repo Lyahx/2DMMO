@@ -42,6 +42,15 @@ namespace Game.Rules
         public const float PotionHealFraction = 0.4f; // of max health, rounded to the nearest whole point
         public const float PotionCooldown = 1f;       // game seconds, like the skill cooldowns
 
+        // Progression (stage 4b)
+        public const int MaxLevel = 10;
+        public const int XpPerLevel = 100;      // XP to the next level = level × this
+        public const int HpPerLevel = 12;
+        public const int AttackPerLevel = 2;
+        public const int DashUnlockLevel = 2, SpinUnlockLevel = 4, PowerUnlockLevel = 6;
+        public const int InventorySlots = 20;
+        public const int MaxStack = 99;         // loot per slot; weapons and armor do not stack
+
         // Roll
         public const float RollDuration = 0.35f;   // invulnerable the whole time
         public const float RollDistance = 3f;
