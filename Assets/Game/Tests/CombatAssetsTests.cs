@@ -29,16 +29,20 @@ public class CombatAssetsTests
         Assert.AreEqual(24f, settings.spritePixelsPerUnit, path);
     }
 
-    [Test]
-    public void EnemySpritesKeepTheirPivotAtTheFeet()
+    [TestCase("Enemies/slime_idle_0", 64, 48, 48f)]
+    [TestCase("Enemies/wolf_side_run_0", 64, 48, 48f)]
+    [TestCase("Enemies/boar_side_idle_0", 64, 48, 48f)]
+    [TestCase("Enemies/archer_side_draw_1", 64, 64, 48f)]
+    [TestCase("Boss/boss_slam_1", 128, 192, 48f)]
+    [TestCase("Enemies/arrow", 16, 5, 24f)]
+    public void EnemySpritesKeepTheirScaleAndPivot(string name, int width, int height, float pixelsPerUnit)
     {
-        foreach (var path in new[] { "Assets/Art/Enemies/slime_idle_0.png", "Assets/Art/Enemies/wolf_side_run_0.png" })
-        {
-            var settings = new TextureImporterSettings();
-            ((TextureImporter)AssetImporter.GetAtPath(path)).ReadTextureSettings(settings);
-            Assert.AreEqual(0.5f, settings.spritePivot.x, 1e-4f, path);
-            Assert.AreEqual(0f, settings.spritePivot.y, 1e-4f, path);
-        }
+        var path = $"Assets/Art/{name}.png";
+        var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        Assert.IsNotNull(sprite, path);
+        Assert.AreEqual(new Rect(0, 0, width, height), sprite.rect, path);
+        Assert.AreEqual(pixelsPerUnit, sprite.pixelsPerUnit, path);
+        Assert.AreEqual(new Vector2(width / 2f, 0f), sprite.pivot, path);
     }
 
     [Test]

@@ -8,11 +8,19 @@ using UnityEngine;
 public class PixelArtImporter : AssetPostprocessor
 {
     public const float PixelsPerUnit = 24f;
+    const float HdPixelsPerUnit = 48f;
+    const string HeroArtPath = "Assets/Art/Hero/hero_";
+    const string SlimeArtPath = "Assets/Art/Enemies/slime_";
+    const string WolfArtPath = "Assets/Art/Enemies/wolf_";
+    const string BoarArtPath = "Assets/Art/Enemies/boar_";
+    const string ArcherArtPath = "Assets/Art/Enemies/archer_";
+    const string BossArtPath = "Assets/Art/Boss/boss_";
+    const string TownArtPath = "Assets/Art/Town/";
     const string DigitStrip = "fx_digits.png";
     const int DigitW = 7, DigitH = 9, DigitCount = 10;
 
     // Bump when the settings below change, so Unity reimports existing art.
-    public override uint GetVersion() => 2;
+    public override uint GetVersion() => 6;
 
     void OnPreprocessTexture()
     {
@@ -33,7 +41,7 @@ public class PixelArtImporter : AssetPostprocessor
         var file = Path.GetFileName(assetPath);
         bool fx = file.StartsWith("fx_");
         ti.spriteImportMode = file == DigitStrip ? SpriteImportMode.Multiple : SpriteImportMode.Single;
-        ti.spritePixelsPerUnit = PixelsPerUnit;
+        ti.spritePixelsPerUnit = IsHdSprite(assetPath) ? HdPixelsPerUnit : PixelsPerUnit;
         ti.alphaIsTransparency = true;
         ti.wrapMode = TextureWrapMode.Clamp;
 
@@ -60,4 +68,13 @@ public class PixelArtImporter : AssetPostprocessor
 #pragma warning restore CS0618
         }
     }
+
+    static bool IsHdSprite(string path) =>
+        path.StartsWith(HeroArtPath, System.StringComparison.Ordinal) ||
+        path.StartsWith(SlimeArtPath, System.StringComparison.Ordinal) ||
+        path.StartsWith(WolfArtPath, System.StringComparison.Ordinal) ||
+        path.StartsWith(BoarArtPath, System.StringComparison.Ordinal) ||
+        path.StartsWith(ArcherArtPath, System.StringComparison.Ordinal) ||
+        path.StartsWith(BossArtPath, System.StringComparison.Ordinal) ||
+        path.StartsWith(TownArtPath, System.StringComparison.Ordinal);
 }

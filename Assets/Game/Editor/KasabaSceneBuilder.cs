@@ -20,33 +20,32 @@ public static class KasabaSceneBuilder
     static readonly Color TopColor = new(0.5f, 0.47f, 0.53f);   // the wall tops and the fill beyond: shaded stone
     static readonly Color SunColor = new(1f, 0.88f, 0.7f);      // warmer than the shared (1, 0.95, 0.85)
 
-    // Row 0 is north (top of the screen). '#' stone wall, '.' cobble, '-' the low south railing (on cobble), '_' grass outside.
-    // Compact (checkpoint B): the square's north side is a wall block with house fronts on it, cut by a street to the gate,
-    // so from HeroStart the crystal, both NPCs and two houses are on screen. Nothing tall stands with open floor behind it.
-    // On the cobble: 'H' HeroStart, 'X' crystal, 'G' gate and 'T' tower (against the north wall), 'h' house front (against
-    // the wall to its north), 'S' stall + 's' shopkeeper, 'Q' quest board + 'q' quest giver (both solid back to that wall),
-    // 'n' bench seen from the front, '>' '<' a bench seen end-on whose sitter looks east / west, 'w' wander point, 'W' well, 'b' barrel, 'c' crates, 'l' lantern, 'f' flag.
+    // North is row zero. A–F are the south-west cells of two-by-two building footprints.
+    // x is solid building ground, : is residential paving. All other markers retain their town roles.
     public static readonly string[] Map =
     {
-        "#################",
-        "#######TGT#######",
-        "#######.w.#######",
-        "#######l.l#######",
-        "#######.w.#######",
-        "#######...#######",
-        "#.hc.h.f.f.hWbh.#",
-        "#.w..Ss.X.qQ..w.#",
-        "#.......H.......#",
-        "#..w.........w..#",
-        "#...>.......<...#",
-        "#.l.....w.....l.#",
-        "#.....n...n.....#",
-        "#.w.....w.....w.#",
-        "#---------------#",
-        "_________________",
-        "_________________",
-        "_________________",
-        "_________________",
+        "#######################",
+        "##########TGT##########",
+        "#.xx.xx.xx.w.xx.xx.xx.#",
+        "#.Ax.Bx.Fx...Fx.Cx.Dx.#",
+        "#:::l.b....w.....l::::#",
+        "#::w:.............:w::#",
+        "#:xx:..xx..f..xx..:xx:#",
+        "#:Ex:..Cx..qQ.Dx..:Ex:#",
+        "#:::wtc..........W::w:#",
+        "#::::...Ss.X..f...::::#",
+        "#::pp......H....w.pp::#",
+        "#::pp.w...l..l....pp::#",
+        "#::xx.b.n.....n.c.xx::#",
+        "#::Ax.w.........w.Bx::#",
+        "#:::l::::w::::::::l:::#",
+        "#::::::>:::::::<::::::#",
+        "#::::::::::w::::::::::#",
+        "#:::::::::::::::::::::#",
+        "#---------------------#",
+        "_______________________",
+        "_______________________",
+        "_______________________",
     };
 
     static readonly int Rows = Map.Length, Cols = Map[0].Length;
@@ -58,6 +57,15 @@ public static class KasabaSceneBuilder
 
     static char At(int r, int c) => r < 0 || c < 0 || r >= Rows || c >= Cols ? '#' : Map[r][c];
     static bool Open(int r, int c) => At(r, c) != '#';
+    static bool IsHouse(char marker) => marker is >= 'A' and <= 'F';
+
+    public static int Storeys(char marker) => marker switch
+    {
+        'A' or 'B' => 1,
+        'C' or 'D' or 'E' => 2,
+        'F' => 3,
+        _ => throw new ArgumentOutOfRangeException(nameof(marker)),
+    };
 
     // Cells bottom row first, so numbered points run south to north.
     static IEnumerable<(int r, int c, char ch)> Cells()
@@ -71,7 +79,11 @@ public static class KasabaSceneBuilder
     {
         public readonly DioramaSceneBuilder.Inputs Shared = new();
         public readonly Material Cobble = Tiled("Kasaba_Cobble", Art + "tex_cobble.png");
-        public readonly Material Grass = Tiled("Kasaba_Grass", "Assets/Art/Diorama/tex_grass.png");
+        public readonly Material Grass = Tiled("Kasaba_Grass", Art + "tex_town_grass.png");
+        public readonly Material Lane = Tiled("Kasaba_Lane", Art + "tex_town_lane.png");
+        public readonly Material Plaster = Tiled("Kasaba_Plaster", Art + "tex_town_plaster.png");
+        public readonly Material GreenRoof = Tiled("Kasaba_GreenRoof", Art + "tex_roof_green.png");
+        public readonly Material RedRoof = Tiled("Kasaba_RedRoof", Art + "tex_roof_red.png");
         public readonly Material Stone = Tiled("Kasaba_Wall", Art + "tex_stone_wall.png");
         public readonly Material Top = Tiled("Kasaba_WallTop", Art + "tex_stone_wall.png", TopColor);
         public Sprite Sprite(string file) => DioramaSceneBuilder.Load<Sprite>(Art + file);
@@ -96,6 +108,7 @@ public static class KasabaSceneBuilder
             return;
         }
         var assets = new Assets(); // throws before anything is touched
+        ValidateMap();
         DioramaSceneBuilder.BuildScene(scenePath, () => Populate(assets));
         if (addToBuildSettings) DioramaSceneBuilder.AddToBuildSettings(scenePath);
     }
@@ -106,6 +119,7 @@ public static class KasabaSceneBuilder
         BuildWalls(a);
         BuildCrenels(a);
         BuildRailing(a);
+        BuildHouses(a);
         var hero = DioramaSceneBuilder.BuildHero(a.Shared); // HeroStart and the hero at the origin = the 'H' cell
         BuildMapObjects(a);
         BuildFakePlayers(a);
@@ -129,12 +143,98 @@ public static class KasabaSceneBuilder
     // Cobble inside the walls; the grass outside the railing is its own mesh, kept off the NavMesh.
     static void BuildGround(Assets a)
     {
-        var town = new Kat1SceneBuilder.MeshBuilder(1);
+        var town = new Kat1SceneBuilder.MeshBuilder(2);
         var outside = new Kat1SceneBuilder.MeshBuilder(1);
         foreach (var (r, c, ch) in Cells())
-            if (ch != '#') FlatQuad(ch == '_' ? outside : town, 0, r, c, 0f);
-        town.Build("Ground", new[] { a.Cobble });
+        {
+            if (ch == '#' || ch == 'x' || IsHouse(ch)) continue;
+            // The side streets and the south promenade keep their paving under props and waypoints.
+            bool lane = ch == ':' || r >= 14 || (r >= 4 && (c <= 4 || c >= 18));
+            FlatQuad(ch == '_' ? outside : town, ch == '_' || !lane ? 0 : 1, r, c, 0f);
+        }
+        town.Build("Ground", new[] { a.Cobble, a.Lane });
         NotWalkable(outside.Build("Outside", new[] { a.Grass }));
+    }
+
+    static void ValidateMap()
+    {
+        if (Map.Any(row => row.Length != Cols)) throw new InvalidOperationException("Kasaba map rows must have equal widths.");
+        var occupied = new HashSet<(int, int)>();
+        foreach (var (r, c, marker) in Cells())
+        {
+            if (!IsHouse(marker)) continue;
+            foreach (var (dr, dc) in new[] { (0, 0), (0, 1), (-1, 0), (-1, 1) })
+                if (((dr != 0 || dc != 0) && At(r + dr, c + dc) != 'x') || !occupied.Add((r + dr, c + dc)))
+                    throw new InvalidOperationException($"Invalid building footprint for {marker} at {r}, {c}.");
+        }
+        if (occupied.Count != 48 || Cells().Any(cell => cell.ch == 'x' && !occupied.Contains((cell.r, cell.c))))
+            throw new InvalidOperationException("Kasaba must have twelve complete building footprints.");
+    }
+
+    static void BuildHouses(Assets a)
+    {
+        var houses = new GameObject("Houses");
+        NotWalkable(houses);
+        var occurrences = new int[6];
+        foreach (var (r, c, marker) in Cells())
+        {
+            if (marker == 'p')
+            {
+                var planter = GameObject.CreatePrimitive(PrimitiveType.Cube);
+                planter.name = "RaisedGarden";
+                planter.transform.SetParent(houses.transform, false);
+                planter.transform.position = CellCenter(r, c) + Vector3.up * 0.25f;
+                planter.transform.localScale = new Vector3(Cell, 0.5f, Cell);
+                planter.GetComponent<MeshRenderer>().sharedMaterial = a.Grass;
+                continue;
+            }
+            if (!IsHouse(marker)) continue;
+            int type = marker - 'A';
+            int variant = occurrences[type]++;
+            float half = Cell;
+            float storeyHeight = 2.4f + (Storeys(marker) - 1) * 1.65f;
+            Vector3 front = CellCenter(r, c) + new Vector3(Cell / 2f, 0f, -Cell / 2f);
+            var house = new GameObject($"House_{marker}_{variant + 1}") { isStatic = true };
+            house.transform.SetParent(houses.transform, false);
+            house.transform.position = front;
+
+            var body = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            body.name = "BuildingVolume";
+            body.isStatic = true;
+            body.transform.SetParent(house.transform, false);
+            body.transform.localPosition = new Vector3(0f, storeyHeight / 2f, half);
+            body.transform.localScale = new Vector3(half * 2f, storeyHeight, half * 2f);
+            body.GetComponent<MeshRenderer>().sharedMaterial = type is 0 or 3 ? a.Stone : a.Plaster;
+
+            var facade = new GameObject("Facade") { isStatic = true };
+            facade.transform.SetParent(house.transform, false);
+            facade.transform.localPosition = Vector3.back * 0.012f;
+            var art = a.Sprite($"spr_town_facade_{type}.png");
+            var renderer = facade.AddComponent<SpriteRenderer>();
+            renderer.sprite = art;
+            renderer.sharedMaterial = a.Shared.SpriteMaterial;
+            renderer.receiveShadows = true;
+            renderer.flipX = variant == 1;
+            renderer.color = variant == 1 ? new Color(0.88f, 0.94f, 1f) : Color.white;
+            facade.transform.localScale = new Vector3(half * 2f / art.bounds.size.x, storeyHeight / art.bounds.size.y, 1f);
+
+            float x = half + 0.12f, south = -0.12f, north = half * 2f + 0.12f;
+            Vector3 Corner(float xx, float yy, float zz) => front + new Vector3(xx, yy, zz);
+            var sw = Corner(-x, storeyHeight, south);
+            var se = Corner(x, storeyHeight, south);
+            var nw = Corner(-x, storeyHeight, north);
+            var ne = Corner(x, storeyHeight, north);
+            var west = Corner(-x, storeyHeight + 0.95f, half);
+            var east = Corner(x, storeyHeight + 0.95f, half);
+            var roof = new Kat1SceneBuilder.MeshBuilder(2);
+            roof.Quad(0, sw, west, east, se, Vector3.right, Vector3.forward);
+            roof.Quad(0, west, nw, ne, east, Vector3.right, Vector3.forward);
+            roof.Quad(1, sw, nw, west, west, Vector3.forward, Vector3.up);
+            roof.Quad(1, ne, se, east, east, Vector3.back, Vector3.up);
+            var roofObject = roof.Build("Roof", new[] { (type + variant) % 2 == 0 ? a.GreenRoof : a.RedRoof, a.Plaster });
+            roofObject.transform.SetParent(house.transform, true);
+            UnityEngine.Object.DestroyImmediate(roofObject.GetComponent<MeshCollider>());
+        }
     }
 
     // Stone sides where a wall meets an open cell, a dark top on every wall cell, margin included (as Kat1's hedges).
@@ -222,7 +322,6 @@ public static class KasabaSceneBuilder
         NotWalkable(props); // no NavMesh islands on top of the solid props
         var counts = new Dictionary<string, int>();
         string Next(string prefix) => $"{prefix}{counts[prefix] = counts.GetValueOrDefault(prefix) + 1}";
-        var houses = new[] { "spr_house_0.png", "spr_house_1.png", "spr_house_2.png" };
         float h = Cell / 2f;
 
         foreach (var (r, c, ch) in Cells())
@@ -245,12 +344,15 @@ public static class KasabaSceneBuilder
                     cell.size = new Vector3(Cell, BlockHeight, Cell);
                     cell.center = new Vector3(0f, BlockHeight / 2f, -(h - 0.4f));
                     break;
-                case 'h': // a house front against the wall block to its north: the wall is its body
-                    var house = Prop(Next("House_"), houses[counts["House_"] % houses.Length], 0f);
-                    house.transform.position = at + Vector3.forward * (h - 0.05f);
+                case 'S': Prop("Stall", "spr_stall.png", 0.8f).transform.position = at; break;
+                case 't':
+                    var stall = Prop("MarketStall", "spr_stall.png", 0.8f);
+                    stall.transform.position = at;
+                    var canopy = stall.GetComponent<SpriteRenderer>();
+                    canopy.flipX = true;
+                    canopy.color = new Color(0.82f, 0.96f, 0.94f);
                     break;
-                case 'S': SolidToWall(Prop("Stall", "spr_stall.png", 0f), r, c, at); break;
-                case 'Q': SolidToWall(Prop("QuestBoard", "spr_quest_board.png", 0f), r, c, at); break;
+                case 'Q': Prop("QuestBoard", "spr_quest_board.png", 0.4f).transform.position = at; break;
                 case 'W': Prop(Next("Well_"), "spr_well.png", 1.2f).transform.position = at + Vector3.forward * 0.35f; break; // its back on the wall
                 case 'b': Prop(Next("Barrel_"), "spr_barrel.png", 0.6f).transform.position = at; break;
                 case 'c': Prop(Next("Crates_"), "spr_crates.png", 0.9f).transform.position = at; break;
@@ -282,18 +384,6 @@ public static class KasabaSceneBuilder
             box.size = new Vector3(go.GetComponent<SpriteRenderer>().sprite.bounds.size.x * 0.9f, 1.5f, depth);
             box.center = Vector3.up * 0.75f;
             return go;
-        }
-
-        // Solid from just in front of the sprite back to the wall to its north: the floor it hides is not walkable.
-        void SolidToWall(GameObject go, int r, int c, Vector3 at)
-        {
-            go.transform.position = at;
-            int k = 1;
-            while (Open(r - k, c)) k++;
-            float depth = (k - 1) * Cell + h + 0.5f; // to the wall face, plus 0.5 u in front
-            var box = go.AddComponent<BoxCollider>();
-            box.size = new Vector3(go.GetComponent<SpriteRenderer>().sprite.bounds.size.x * 0.9f, 1.5f, depth);
-            box.center = new Vector3(0f, 0.75f, depth / 2f - 0.5f);
         }
 
         // Fake players sit right on the seat: the bench blocks the hero but stays on the NavMesh. A front bench faces the

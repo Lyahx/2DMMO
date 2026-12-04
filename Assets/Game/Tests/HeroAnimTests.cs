@@ -4,16 +4,19 @@ using UnityEngine;
 
 public class HeroAnimTests
 {
-    const string HeroSprite = "Assets/Art/Hero/hero_down_idle_0.png";
     const string GrassTexture = "Assets/Art/Diorama/tex_grass.png";
     const string SetPath = "Assets/Game/Data/HeroSprites.asset";
 
-    [Test]
-    public void ImporterMakesCrispSprites()
+    [TestCase("hero_down_idle_0", 64, 64)]
+    [TestCase("hero_side_swing_1", 96, 72)]
+    public void ImporterMakesCrispHeroSprites(string name, int width, int height)
     {
-        var ti = (TextureImporter)AssetImporter.GetAtPath(HeroSprite);
+        var path = $"Assets/Art/Hero/{name}.png";
+        var ti = (TextureImporter)AssetImporter.GetAtPath(path);
         Assert.AreEqual(TextureImporterType.Sprite, ti.textureType);
-        Assert.AreEqual(24f, ti.spritePixelsPerUnit);
+        var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+        Assert.AreEqual(48f, sprite.pixelsPerUnit);
+        Assert.AreEqual(new Rect(0, 0, width, height), sprite.rect);
         Assert.AreEqual(FilterMode.Point, ti.filterMode);
         Assert.IsFalse(ti.mipmapEnabled);
         Assert.AreEqual(TextureImporterCompression.Uncompressed, ti.textureCompression);

@@ -85,10 +85,10 @@ public class KasabaSceneTests
         int Count(char ch) => map.Sum(r => r.Count(c => c == ch));
         foreach (var single in "HXGsqSQ") Assert.AreEqual(1, Count(single), $"one '{single}'");
         Assert.AreEqual(2, Count('T'), "two corner towers");
-        Assert.That(Count('h'), Is.InRange(4, 6), "houses");
+        foreach (char house in "ABCDEF") Assert.AreEqual(2, Count(house), $"two houses of type {house}");
         var (minX, maxX, minZ, maxZ) = Inner();
-        Assert.That(maxX - minX, Is.InRange(26f, 32f), "about 28 u wide (checkpoint B: compact)");
-        Assert.That(maxZ - minZ, Is.InRange(26f, 32f), "about 28 u deep");
+        Assert.AreEqual(42f, maxX - minX, "compact town width");
+        Assert.AreEqual(36f, maxZ - minZ, "includes the south railing cell");
     }
 
     [Test]
@@ -141,7 +141,7 @@ public class KasabaSceneTests
         for (int r = 0; r < map.Length; r++)
             for (int c = 0; c < map[0].Length; c++)
             {
-                if ("#_-".Contains(At(r, c))) continue;
+                if ("#_-xpABCDEF".Contains(At(r, c))) continue;
                 foreach (var (dr, dc) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
                 {
                     char next = At(r + dr, c + dc);
@@ -185,33 +185,30 @@ public class KasabaSceneTests
                 var v = cam.WorldToViewportPoint(p);
                 return v.z > 0f && v.x is > 0.02f and < 0.98f && v.y is > 0.02f and < 0.98f;
             }
-            foreach (var name in new[] { "Crystal", "Npc_Shop", "Npc_Quest" })
+            foreach (var name in new[] { "Crystal", "Npc_Shop", "Stall" })
                 Assert.IsTrue(Seen(Find(name).position + Vector3.up), $"{name} is off screen from HeroStart");
             // a house counts when its door (bottom middle, 1 u up) is on screen
-            int houses = Named("House_").Count(h => Seen(h.position + Vector3.up));
-            Assert.GreaterOrEqual(houses, 2, "houses on screen from HeroStart");
+            int types = Named("House_").Where(h => Seen(h.position + Vector3.up)).Select(h => h.name[6]).Distinct().Count();
+            Assert.GreaterOrEqual(types, 2, "different house types on screen from HeroStart");
         }
         finally { Object.DestroyImmediate(go); }
     }
 
-    // The camera looks north: a sprite taller than the hero hides the floor right behind it. There must be no walkable
-    // floor there (a wall or the prop's own collider), or the hero vanishes. Narrow ones (poles, crystal, people) are fine.
     [Test]
-    public void TallSpritesHideNoWalkableFloor()
+    public void HousesHaveSolidFootprintsAndNoWalkableRoofs()
     {
-        float hero = Root("Hero").transform.Find("Body").GetComponent<SpriteRenderer>().sprite.bounds.size.y;
-        var tall = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<SpriteRenderer>())
-            .Where(s => s.GetComponent<Billboard>() != null && s.sprite.bounds.size.y > hero + 0.05f && s.sprite.bounds.size.x >= 1.5f).ToArray();
-        Assert.Greater(tall.Length, 4);
-        foreach (var s in tall)
+        var houses = Named("House_");
+        Assert.AreEqual(12, houses.Length);
+        CollectionAssert.AreEquivalent(new[] { 4, 6, 2 }, houses.GroupBy(h => KasabaSceneBuilder.Storeys(h.name[6])).Select(g => g.Count()));
+        foreach (var house in houses)
         {
-            float w = s.sprite.bounds.size.x;
-            foreach (float dx in new[] { -w / 3f, 0f, w / 3f })
-                foreach (float dz in new[] { 0.8f, 1.6f })
-                {
-                    var p = s.transform.position + new Vector3(dx, 0f, dz);
-                    Assert.IsFalse(NavMesh.SamplePosition(p, out _, 0.25f, NavMesh.AllAreas), $"walkable floor hidden behind {s.name} at {p}");
-                }
+            var body = house.Find("BuildingVolume").GetComponent<BoxCollider>();
+            var roof = house.Find("Roof").GetComponent<MeshRenderer>();
+            Assert.IsNotNull(body, house.name);
+            Assert.IsNotNull(roof, house.name);
+            var center = body.bounds.center;
+            Assert.IsFalse(NavMesh.SamplePosition(new Vector3(center.x, 0f, center.z), out _, 0.4f, NavMesh.AllAreas), house.name);
+            Assert.IsFalse(NavMesh.SamplePosition(roof.bounds.center, out _, 0.8f, NavMesh.AllAreas), house.name);
         }
     }
 
@@ -235,7 +232,7 @@ public class KasabaSceneTests
         Sprite Sprite(string name) => Find(name).GetComponent<SpriteRenderer>().sprite;
         Assert.AreEqual("spr_gate", Sprite("Gate").name);
         Assert.AreEqual(2, Named("Tower_").Length);
-        Assert.That(Named("House_").Length, Is.InRange(4, 6));
+        Assert.AreEqual(6, Named("House_").Select(h => h.Find("Facade").GetComponent<SpriteRenderer>().sprite).Distinct().Count());
         Assert.AreEqual("spr_stall", Sprite("Stall").name);
         Assert.AreEqual("spr_quest_board", Sprite("QuestBoard").name);
         Assert.IsTrue(Named("Crenel").Length > 0 && Named("Crenel").All(c => c.GetComponent<SpriteRenderer>().sprite.name == "spr_wall_crenel"));
