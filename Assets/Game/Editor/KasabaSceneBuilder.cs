@@ -14,43 +14,39 @@ public static class KasabaSceneBuilder
     public const string ScenePath = "Assets/Scenes/" + Session.Kasaba + ".unity";
     public const float Cell = 2f;                  // one map character is Cell x Cell units
     const float WallHeight = 64f / 24f;            // two stone tiles; the crenel strip sits on top
-    const float BlockHeight = 3f;                  // invisible blocks behind tall sprites, houses, towers
+    const float BlockHeight = 3f;                  // the towers' solid cell
     const int Margin = 8;                          // wall-top fill around the map: the camera sees ~11 u sideways
     const string Art = "Assets/Art/Town/";
-    static readonly Color TopColor = new(0.36f, 0.34f, 0.4f);   // the wall tops and the fill beyond: dark stone
+    static readonly Color TopColor = new(0.5f, 0.47f, 0.53f);   // the wall tops and the fill beyond: shaded stone
     static readonly Color SunColor = new(1f, 0.88f, 0.7f);      // warmer than the shared (1, 0.95, 0.85)
 
     // Row 0 is north (top of the screen). '#' stone wall, '.' cobble, '-' the low south railing (on cobble), '_' grass outside.
-    // On the cobble: 'H' HeroStart, 'X' crystal, 'G' gate (in the north wall), 'T' corner tower, 'h' house, 'x' an invisible
-    // block (behind a house: the hero would vanish there), 'S' stall + 's' shopkeeper, 'Q' quest board + 'q' quest giver,
+    // Compact (checkpoint B): the square's north side is a wall block with house fronts on it, cut by a street to the gate,
+    // so from HeroStart the crystal, both NPCs and two houses are on screen. Nothing tall stands with open floor behind it.
+    // On the cobble: 'H' HeroStart, 'X' crystal, 'G' gate and 'T' tower (against the north wall), 'h' house front (against
+    // the wall to its north), 'S' stall + 's' shopkeeper, 'Q' quest board + 'q' quest giver (both solid back to that wall),
     // 'n' bench, 'w' wander point, 'W' well, 'b' barrel, 'c' crates, 'l' lantern, 'f' flag.
     public static readonly string[] Map =
     {
-        "#######################",
-        "#Tx..h.b.f.G.f.c.h..xT#",
-        "#xh.....w.....w.....hx#",
-        "#...l.............l...#",
-        "#.....................#",
-        "#..........w..........#",
-        "#..w...............w..#",
-        "#.......n.....n.......#",
-        "#.c...................#",
-        "#...S.s.........q.Q...#",
-        "#.b........X..........#",
-        "#.....w....H....w.....#",
-        "#..l..................#",
-        "#.......n.....n.......#",
-        "#..........w..........#",
-        "#..b.W............c...#",
-        "#..................b..#",
-        "#...w..l.......l..w...#",
-        "#..........w..........#",
-        "#.....................#",
-        "#---------------------#",
-        "_______________________",
-        "_______________________",
-        "_______________________",
-        "_______________________",
+        "#################",
+        "#######TGT#######",
+        "#######.w.#######",
+        "#######l.l#######",
+        "#######.w.#######",
+        "#######...#######",
+        "#.hc.h.f.f.hWbh.#",
+        "#.w..Ss.X.qQ..w.#",
+        "#.......H.......#",
+        "#..w.........w..#",
+        "#...n.......n...#",
+        "#.l.....w.....l.#",
+        "#.....n...n.....#",
+        "#.w.....w.....w.#",
+        "#---------------#",
+        "_________________",
+        "_________________",
+        "_________________",
+        "_________________",
     };
 
     static readonly int Rows = Map.Length, Cols = Map[0].Length;
@@ -109,6 +105,7 @@ public static class KasabaSceneBuilder
         BuildGround(a);
         BuildWalls(a);
         BuildCrenels(a);
+        BuildRailing(a);
         var hero = DioramaSceneBuilder.BuildHero(a.Shared); // HeroStart and the hero at the origin = the 'H' cell
         BuildMapObjects(a);
         DioramaSceneBuilder.BuildLighting(a.Shared);
@@ -160,36 +157,52 @@ public static class KasabaSceneBuilder
         NotWalkable(mb.Build("Walls", new[] { a.Stone, a.Top }));
     }
 
-    // The crenel strip along the top of the three inner wall faces, and the railing along its row: tiled sprites, no billboard.
+    // A crenel strip along the top of every wall face that looks into the town (south, east and west faces), one tiled
+    // strip per straight run so the merlons keep their rhythm.
     static void BuildCrenels(Assets a)
     {
-        float h = Cell / 2f;
-        var nw = CellCenter(1, 1) + new Vector3(-h, 0f, h);                 // inner north-west corner
-        var se = CellCenter(RailRow, Cols - 2) + new Vector3(h, 0f, -h);    // inner south-east corner of the railing row
-        float width = se.x - nw.x, depth = nw.z - se.z;
-        Strip("Crenel_N", "spr_wall_crenel.png", new Vector3((nw.x + se.x) / 2f, WallHeight, nw.z), 0f, width);
-        Strip("Crenel_W", "spr_wall_crenel.png", new Vector3(nw.x, WallHeight, (nw.z + se.z) / 2f), -90f, depth);
-        Strip("Crenel_E", "spr_wall_crenel.png", new Vector3(se.x, WallHeight, (nw.z + se.z) / 2f), 90f, depth);
+        int n = 0;
+        foreach (var (dr, dc, yaw) in new[] { (1, 0, 0f), (0, 1, -90f), (0, -1, 90f) }) // open side: south, east, west
+        {
+            int ar = dc != 0 ? 1 : 0, ac = 1 - ar; // a run goes along the face
+            bool Faces(int r, int c) => At(r, c) == '#' && Open(r + dr, c + dc) && At(r + dr, c + dc) != '_';
+            for (int r = 0; r < Rows; r++)
+                for (int c = 0; c < Cols; c++)
+                {
+                    if (!Faces(r, c) || Faces(r - ar, c - ac)) continue; // not the first cell of a run
+                    int k = 0;
+                    while (Faces(r + (k + 1) * ar, c + (k + 1) * ac)) k++;
+                    var at = (CellCenter(r, c) + CellCenter(r + k * ar, c + k * ac)) / 2f + new Vector3(dc, 0f, -dr) * (Cell / 2f) + Vector3.up * WallHeight;
+                    Strip(a, $"Crenel_{++n}", "spr_wall_crenel.png", at, yaw, (k + 1) * Cell);
+                }
+        }
+    }
 
-        var railing = Strip("Railing", "spr_railing.png", new Vector3((nw.x + se.x) / 2f, 0f, CellCenter(RailRow, 1).z), 0f, width);
+    // The low railing across its row, solid.
+    static void BuildRailing(Assets a)
+    {
+        int first = Map[RailRow].IndexOf('-'), last = Map[RailRow].LastIndexOf('-');
+        float width = (last - first + 1) * Cell;
+        var railing = Strip(a, "Railing", "spr_railing.png", (CellCenter(RailRow, first) + CellCenter(RailRow, last)) / 2f, 0f, width);
         var box = railing.AddComponent<BoxCollider>(); // taller than it looks: the hero never steps over it
         box.size = new Vector3(width, 1.5f, 0.5f);
         box.center = Vector3.up * 0.75f;
         NotWalkable(railing);
+    }
 
-        GameObject Strip(string name, string sprite, Vector3 at, float yaw, float length)
-        {
-            var go = new GameObject(name) { isStatic = true };
-            go.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f)); // yaw 0 faces the camera (south)
-            var renderer = go.AddComponent<SpriteRenderer>();
-            renderer.sprite = a.Sprite(sprite);
-            renderer.sharedMaterial = a.Shared.SpriteMaterial;
-            renderer.drawMode = SpriteDrawMode.Tiled;
-            renderer.size = new Vector2(length, renderer.sprite.bounds.size.y);
-            renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
-            renderer.receiveShadows = true;
-            return go;
-        }
+    // A sprite tiled sideways to `length`, no billboard; yaw 0 faces the camera (south).
+    static GameObject Strip(Assets a, string name, string sprite, Vector3 at, float yaw, float length)
+    {
+        var go = new GameObject(name) { isStatic = true };
+        go.transform.SetPositionAndRotation(at, Quaternion.Euler(0f, yaw, 0f));
+        var renderer = go.AddComponent<SpriteRenderer>();
+        renderer.sprite = a.Sprite(sprite);
+        renderer.sharedMaterial = a.Shared.SpriteMaterial;
+        renderer.drawMode = SpriteDrawMode.Tiled;
+        renderer.size = new Vector2(length, renderer.sprite.bounds.size.y);
+        renderer.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.On;
+        renderer.receiveShadows = true;
+        return go;
     }
 
     // ---- what the map characters stand for ----
@@ -215,19 +228,20 @@ public static class KasabaSceneBuilder
                 case 'G': // stands against the wall face
                     Prop("Gate", "spr_gate.png", 0.5f).transform.position = at + Vector3.forward * (h - 0.3f);
                     break;
-                case 'T': // against the wall face; the whole cell is solid
-                    Block(Prop(Next("Tower_"), "spr_tower.png", 0f), at, h - 0.05f);
+                case 'T': // against the wall face, just in front of the gate's edges; the whole cell is solid
+                    var tower = Prop(Next("Tower_"), "spr_tower.png", 0f);
+                    tower.transform.position = at + Vector3.forward * (h - 0.4f);
+                    var cell = tower.AddComponent<BoxCollider>();
+                    cell.size = new Vector3(Cell, BlockHeight, Cell);
+                    cell.center = new Vector3(0f, BlockHeight / 2f, -(h - 0.4f));
                     break;
-                case 'h': // the facade at the front of its cell, the house fills the cell behind it
-                    var house = Prop(Next("House_"), houses[(counts.GetValueOrDefault("House_")) % houses.Length], 0f);
-                    Block(house, at, -h + 0.1f, house.GetComponent<SpriteRenderer>().sprite.bounds.size.x);
+                case 'h': // a house front against the wall block to its north: the wall is its body
+                    var house = Prop(Next("House_"), houses[counts["House_"] % houses.Length], 0f);
+                    house.transform.position = at + Vector3.forward * (h - 0.05f);
                     break;
-                case 'x':
-                    Block(new GameObject(Next("Block_")), at, 0f);
-                    break;
-                case 'S': Prop("Stall", "spr_stall.png", 1f).transform.position = at; break;
-                case 'Q': Prop("QuestBoard", "spr_quest_board.png", 0.4f).transform.position = at; break;
-                case 'W': Prop(Next("Well_"), "spr_well.png", 1.2f).transform.position = at; break;
+                case 'S': SolidToWall(Prop("Stall", "spr_stall.png", 0f), r, c, at); break;
+                case 'Q': SolidToWall(Prop("QuestBoard", "spr_quest_board.png", 0f), r, c, at); break;
+                case 'W': Prop(Next("Well_"), "spr_well.png", 1.2f).transform.position = at + Vector3.forward * 0.35f; break; // its back on the wall
                 case 'b': Prop(Next("Barrel_"), "spr_barrel.png", 0.6f).transform.position = at; break;
                 case 'c': Prop(Next("Crates_"), "spr_crates.png", 0.9f).transform.position = at; break;
                 case 'f': Prop(Next("Flag_"), "spr_flag_0.png", 0f).transform.position = at + Vector3.forward * (h - 0.4f); break;
@@ -265,14 +279,16 @@ public static class KasabaSceneBuilder
             return go;
         }
 
-        // A solid box filling the cell at `at`; the object itself stands `front` u north of the cell centre.
-        void Block(GameObject go, Vector3 at, float front, float width = Cell)
+        // Solid from just in front of the sprite back to the wall to its north: the floor it hides is not walkable.
+        void SolidToWall(GameObject go, int r, int c, Vector3 at)
         {
-            go.transform.SetParent(props.transform, true);
-            go.transform.position = at + Vector3.forward * front;
+            go.transform.position = at;
+            int k = 1;
+            while (Open(r - k, c)) k++;
+            float depth = (k - 1) * Cell + h + 0.5f; // to the wall face, plus 0.5 u in front
             var box = go.AddComponent<BoxCollider>();
-            box.size = new Vector3(width, BlockHeight, Cell);
-            box.center = new Vector3(0f, BlockHeight / 2f, -front);
+            box.size = new Vector3(go.GetComponent<SpriteRenderer>().sprite.bounds.size.x * 0.9f, 1.5f, depth);
+            box.center = new Vector3(0f, 0.75f, depth / 2f - 0.5f);
         }
 
         // Stage 4a task 5 makes them talk; for now they stand there (frame 0, no animation, not solid).

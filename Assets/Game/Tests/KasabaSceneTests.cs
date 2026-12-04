@@ -87,8 +87,8 @@ public class KasabaSceneTests
         Assert.AreEqual(2, Count('T'), "two corner towers");
         Assert.That(Count('h'), Is.InRange(4, 6), "houses");
         var (minX, maxX, minZ, maxZ) = Inner();
-        Assert.That(maxX - minX, Is.InRange(36f, 46f), "about 40 u wide");
-        Assert.That(maxZ - minZ, Is.InRange(36f, 46f), "about 40 u deep");
+        Assert.That(maxX - minX, Is.InRange(26f, 32f), "about 28 u wide (checkpoint B: compact)");
+        Assert.That(maxZ - minZ, Is.InRange(26f, 32f), "about 28 u deep");
     }
 
     [Test]
@@ -133,24 +133,29 @@ public class KasabaSceneTests
             Assert.That(v.z, Is.InRange(minZ, maxZ));
         }
 
-        // walking out: every 0.5 u along the four sides, at knee and chest height, a solid collider stops the hero within 2 u
+        // walking out: from every open cell next to a wall (or just north of the railing), rays towards it at three
+        // points across the face, at knee and chest height, hit something solid within one cell
         Physics.SyncTransforms();
-        var rail = Find("Railing").position.z;
-        void Blocked(Vector3 from, Vector3 dir)
-        {
-            foreach (float y in new[] { 0.3f, 1f })
-                Assert.IsTrue(Physics.Raycast(from + Vector3.up * y, dir, out var hit, 2f) && !hit.collider.isTrigger, $"open edge at {from} towards {dir}");
-        }
-        for (float x = minX + 0.3f; x < maxX - 0.3f; x += 0.5f)
-        {
-            Blocked(new Vector3(x, 0f, maxZ - 0.6f), Vector3.forward);
-            Blocked(new Vector3(x, 0f, rail + 0.6f), Vector3.back);
-        }
-        for (float z = rail + 0.3f; z < maxZ - 0.3f; z += 0.5f)
-        {
-            Blocked(new Vector3(minX + 0.6f, 0f, z), Vector3.left);
-            Blocked(new Vector3(maxX - 0.6f, 0f, z), Vector3.right);
-        }
+        var map = KasabaSceneBuilder.Map;
+        char At(int r, int c) => r < 0 || c < 0 || r >= map.Length || c >= map[0].Length ? '#' : map[r][c];
+        for (int r = 0; r < map.Length; r++)
+            for (int c = 0; c < map[0].Length; c++)
+            {
+                if ("#_-".Contains(At(r, c))) continue;
+                foreach (var (dr, dc) in new[] { (1, 0), (-1, 0), (0, 1), (0, -1) })
+                {
+                    char next = At(r + dr, c + dc);
+                    if (next != '#' && !(next == '-' && dr == 1)) continue;
+                    var dir = new Vector3(dc, 0f, -dr);
+                    var across = new Vector3(dr, 0f, dc);
+                    foreach (float side in new[] { -0.7f, 0f, 0.7f })
+                        foreach (float y in new[] { 0.3f, 1f })
+                        {
+                            var from = KasabaSceneBuilder.CellCenter(r, c) + across * side + Vector3.up * y;
+                            Assert.IsTrue(Physics.Raycast(from, dir, out var hit, KasabaSceneBuilder.Cell) && !hit.collider.isTrigger, $"open edge at {from} towards {dir}");
+                        }
+                }
+            }
 
         // the camera sees ~11 u past the sides and the north wall: wall tops cover it, no grey gap
         var walls = Root("Walls").GetComponent<MeshRenderer>().bounds;
@@ -158,6 +163,56 @@ public class KasabaSceneTests
         Assert.GreaterOrEqual(walls.max.x, maxX + 12f);
         Assert.GreaterOrEqual(walls.max.z, maxZ + 12f);
         Assert.GreaterOrEqual(walls.max.y, 2.5f, "north, east and west walls are full height");
+    }
+
+    // Checkpoint B: standing at HeroStart the player sees the crystal, both NPCs and at least two houses.
+    [Test]
+    public void HeroStartSeesCrystalNpcsAndHouses()
+    {
+        var rig = Root("CameraRig").GetComponent<CameraRig>();
+        var so = new SerializedObject(rig);
+        float pitch = so.FindProperty("pitch").floatValue, distance = so.FindProperty("distance").floatValue;
+        var go = new GameObject("TestCamera");
+        try
+        {
+            var cam = go.AddComponent<Camera>();
+            cam.fieldOfView = so.FindProperty("fov").floatValue;
+            cam.aspect = 16f / 9f;
+            var start = Root("HeroStart").transform.position;
+            go.transform.SetPositionAndRotation(start + CameraRig.CameraOffset(pitch, 0f, distance), Quaternion.Euler(pitch, 0f, 0f));
+            bool Seen(Vector3 p)
+            {
+                var v = cam.WorldToViewportPoint(p);
+                return v.z > 0f && v.x is > 0.02f and < 0.98f && v.y is > 0.02f and < 0.98f;
+            }
+            foreach (var name in new[] { "Crystal", "Npc_Shop", "Npc_Quest" })
+                Assert.IsTrue(Seen(Find(name).position + Vector3.up), $"{name} is off screen from HeroStart");
+            // a house counts when its door (bottom middle, 1 u up) is on screen
+            int houses = Named("House_").Count(h => Seen(h.position + Vector3.up));
+            Assert.GreaterOrEqual(houses, 2, "houses on screen from HeroStart");
+        }
+        finally { Object.DestroyImmediate(go); }
+    }
+
+    // The camera looks north: a sprite taller than the hero hides the floor right behind it. There must be no walkable
+    // floor there (a wall or the prop's own collider), or the hero vanishes. Narrow ones (poles, crystal, people) are fine.
+    [Test]
+    public void TallSpritesHideNoWalkableFloor()
+    {
+        float hero = Root("Hero").transform.Find("Body").GetComponent<SpriteRenderer>().sprite.bounds.size.y;
+        var tall = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<SpriteRenderer>())
+            .Where(s => s.GetComponent<Billboard>() != null && s.sprite.bounds.size.y > hero + 0.05f && s.sprite.bounds.size.x >= 1.5f).ToArray();
+        Assert.Greater(tall.Length, 4);
+        foreach (var s in tall)
+        {
+            float w = s.sprite.bounds.size.x;
+            foreach (float dx in new[] { -w / 3f, 0f, w / 3f })
+                foreach (float dz in new[] { 0.8f, 1.6f })
+                {
+                    var p = s.transform.position + new Vector3(dx, 0f, dz);
+                    Assert.IsFalse(NavMesh.SamplePosition(p, out _, 0.25f, NavMesh.AllAreas), $"walkable floor hidden behind {s.name} at {p}");
+                }
+        }
     }
 
     [Test]
