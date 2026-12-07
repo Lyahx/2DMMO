@@ -898,7 +898,7 @@
 
 /* v1.4: the Skill Path on P (SkillPathPanel): one row of seven style circles, a green dot on the styles held now, Dual Wield dimmed while locked. */
 .sp-panel {
-    min-width: 290px;
+    min-width: 386px; /* as wide as a tree page, so the frame does not jump between the pages */
 }
 
 .sp-sub,
@@ -1043,4 +1043,208 @@
     padding-top: 4px;
     border-top-width: 1px;
     border-top-color: rgb(67, 77, 111);
+}
+
+/* v1.4: a style's tree page (SkillTreeView). A node is a 54 x 56 cell: a ring (24 px, SkillTreeView.Ring), its name, "sv 5". Gold = learned,
+   blue = learnable now, dim = locked; a passive is a diamond; the green one (Dual Wield) opens a style. */
+.sp-tree-top {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 4px;
+    padding-bottom: 4px;
+    border-bottom-width: 1px;
+    border-bottom-color: rgb(67, 77, 111);
+}
+
+.sp-back {
+    margin: 0;
+    padding: 1px 5px;
+    border-width: 1px;
+    border-color: rgb(108, 101, 128);
+}
+
+.sp-tree-title {
+    flex-grow: 1;
+    margin: 0;
+    padding: 0;
+    font-size: 9px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(255, 214, 120);
+}
+
+.sp-tree-info {
+    color: rgb(255, 214, 120);
+}
+
+.sp-tree-body {
+    flex-direction: row;
+}
+
+.sp-tree-scroll {
+    width: 236px;
+    height: 232px;
+    flex-shrink: 0;
+}
+
+.sp-canvas {
+    flex-shrink: 0;
+}
+
+.sp-node {
+    position: absolute;
+    margin: 0;
+    padding: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    align-items: center;
+}
+
+.sp-node:hover,
+.sp-node--selected {
+    background-color: rgba(170, 200, 255, 0.16);
+}
+
+.sp-node-ring {
+    width: 24px;
+    height: 24px;
+    border-width: 1px;
+    border-radius: 12px;
+    border-color: rgb(108, 101, 128);
+    background-color: rgb(21, 18, 29);
+    align-items: center;
+    justify-content: center;
+}
+
+/* a diamond: a 17 px square turned 45 degrees, in the same 24 px box (3.5 px margin) */
+.sp-node--passive .sp-node-ring {
+    width: 17px;
+    height: 17px;
+    margin: 3.5px;
+    border-radius: 2px;
+    rotate: 45deg;
+}
+
+.sp-node-icon {
+    width: 16px;
+    height: 16px;
+}
+
+.sp-node-glyph {
+    margin: 0;
+    padding: 0;
+    font-size: 9px;
+    -unity-font-style: bold;
+    color: rgb(194, 201, 215);
+}
+
+.sp-node--passive .sp-node-glyph {
+    rotate: -45deg;
+}
+
+/* the opaque backing hides the line that runs behind the text */
+.sp-node-name,
+.sp-node-req {
+    margin: 0;
+    padding: 0 1px;
+    font-size: 8px;
+    white-space: normal;
+    -unity-text-align: upper-center;
+    background-color: rgba(21, 18, 29, 0.85);
+}
+
+.sp-node-name {
+    margin-top: 1px;
+    color: rgb(255, 255, 255);
+    text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
+
+.sp-node-req {
+    color: rgb(141, 138, 160);
+}
+
+.sp-node--learned .sp-node-ring {
+    border-color: rgb(255, 214, 120);
+    background-color: rgb(58, 47, 23);
+}
+
+.sp-node--learned .sp-node-glyph {
+    color: rgb(255, 214, 120);
+}
+
+.sp-node--available .sp-node-ring {
+    border-width: 2px;
+    border-color: rgb(170, 200, 255);
+}
+
+.sp-node--available .sp-node-glyph {
+    color: rgb(170, 200, 255);
+}
+
+.sp-node--locked {
+    opacity: 0.45;
+}
+
+.sp-node--unlocks-style .sp-node-ring {
+    border-color: rgb(127, 216, 138);
+}
+
+.sp-node--unlocks-style.sp-node--learned .sp-node-ring {
+    background-color: rgb(27, 58, 35);
+}
+
+.sp-detail {
+    width: 124px;
+    margin-left: 6px;
+    padding-left: 6px;
+    border-left-width: 1px;
+    border-left-color: rgb(67, 77, 111);
+}
+
+.sp-detail-name {
+    margin: 0;
+    padding: 0;
+    font-size: 10px;
+    white-space: normal;
+    -unity-font-style: bold;
+    color: rgb(170, 200, 255);
+    text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
+
+.sp-detail-kind {
+    margin-bottom: 4px;
+    color: rgb(141, 138, 160);
+}
+
+.sp-detail-text {
+    margin-bottom: 4px;
+    white-space: normal;
+    color: rgb(255, 255, 255);
+}
+
+.sp-req {
+    margin: 0;
+    padding: 0;
+    font-size: 8px;
+    white-space: normal;
+}
+
+.sp-req--met {
+    color: rgb(127, 216, 138);
+}
+
+.sp-req--missing {
+    color: rgb(224, 138, 122);
+}
+
+.sp-learn {
+    margin-top: 6px;
+    border-width: 1px;
+    border-color: rgb(255, 214, 120);
+    color: rgb(255, 214, 120);
+}
+
+.sp-learn:disabled {
+    border-color: rgb(120, 120, 130);
 }

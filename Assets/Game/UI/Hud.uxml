@@ -158,7 +158,25 @@
                     <ui:Label name="spHint" text="Tek elli kılıç ağacındaki Çift Kılıç pasifiyle açılır." class="build-note sp-hint" picking-mode="Ignore" />
                     <ui:Label text="Tıkla: ağacı aç · P / Esc: kapat" class="build-note sp-sub" picking-mode="Ignore" />
                 </ui:VisualElement>
-                <ui:VisualElement name="spTreePage" picking-mode="Ignore" />
+                <ui:VisualElement name="spTreePage" picking-mode="Ignore">
+                    <ui:VisualElement class="sp-tree-top" picking-mode="Ignore">
+                        <ui:Button name="spBack" text="← Stiller" focusable="false" class="menu-item sp-back" />
+                        <ui:Label name="spTreeTitle" class="sp-tree-title" picking-mode="Ignore" />
+                        <ui:Label name="spTreeInfo" class="build-note sp-tree-info" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="sp-tree-body" picking-mode="Ignore">
+                        <ui:ScrollView name="spTreeScroll" class="sp-tree-scroll" mode="VerticalAndHorizontal">
+                            <ui:VisualElement name="spTreeCanvas" class="sp-canvas" picking-mode="Ignore" />
+                        </ui:ScrollView>
+                        <ui:VisualElement class="sp-detail" picking-mode="Ignore">
+                            <ui:Label name="spDetailName" class="sp-detail-name" picking-mode="Ignore" />
+                            <ui:Label name="spDetailKind" class="build-note sp-detail-kind" picking-mode="Ignore" />
+                            <ui:Label name="spDetailText" class="build-note sp-detail-text" picking-mode="Ignore" />
+                            <ui:VisualElement name="spDetailReqs" class="sp-reqs" picking-mode="Ignore" />
+                            <ui:Button name="spLearn" text="Öğren (1 puan)" focusable="false" class="menu-item sp-learn" />
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                </ui:VisualElement>
                 <ui:Label name="spPoints" class="build-note sp-points" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>

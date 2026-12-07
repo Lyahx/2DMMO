@@ -16,7 +16,7 @@ public partial class HeroCombat : MonoBehaviour, IHittable
     const float HealFxHeight = 0.67f;    // the hero's middle (32 px at 24 PPU): the 32 px glow covers the body
     static readonly Color HurtNumberColor = new Color(1f, 0.3f, 0.3f), HealNumberColor = new Color(0.4f, 1f, 0.4f);
     static readonly Color CritNumberColor = new Color(1f, 0.78f, 0.35f);
-    static readonly float[] LegacySkillCooldowns = { Tuning.DashCooldown, Tuning.SpinCooldown, Tuning.PowerCooldown,
+    internal static readonly float[] LegacySkillCooldowns = { Tuning.DashCooldown, Tuning.SpinCooldown, Tuning.PowerCooldown,
         Tuning.GuardBreakCooldown, Tuning.GreatCleaveCooldown, Tuning.KatanaDrawCooldown, Tuning.RapierThrustCooldown,
         Tuning.DaggerFlurryCooldown, Tuning.ShieldBashCooldown, Tuning.DualCrossCooldown };
     const int Dash = (int)Skill.Dash, Spin = (int)Skill.Spin, Power = (int)Skill.Power, GuardBreak = (int)Skill.GuardBreak;

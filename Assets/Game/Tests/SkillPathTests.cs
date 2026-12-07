@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using Game.Rules;
@@ -7,9 +8,10 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
-// v1.4 Task 2: P opens the Skill Path on its style page: seven circles with learned counts, a green dot on the styles worn now,
-// Dual Wield locked until its passive. Esc backs out of a tree, then closes. Same locks as the inventory. EditMode: UiLock's clock
-// is stepped by hand (frame).
+// v1.4 Tasks 2-3: P opens the Skill Path on its style page: seven circles with learned counts, a green dot on the styles worn now,
+// Dual Wield locked until its passive. A circle opens the style's tree: nodes at their auto-laid spots, states from the build, a
+// detail panel with the requirement ticks and the Learn button. Esc backs out of a tree, then closes. Same locks as the inventory.
+// EditMode: UiLock's clock is stepped by hand (frame).
 public class SkillPathTests
 {
     const string UxmlPath = "Assets/Game/UI/Hud.uxml", ControlsPath = "Assets/Game/Input/Controls.inputactions";
@@ -74,6 +76,31 @@ public class SkillPathTests
     }
 
     string Text(string name) => root.Q<Label>(name).text;
+
+    // Button.clicked has no public way to fire it without a real pointer event (same as InventoryTests.ClickButton)
+    static void Click(Button button) =>
+        ((System.Action)typeof(Clickable).GetField("clicked", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(button.clickable)).Invoke();
+
+    static void Level(int target)
+    {
+        while (Session.Progression.Level < target) Session.Progression.AddXp(Session.Progression.XpToNext);
+    }
+
+    static bool Learn(Skill skill) => SkillTree.Learn(SkillTree.Find(skill), Session.Progression.Build, Session.Inventory, Session.Progression.Level);
+
+    static void Wield(ItemId weapon)
+    {
+        Assert.IsTrue(Session.Inventory.TryAdd(weapon));
+        Assert.IsTrue(Session.Inventory.Equip(0));
+    }
+
+    VisualElement Node(Skill skill) => root.Q("spSkill" + skill);
+    VisualElement Node(SkillNode node) => root.Q(node.Skill is { } skill ? "spSkill" + skill : "spPassive" + node.Passive);
+    static float Left(VisualElement element) => element.style.left.value.value;
+    static float Top(VisualElement element) => element.style.top.value.value;
+    List<Label> Reqs() => root.Q("spDetailReqs").Children().Cast<Label>().ToList();
+    Label Req(string text) => Reqs().Single(label => label.text.Contains(text));
+    bool CanLearnNow => root.Q<Button>("spLearn").enabledSelf;
     static bool Shown(VisualElement element) => element.style.display.value == DisplayStyle.Flex;
     bool StylePageShown => Shown(root.Q("spStylePage"));
 
@@ -213,11 +240,7 @@ public class SkillPathTests
     public void ClickingACircleOpensItsTree()
     {
         path.Open();
-        var button = root.Q<Button>("spStyleKatana");
-        // Button.clicked has no public way to fire it without a real pointer event (same as InventoryTests.ClickButton)
-        var clicked = (System.Action)typeof(Clickable).GetField("clicked", BindingFlags.Instance | BindingFlags.NonPublic)
-            .GetValue(button.clickable);
-        clicked.Invoke();
+        Click(root.Q<Button>("spStyleKatana"));
         Assert.AreEqual(WeaponStyle.Katana, path.ShownStyle);
     }
 
@@ -266,5 +289,233 @@ public class SkillPathTests
         Assert.IsFalse(path.IsOpen);
         Assert.IsFalse(Shown(root.Q("skillPath")));
         Assert.IsFalse(UiLock.Taken);
+    }
+
+    [Test]
+    public void TreeDrawsEveryNodeAtItsLayoutSpot()
+    {
+        path.Open();
+        path.ShowStyle(WeaponStyle.Katana);
+        Assert.AreEqual(7, root.Query<Button>(className: "sp-node").ToList().Count);
+        var spots = new HashSet<(float, float)>();
+        foreach (var node in SkillTree.Nodes(WeaponStyle.Katana))
+        {
+            var element = Node(node);
+            Assert.IsNotNull(element, node.Skill?.ToString() ?? node.Passive.ToString());
+            Assert.AreEqual(node.Column * SkillTreeView.ColumnWidth, Left(element), 1e-3f);
+            Assert.AreEqual(node.Row * SkillTreeView.RowHeight, Top(element), 1e-3f);
+            Assert.IsTrue(spots.Add((Left(element), Top(element))), "two nodes never share a spot");
+        }
+    }
+
+    [Test]
+    public void NodeStatesFollowTheBuild()
+    {
+        Level(5);
+        Assert.IsTrue(Learn(Skill.Dash));
+        path.Open();
+        path.ShowStyle(WeaponStyle.OneHanded);
+        Assert.IsTrue(Node(Skill.Dash).ClassListContains("sp-node--learned"));
+        Assert.IsTrue(Node(Skill.Spin).ClassListContains("sp-node--available"));
+        Assert.IsTrue(Node(Skill.GuardBreak).ClassListContains("sp-node--locked"), "needs mastery 20 and Spin");
+        Assert.IsFalse(Node(Skill.Spin).ClassListContains("sp-node--locked"));
+
+        Assert.IsTrue(Learn(Skill.Spin));
+        Call(path, "Update");
+        Assert.IsTrue(Node(Skill.Spin).ClassListContains("sp-node--learned"), "re-read every frame it is open");
+        Assert.IsFalse(Node(Skill.Spin).ClassListContains("sp-node--available"));
+    }
+
+    [Test]
+    public void PassivesAreDiamondsAndDualWieldUnlocksTheStyle()
+    {
+        path.Open();
+        path.ShowStyle(WeaponStyle.OneHanded);
+        Assert.IsFalse(Node(Skill.Dash).ClassListContains("sp-node--passive"));
+        Assert.IsTrue(root.Q("spPassiveVanguardDiscipline").ClassListContains("sp-node--passive"));
+        Assert.IsTrue(root.Q("spPassiveDualWield").ClassListContains("sp-node--unlocks-style"));
+        Assert.IsFalse(root.Q("spPassiveVanguardDiscipline").ClassListContains("sp-node--unlocks-style"));
+        Assert.AreEqual(1, root.Query(className: "sp-node--unlocks-style").ToList().Count);
+    }
+
+    [Test]
+    public void LinesAreGoldFromALearnedParent()
+    {
+        Level(5);
+        Assert.IsTrue(Learn(Skill.Dash));
+        var view = new SkillTreeView(new VisualElement(), _ => { });
+        var progress = Session.Progression;
+        view.Show(WeaponStyle.OneHanded, progress.Build, Session.Inventory, progress.Level);
+        view.Refresh(progress.Build, Session.Inventory, progress.Level, null);
+        Assert.IsTrue(view.LineLit(SkillTree.Find(Skill.Spin)), "Dash is learned");
+        Assert.IsFalse(view.LineLit(SkillTree.Find(Skill.Power)), "Spin is not");
+    }
+
+    [Test]
+    public void DetailListsRequirementsWithTicks()
+    {
+        Level(5);
+        path.Open();
+        path.ShowStyle(WeaponStyle.OneHanded);
+        path.Select(SkillTree.Find(Skill.Spin));
+        Assert.AreEqual("Dönüş Vuruşu", Text("spDetailName"));
+        Assert.AreEqual($"Aktif beceri · bekleme {Tuning.SpinCooldown:0.#} sn", Text("spDetailKind"), "an original skill's cooldown comes from Tuning");
+        Assert.IsTrue(Req("Atılma").ClassListContains("sp-req--missing"), "the parent is not learned");
+        Assert.IsTrue(Req("Atılma").text.StartsWith("✗"));
+        Assert.IsTrue(Req("Seviye 4").ClassListContains("sp-req--met"));
+        Assert.IsTrue(Req("Seviye 4").text.StartsWith("✓"));
+        Assert.IsTrue(Req("Tek elli kılıç kuşanılmalı").ClassListContains("sp-req--met"));
+        Assert.IsFalse(CanLearnNow);
+
+        Assert.IsTrue(Learn(Skill.Dash));
+        Call(path, "Update");
+        Assert.IsTrue(Req("Atılma").ClassListContains("sp-req--met"), "ticks follow the build every frame");
+        Assert.IsFalse(Req("Atılma").ClassListContains("sp-req--missing"));
+        Assert.IsTrue(CanLearnNow);
+    }
+
+    [Test]
+    public void DetailTextsComeFromTheCatalogsAndTheKindSaysActiveOrPassive()
+    {
+        path.Open();
+        path.ShowStyle(WeaponStyle.Katana);
+        path.Select(SkillTree.Find(Skill.PetalStep));
+        Assert.AreEqual("Yaprak Adımı", Text("spDetailName"));
+        Assert.AreEqual($"Aktif beceri · bekleme {WeaponSkillCatalog.Find(Skill.PetalStep).Cooldown:0.#} sn", Text("spDetailKind"));
+        Assert.AreEqual(WeaponSkillCatalog.Find(Skill.PetalStep).Detail, Text("spDetailText"));
+        Assert.IsTrue(Req("Katana kuşanılmalı").ClassListContains("sp-req--missing"));
+        Assert.IsTrue(Req("Çekme Kesimi").ClassListContains("sp-req--missing"), "the parent row carries the parent's name");
+        path.Select(SkillTree.Find(PassiveAbility.PaperSilk));
+        Assert.AreEqual("Pasif", Text("spDetailKind"));
+        Assert.AreEqual(WeaponSkillCatalog.Find(PassiveAbility.PaperSilk).Detail, Text("spDetailText"));
+        Assert.IsNotNull(Reqs().SingleOrDefault(label => label.text.Contains("Ustalık 8")));
+    }
+
+    [Test]
+    public void TheRootIsSelectedWhenATreeOpensAndAClickSelectsANode()
+    {
+        path.Open();
+        path.ShowStyle(WeaponStyle.Katana);
+        Assert.AreSame(SkillTree.Find(Skill.KatanaDraw), path.Selected);
+        Assert.IsTrue(Node(Skill.KatanaDraw).ClassListContains("sp-node--selected"));
+        Click(root.Q<Button>("spSkillPetalStep"));
+        Assert.AreSame(SkillTree.Find(Skill.PetalStep), path.Selected);
+        Assert.AreEqual("Yaprak Adımı", Text("spDetailName"));
+        Assert.IsFalse(Node(Skill.KatanaDraw).ClassListContains("sp-node--selected"));
+        Assert.IsTrue(Node(Skill.PetalStep).ClassListContains("sp-node--selected"));
+
+        path.Select(SkillTree.Find(Skill.Dash));
+        Assert.AreSame(SkillTree.Find(Skill.PetalStep), path.Selected, "a node from another tree is ignored");
+        path.Back();
+        Assert.IsNull(path.Selected);
+        path.ShowStyle(WeaponStyle.Katana);
+        Assert.AreSame(SkillTree.Find(Skill.KatanaDraw), path.Selected, "reopening starts on the root again");
+    }
+
+    [Test]
+    public void LearnButtonSpendsAPoint()
+    {
+        Level(2);
+        path.Open();
+        path.ShowStyle(WeaponStyle.OneHanded);
+        path.Select(SkillTree.Find(Skill.Dash));
+        var build = Session.Progression.Build;
+        Assert.AreEqual(1, build.SkillPoints(2));
+        Assert.IsTrue(CanLearnNow);
+        Assert.AreEqual("Öğren (1 puan)", root.Q<Button>("spLearn").text);
+
+        Click(root.Q<Button>("spLearn"));
+        Assert.IsTrue(build.Knows(Skill.Dash));
+        Assert.AreEqual(0, build.SkillPoints(2), "one point spent");
+        Assert.IsTrue(Node(Skill.Dash).ClassListContains("sp-node--learned"), "the node follows at once, no waiting for the next frame");
+        Assert.IsFalse(CanLearnNow);
+        Assert.AreEqual("Öğrenildi", root.Q<Button>("spLearn").text);
+    }
+
+    [Test]
+    public void ZeroPointsDisablesLearn()
+    {
+        Level(4);
+        for (int i = 0; i < CharacterBuild.FamilyPassiveMastery; i++) Session.Progression.Build.AwardMastery();
+        Assert.IsTrue(Learn(Skill.Dash));
+        Assert.IsTrue(Learn(Skill.Spin));
+        Assert.IsTrue(Learn(Skill.VanguardCut));
+        var build = Session.Progression.Build;
+        Assert.AreEqual(0, build.SkillPoints(4));
+        path.Open();
+        path.ShowStyle(WeaponStyle.OneHanded);
+        path.Select(SkillTree.Find(PassiveAbility.VanguardDiscipline)); // level 4, mastery 8 and Dash are all in place
+        Assert.AreEqual(1, Reqs().Count(label => label.ClassListContains("sp-req--missing")));
+        Assert.IsTrue(Req("Beceri puanı").ClassListContains("sp-req--missing"), "only the point is missing");
+        Assert.IsFalse(CanLearnNow);
+        path.LearnSelected();
+        Assert.IsFalse(build.Knows(PassiveAbility.VanguardDiscipline));
+        Assert.IsTrue(Node(SkillTree.Find(PassiveAbility.VanguardDiscipline)).ClassListContains("sp-node--locked"), "no point, no 'available'");
+    }
+
+    [Test]
+    public void UnheldStyleShowsItsTreeButCannotLearn()
+    {
+        Level(5);
+        path.Open();
+        path.ShowStyle(WeaponStyle.Katana);
+        Assert.AreEqual(WeaponStyle.Katana, path.ShownStyle);
+        Assert.AreEqual(7, root.Query<Button>(className: "sp-node").ToList().Count, "the tree shows");
+        Assert.IsTrue(Node(Skill.KatanaDraw).ClassListContains("sp-node--locked"));
+        Assert.IsTrue(Req("Katana kuşanılmalı").ClassListContains("sp-req--missing"));
+        Assert.IsFalse(CanLearnNow);
+        path.LearnSelected();
+        Assert.IsFalse(Session.Progression.Build.Knows(Skill.KatanaDraw));
+
+        Wield(ItemId.GuardKatana);
+        Call(path, "Update");
+        Assert.IsTrue(Node(Skill.KatanaDraw).ClassListContains("sp-node--available"));
+        Assert.IsTrue(Req("Katana kuşanılmalı").ClassListContains("sp-req--met"));
+        Assert.IsTrue(CanLearnNow);
+    }
+
+    [Test]
+    public void OldSaveWithSkippedParentDrawsFine()
+    {
+        Wield(ItemId.GuardKatana);
+        Level(5);
+        Assert.IsTrue(Learn(Skill.KatanaDraw));
+        Assert.IsTrue(Session.Progression.Build.Learn(Skill.MoonReturn, 5), "CharacterBuild itself does not ask for the parent");
+        path.Open();
+        path.ShowStyle(WeaponStyle.Katana);
+        Assert.IsTrue(Node(Skill.MoonReturn).ClassListContains("sp-node--learned"));
+        Assert.IsTrue(Node(Skill.PetalStep).ClassListContains("sp-node--available"), "the skipped step can still be learned");
+        Assert.IsTrue(Node(Skill.EchoBlossom).ClassListContains("sp-node--locked"), "level 7");
+    }
+
+    [Test]
+    public void ALongTreeScrolls()
+    {
+        Level(5);
+        for (int i = 0; i < CharacterBuild.FamilyPassiveMastery; i++) Session.Progression.Build.AwardMastery();
+        Assert.IsTrue(Session.Progression.Build.Learn(PassiveAbility.DualWield, 5)); // opens the dual tree
+        path.Open();
+        Assert.AreEqual(ScrollViewMode.VerticalAndHorizontal, root.Q<ScrollView>("spTreeScroll").mode);
+        foreach (var style in SkillTree.Styles)
+        {
+            path.ShowStyle(style);
+            Assert.AreEqual(style, path.ShownStyle);
+            var nodes = SkillTree.Nodes(style);
+            var canvas = root.Q("spTreeCanvas");
+            Assert.GreaterOrEqual(canvas.style.height.value.value, (nodes.Max(n => n.Row) + 1) * SkillTreeView.RowHeight, style.ToString());
+            Assert.GreaterOrEqual(canvas.style.width.value.value, (nodes.Max(n => n.Column) + 1) * SkillTreeView.ColumnWidth, style.ToString());
+        }
+    }
+
+    [Test]
+    public void BackButtonLeavesTheTree()
+    {
+        path.Open();
+        path.ShowStyle(WeaponStyle.Katana);
+        Assert.AreEqual("Katana", Text("spTreeTitle"));
+        Assert.AreEqual("Ustalık 0 · Beceri puanı 0", Text("spTreeInfo"));
+        Click(root.Q<Button>("spBack"));
+        Assert.IsNull(path.ShownStyle);
+        Assert.IsTrue(StylePageShown);
     }
 }

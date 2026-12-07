@@ -6,8 +6,9 @@ using UnityEngine.UIElements;
 
 // The Skill Path on P. It always opens on the style page: seven circles (one per weapon style) with learned/total counts, a green
 // dot on the styles the hero holds now, Dual Wield locked until its passive. A circle opens that style's tree. Esc goes from a
-// tree back to the styles, then closes; P closes at any page. Opens only when the hero can act, holds him (UiLock) while open,
-// a hit closes it. Like InventoryPanel it reads Session every frame it is open.
+// tree back to the styles, then closes; P closes at any page. A tree shows its nodes (SkillTreeView), the selected one's details
+// and a Learn button; node state and the button follow SkillTree.CanLearn. Opens only when the hero can act, holds him (UiLock)
+// while open, a hit closes it. Like InventoryPanel it reads Session every frame it is open.
 public class SkillPathPanel : MonoBehaviour
 {
     [SerializeField] InputActionReference toggle, close;
@@ -15,10 +16,15 @@ public class SkillPathPanel : MonoBehaviour
     [SerializeField] FxSprites sprites; // fallback icons for existing items
 
     readonly List<(WeaponStyle style, Button button, Label count, VisualElement lockMark)> circles = new();
-    VisualElement panel, stylePage, treePage, hint;
-    Label points;
+    readonly List<Label> reqLabels = new();
+    VisualElement panel, stylePage, treePage, hint, detailReqs;
+    Label points, treeTitle, treeInfo, detailName, detailKind, detailText;
+    Button learn;
+    SkillTreeView view;
 
     public bool IsOpen { get; private set; }
+    /// <summary>The node whose details show. Set while a tree shows (its root when the tree opens), else null.</summary>
+    public SkillNode Selected { get; private set; }
     /// <summary>The style whose tree is shown. Null: the style page.</summary>
     public WeaponStyle? ShownStyle { get; private set; }
 
@@ -44,6 +50,16 @@ public class SkillPathPanel : MonoBehaviour
         treePage = root.Q("spTreePage");
         hint = root.Q("spHint");
         points = root.Q<Label>("spPoints");
+        treeTitle = root.Q<Label>("spTreeTitle");
+        treeInfo = root.Q<Label>("spTreeInfo");
+        detailName = root.Q<Label>("spDetailName");
+        detailKind = root.Q<Label>("spDetailKind");
+        detailText = root.Q<Label>("spDetailText");
+        detailReqs = root.Q("spDetailReqs");
+        learn = root.Q<Button>("spLearn");
+        learn.clicked += LearnSelected;
+        root.Q<Button>("spBack").clicked += Back;
+        view = new SkillTreeView(root.Q("spTreeCanvas"), Select);
         var row = root.Q("spStyles");
         row.Clear();
         circles.Clear();
@@ -150,10 +166,62 @@ public class SkillPathPanel : MonoBehaviour
     void ShowPage(WeaponStyle? style)
     {
         ShownStyle = style;
+        Selected = null;
         stylePage.style.display = style == null ? DisplayStyle.Flex : DisplayStyle.None;
         treePage.style.display = style == null ? DisplayStyle.None : DisplayStyle.Flex;
         hint.style.display = DisplayStyle.None;
+        if (style is not { } shown) return;
+        var progress = Session.Progression;
+        treeTitle.text = Name(shown);
+        view.Show(shown, progress.Build, Session.Inventory, progress.Level);
+        Select(SkillTree.Nodes(shown)[0]);
     }
+
+    /// <summary>Shows the node's details. Only nodes of the tree on show can be picked.</summary>
+    public void Select(SkillNode node)
+    {
+        if (ShownStyle == null || node == null || node.Style != ShownStyle) return;
+        Selected = node;
+        detailName.text = SkillTreeView.NodeName(node);
+        detailKind.text = node.Skill is { } skill ? $"Aktif beceri · bekleme {Cooldown(skill):0.#} sn" : "Pasif";
+        // the original skills have no description in code, so theirs stays empty
+        detailText.text = node.Skill is { } active ? WeaponSkillCatalog.Find(active)?.Detail : SkillTreeView.PassiveDetail(node.Passive.Value);
+        detailText.style.display = string.IsNullOrEmpty(detailText.text) ? DisplayStyle.None : DisplayStyle.Flex;
+        detailReqs.Clear();
+        reqLabels.Clear();
+        var progress = Session.Progression;
+        foreach (var _ in SkillTree.Requirements(node, progress.Build, Session.Inventory, progress.Level)) // one row each, worded by RefreshTree
+        {
+            var label = new Label { pickingMode = PickingMode.Ignore };
+            label.AddToClassList("sp-req");
+            detailReqs.Add(label);
+            reqLabels.Add(label);
+        }
+        Refresh();
+    }
+
+    /// <summary>Spends a point on the selected node when SkillTree allows it.</summary>
+    public void LearnSelected()
+    {
+        if (Selected == null) return;
+        var progress = Session.Progression;
+        if (SkillTree.Learn(Selected, progress.Build, Session.Inventory, progress.Level)) Refresh();
+    }
+
+    static float Cooldown(Skill skill) => WeaponSkillCatalog.Find(skill)?.Cooldown ?? HeroCombat.LegacySkillCooldowns[(int)skill];
+
+    static string RequirementText(Requirement requirement, SkillNode node) => requirement.Kind switch
+    {
+        RequirementKind.Style => $"{SentenceName((WeaponStyle)requirement.Value)} kuşanılmalı",
+        RequirementKind.Level => $"Seviye {requirement.Value}",
+        RequirementKind.Mastery => $"Ustalık {requirement.Value}",
+        RequirementKind.Parent => SkillTreeView.NodeName(node.Parent),
+        RequirementKind.DualWield => "Çift Kılıç pasifi",
+        _ => "Beceri puanı",
+    };
+
+    // "Tek Elli Kılıç" in the middle of a sentence
+    static string SentenceName(WeaponStyle style) => Name(style).Substring(0, 1) + Name(style).Substring(1).ToLowerInvariant();
 
     void Update()
     {
@@ -182,5 +250,26 @@ public class SkillPathPanel : MonoBehaviour
             lockMark.style.display = locked ? DisplayStyle.Flex : DisplayStyle.None;
         }
         points.text = $"Seviye {progress.Level} · Beceri puanı {progress.Build.SkillPoints(progress.Level)}";
+        if (Selected != null) RefreshTree(progress);
+    }
+
+    void RefreshTree(Progression progress)
+    {
+        var build = progress.Build;
+        var bag = Session.Inventory;
+        view.Refresh(build, bag, progress.Level, Selected);
+        treeInfo.text = $"Ustalık {build.MasteryFor(ShownStyle.Value)} · Beceri puanı {build.SkillPoints(progress.Level)}";
+        var requirements = SkillTree.Requirements(Selected, build, bag, progress.Level);
+        for (int i = 0; i < reqLabels.Count; i++)
+        {
+            var label = reqLabels[i];
+            bool met = requirements[i].Met;
+            label.text = (met ? "✓ " : "✗ ") + RequirementText(requirements[i], Selected);
+            label.EnableInClassList("sp-req--met", met);
+            label.EnableInClassList("sp-req--missing", !met);
+        }
+        bool learned = Selected.IsLearned(build);
+        learn.text = learned ? "Öğrenildi" : "Öğren (1 puan)";
+        learn.SetEnabled(SkillTree.CanLearn(Selected, build, bag, progress.Level));
     }
 }

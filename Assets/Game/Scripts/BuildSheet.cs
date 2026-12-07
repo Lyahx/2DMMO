@@ -13,7 +13,7 @@ sealed class BuildSheet
         (HeroAttribute.Agility, "Çeviklik", "+%1 kritik ve saldırı hızı"),
         (HeroAttribute.Vitality, "Dayanıklılık", "+5 azami can"),
     };
-    static readonly (PassiveAbility Id, string Name, string Detail)[] Passives = new[]
+    internal static readonly (PassiveAbility Id, string Name, string Detail)[] Passives = new[]
     {
         (PassiveAbility.Vitality, "Canlılık", "+15 azami can"),
         (PassiveAbility.Footwork, "Hafif Adım", "Kaçış daha erken hazırlanır"),
