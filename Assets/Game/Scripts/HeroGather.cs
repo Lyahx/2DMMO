@@ -2,9 +2,9 @@ using Game.Rules;
 using UnityEngine;
 
 // Holding E on a GatherNode: the HUD's bar fills over Gathering.Duration, the hero swings at it every BeatSeconds (a spark on
-// ore). Letting go, stepping MoveLimit away, an attack, a roll, a panel, a hit (HeroCombat.TakeHit) or death cancels it with
+// ore, the pickup sparkle on herbs). Letting go, stepping MoveLimit away, an attack, a roll, a panel, a hit (HeroCombat.TakeHit) or death cancels it with
 // nothing given. When it fills: the yield goes into the bag (what does not fit is lost), the skill may rise, the node is
-// used up, and the HUD says what came in. No save: like loot picked off the floor, the next save writes it.
+// used up (a bag that filled during the hold takes nothing, so the node and skill stay as they were), and the HUD says what came in. No save: like loot picked off the floor, the next save writes it.
 [RequireComponent(typeof(HeroCombat))]
 public class HeroGather : MonoBehaviour
 {
@@ -71,7 +71,10 @@ public class HeroGather : MonoBehaviour
         if (animator != null) animator.PlayClip("swing", BeatSeconds);
         bool ore = Node.Def.Kind == GatherKind.Ore;
         SfxPlayer.Play(ore ? SfxId.GatherOre : SfxId.GatherHerb);
-        if (ore && TryGetComponent(out HitFx fx) && fx.Sprites != null) fx.Spark(Node.transform.position + Vector3.up * SparkHeight);
+        if (!TryGetComponent(out HitFx fx) || fx.Sprites == null) return;
+        var at = Node.transform.position + Vector3.up * SparkHeight;
+        if (ore) fx.Spark(at);
+        else fx.Pickup(at); // a herb: the pickup's small sparkle, no new art
     }
 
     void Finish()
@@ -80,13 +83,17 @@ public class HeroGather : MonoBehaviour
         Cancel();
         int skill = Session.GatherSkill;
         int got = Mathf.Min(Gathering.Yield(skill, Dice), Session.Inventory.Room(node.yield));
-        if (got > 0) Session.Inventory.TryAdd(node.yield, got);
+        var hud = FindAnyObjectByType<Hud>();
+        if (got == 0) // the bag filled up during the hold: nothing is paid, so the node and the skill stay as they were
+        {
+            if (hud != null) hud.Warn("Envanter dolu");
+            return;
+        }
+        Session.Inventory.TryAdd(node.yield, got);
         int gain = Gathering.Gain(node.Def, skill);
         Session.GatherSkill += gain;
         Gathering.Deplete(node.spotId, GatherNode.Clock());
-        var hud = FindAnyObjectByType<Hud>();
-        if (hud != null && got == 0) hud.Warn("Envanter dolu"); // the bag filled up during the gather
-        else if (hud != null) hud.Reward($"{Items.Get(node.yield).Name} ×{got}" + (gain > 0 ? $"  +{gain} Toplama" : ""));
+        if (hud != null) hud.Reward($"{Items.Get(node.yield).Name} ×{got}" + (gain > 0 ? $"  +{gain} Toplama" : ""));
         SfxPlayer.Play(SfxId.ItemPickup);
     }
 }

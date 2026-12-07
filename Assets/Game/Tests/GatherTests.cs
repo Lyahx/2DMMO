@@ -196,6 +196,23 @@ public class GatherTests
     }
 
     [Test]
+    public void ABagThatFillsDuringTheHoldTakesNothing()
+    {
+        for (int i = 0; i < Tuning.InventorySlots - 1; i++) Assert.IsTrue(Session.Inventory.TryAdd(ItemId.SteelSword));
+        var copper = MakeNode(ItemId.CopperOre);
+        gather.Begin(copper);
+        Assert.AreSame(copper, gather.Node, "one free slot: it starts");
+        gather.Tick(1f, true);
+        Assert.IsTrue(Session.Inventory.TryAdd(ItemId.SteelSword), "a pickup takes the last slot mid-hold");
+        gather.Tick(3f, true);
+        Assert.IsNull(gather.Node);
+        Assert.AreEqual(0, Session.Inventory.Count(ItemId.CopperOre), "no item");
+        Assert.AreEqual(1, Session.GatherSkill, "no skill");
+        Assert.IsTrue(copper.Ready, "the node is left for later");
+        Assert.AreEqual("Envanter dolu", hud.Warning);
+    }
+
+    [Test]
     public void LockedNodeWarns()
     {
         var silver = MakeNode(ItemId.SilverOre);
