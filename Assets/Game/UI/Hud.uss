@@ -929,7 +929,7 @@
 }
 
 .sp-style:hover {
-    background-color: rgba(120, 160, 255, 0.2);
+    background-color: rgba(255, 214, 120, 0.15);
 }
 
 .sp-ring {
@@ -1006,6 +1006,31 @@
 .sp-style--locked .sp-name,
 .sp-style--locked .sp-count {
     opacity: 0.38;
+}
+
+/* a drawn padlock at the ring's lower right: a bordered shackle over a filled body. SkillPathPanel shows it while locked. */
+.sp-lock {
+    display: none;
+    position: absolute;
+    left: 25px;
+    top: 16px;
+    width: 8px;
+    height: 9px;
+    align-items: center;
+}
+
+.sp-lock-shackle {
+    width: 4px;
+    height: 4px;
+    border-width: 1px;
+    border-bottom-width: 0;
+    border-color: rgb(255, 214, 120);
+}
+
+.sp-lock-body {
+    width: 8px;
+    height: 5px;
+    background-color: rgb(255, 214, 120);
 }
 
 .sp-hint {

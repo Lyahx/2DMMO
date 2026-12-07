@@ -153,6 +153,7 @@ public class SkillPathTests
         path.Open();
         path.ShowStyle(WeaponStyle.Katana);
         path.Close();
+        Assert.IsNull(path.ShownStyle, "closing leaves the tree");
         frame++;
         path.Open();
         Assert.IsTrue(path.IsOpen);
@@ -187,6 +188,10 @@ public class SkillPathTests
         path.Open();
         Assert.IsFalse(Shown(root.Q("spHint")), "no hint before a try");
         Assert.IsTrue(root.Q("spStyleDualWield").ClassListContains("sp-style--locked"));
+        var mark = root.Q("spStyleDualWield").Q(className: "sp-lock");
+        Assert.IsTrue(Shown(mark), "a padlock marks the locked circle");
+        Assert.AreSame(root.Q("spStyleDualWield"), mark.parent, "on the button: the dimmed ring would dim it too");
+        Assert.IsFalse(Shown(root.Q("spStyleKatana").Q(className: "sp-lock")), "no padlock on open circles");
         path.ShowStyle(WeaponStyle.DualWield);
         Assert.IsNull(path.ShownStyle);
         Assert.IsTrue(Shown(root.Q("spHint")));
@@ -198,6 +203,7 @@ public class SkillPathTests
         Assert.IsTrue(progress.Build.Learn(PassiveAbility.DualWield, progress.Level));
         Call(path, "Update");
         Assert.IsFalse(root.Q("spStyleDualWield").ClassListContains("sp-style--locked"));
+        Assert.IsFalse(Shown(mark), "the padlock goes with the lock");
         path.ShowStyle(WeaponStyle.DualWield);
         Assert.AreEqual(WeaponStyle.DualWield, path.ShownStyle);
         Assert.IsFalse(Shown(root.Q("spHint")), "the tree shows, the hint goes");
@@ -208,6 +214,7 @@ public class SkillPathTests
     {
         path.Open();
         var button = root.Q<Button>("spStyleKatana");
+        // Button.clicked has no public way to fire it without a real pointer event (same as InventoryTests.ClickButton)
         var clicked = (System.Action)typeof(Clickable).GetField("clicked", BindingFlags.Instance | BindingFlags.NonPublic)
             .GetValue(button.clickable);
         clicked.Invoke();

@@ -14,7 +14,7 @@ public class SkillPathPanel : MonoBehaviour
     [SerializeField] HeroCombat hero;
     [SerializeField] FxSprites sprites; // fallback icons for existing items
 
-    readonly List<(WeaponStyle style, Button button, Label count)> circles = new();
+    readonly List<(WeaponStyle style, Button button, Label count, VisualElement lockMark)> circles = new();
     VisualElement panel, stylePage, treePage, hint;
     Label points;
 
@@ -62,8 +62,11 @@ public class SkillPathPanel : MonoBehaviour
             var count = new Label { name = "spStyleCount" + style, pickingMode = PickingMode.Ignore };
             count.AddToClassList("sp-count");
             button.Add(count);
+            var lockMark = Child(button, "sp-lock"); // on the button, not the ring: the locked ring is dimmed, the mark is not
+            Child(lockMark, "sp-lock-shackle");
+            Child(lockMark, "sp-lock-body");
             row.Add(button);
-            circles.Add((style, button, count));
+            circles.Add((style, button, count, lockMark));
         }
         ShowPage(null);
         panel.style.display = DisplayStyle.None;
@@ -119,7 +122,6 @@ public class SkillPathPanel : MonoBehaviour
         IsOpen = true;
         panel.style.display = DisplayStyle.Flex;
         UiLock.Take(this, Close);
-        ShowPage(null);
         Refresh();
     }
 
@@ -127,7 +129,11 @@ public class SkillPathPanel : MonoBehaviour
     {
         if (!IsOpen) return;
         IsOpen = false;
-        if (panel != null) panel.style.display = DisplayStyle.None;
+        if (panel != null)
+        {
+            panel.style.display = DisplayStyle.None;
+            ShowPage(null);
+        }
         UiLock.Release(this);
     }
 
@@ -167,11 +173,13 @@ public class SkillPathPanel : MonoBehaviour
     void Refresh()
     {
         var progress = Session.Progression;
-        foreach (var (style, button, count) in circles)
+        foreach (var (style, button, count, lockMark) in circles)
         {
+            bool locked = Locked(style);
             count.text = $"{SkillTree.LearnedCount(style, progress.Build)} / {SkillTree.Nodes(style).Count}";
             button.EnableInClassList("sp-style--held", Session.Inventory.SupportsStyle(style));
-            button.EnableInClassList("sp-style--locked", Locked(style));
+            button.EnableInClassList("sp-style--locked", locked);
+            lockMark.style.display = locked ? DisplayStyle.Flex : DisplayStyle.None;
         }
         points.text = $"Seviye {progress.Level} · Beceri puanı {progress.Build.SkillPoints(progress.Level)}";
     }
