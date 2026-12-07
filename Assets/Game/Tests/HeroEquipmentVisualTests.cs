@@ -156,6 +156,33 @@ public class HeroEquipmentVisualTests
         Assert.AreEqual(3, new[] { Frame(WeaponStyle.DualWield), Frame(WeaponStyle.DualWield, 1), Frame(WeaponStyle.DualWield, 2) }.Distinct().Count());
     }
 
+    // v1.6 Task 6: copper gear is drawn as the piece it borrows its look from (Items.WornAs); unseen slots change nothing.
+    [TestCase(ItemId.CopperSword, ItemId.SteelSword)]
+    [TestCase(ItemId.CopperGreatsword, ItemId.GuardGreatsword)]
+    [TestCase(ItemId.CopperKatana, ItemId.GuardKatana)]
+    [TestCase(ItemId.CopperRapier, ItemId.GuardRapier)]
+    [TestCase(ItemId.CopperDagger, ItemId.GuardDagger)]
+    [TestCase(ItemId.CopperShield, ItemId.GuardShield)]
+    [TestCase(ItemId.CopperHelmet, ItemId.GuardHelmet)]
+    [TestCase(ItemId.CopperChest, ItemId.GuardChest)]
+    [TestCase(ItemId.CopperGloves, ItemId.GuardGloves)]
+    [TestCase(ItemId.CopperBoots, ItemId.GuardBoots)]
+    [TestCase(ItemId.CopperLeggings, ItemId.GuardLeggings)]
+    [TestCase(ItemId.GroveFang, ItemId.ForestSword)]
+    public void CopperGearWearsTheGuardLook(ItemId copper, ItemId guard)
+    {
+        // the composed textures are not readable: compare the look they are drawn from (head, chest, main hand, off hand)
+        var appearance = typeof(HeroAnimator).Assembly.GetType("HeroEquipmentVisual", true)
+            .GetMethod("Appearance", BindingFlags.Static | BindingFlags.NonPublic);
+        object Worn(ItemId id)
+        {
+            Session.Reset();
+            Equip(id, ItemRarity.Rare);
+            return appearance.Invoke(null, new object[] { Session.Inventory });
+        }
+        Assert.AreEqual(Worn(guard), Worn(copper));
+    }
+
     static HeroAnimator MakeAnimator(bool isHero)
     {
         var go = new GameObject(isHero ? "EquipmentTestHero" : "EquipmentTestFake");

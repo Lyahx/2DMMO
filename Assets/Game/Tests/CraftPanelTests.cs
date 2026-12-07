@@ -302,4 +302,56 @@ public class CraftPanelTests : CraftFixture
             }
         }
     }
+    // ---- v1.6 Task 6: Demirci Tunç (the builder gives him his lines; DialogTests covers the box itself) ----
+
+    DialogBox Talk(out Npc smith)
+    {
+        var box = hud.gameObject.AddComponent<DialogBox>();
+        box.Attach(root);
+        smith = new GameObject("CraftTestSmith").AddComponent<Npc>();
+        smith.role = NpcRole.Smith;
+        smith.displayName = "Demirci Tunç";
+        smith.lines = new[] { "Bir", "İki" };
+        smith.Interact(combat);
+        box.Next();
+        Assert.IsTrue(box.Choosing);
+        return box;
+    }
+
+    string[] Choices() => root.Q("dialogChoices").Query<Button>().ToList().Select(b => b.text).ToArray();
+
+    [Test]
+    public void SmithTeachesSmithing()
+    {
+        var box = Talk(out var smith);
+        try
+        {
+            CollectionAssert.AreEqual(new[] { "Demirciliği öğren", "Hoşça kal" }, Choices());
+            box.Pick(0);
+            Assert.IsTrue(Session.Crafts.Has(Profession.Smithing));
+            Assert.AreEqual(1, Session.Crafts.Skill(Profession.Smithing));
+            Assert.AreEqual("Artık demircisin. Örs hemen yanımda; K ile mesleklerine bakabilirsin.", root.Q<Label>("dialogText").text);
+            Assert.IsFalse(panel.IsOpen);
+        }
+        finally { Object.DestroyImmediate(smith.gameObject); }
+    }
+
+    [Test]
+    public void SmithOpensTheTrainer()
+    {
+        Smith(1);
+        var box = Talk(out var smith);
+        try
+        {
+            CollectionAssert.AreEqual(new[] { "Tarifler", "Hoşça kal" }, Choices());
+            box.Pick(1);
+            Assert.IsFalse(panel.IsOpen, "Hoşça kal");
+            smith.Interact(combat);
+            box.Next();
+            box.Pick(0);
+            Assert.IsTrue(panel.IsOpen);
+            Assert.AreEqual("Tarifler", Text("crTitle"));
+        }
+        finally { Object.DestroyImmediate(smith.gameObject); }
+    }
 }

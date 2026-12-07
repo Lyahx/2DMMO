@@ -182,7 +182,7 @@ sealed class HeroEquipmentVisual : IDisposable
         var chest = inventory.Equipped(EquipmentSlot.Chest);
         var sword = inventory.Equipped(EquipmentSlot.MainHand);
         return (head is ItemInstance helmet ? 1 + (int)helmet.Rarity : Original,
-            chest?.Id switch
+            (chest is ItemInstance worn ? Items.WornAs(worn.Id) : (ItemId?)null) switch
             {
                 ItemId.GuardChest => 1 + (int)chest.Value.Rarity,
                 ItemId.LeatherArmor => Leather,
@@ -195,7 +195,7 @@ sealed class HeroEquipmentVisual : IDisposable
     static int WeaponLook(ItemInstance? item)
     {
         if (item is not ItemInstance weapon) return BareHand;
-        int family = weapon.Id switch
+        int family = Items.WornAs(weapon.Id) switch
         {
             ItemId.SteelSword => Steel,
             ItemId.ForestSword => Forest,

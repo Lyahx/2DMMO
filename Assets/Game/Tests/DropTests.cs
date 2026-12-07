@@ -475,4 +475,39 @@ public class DropTests
             Assert.AreEqual(kv.Value, Session.Inventory.Count(kv.Key) + ItemsOnFloor.Count(i => i == kv.Key), kv.Key.ToString());
         Assert.AreEqual(Tuning.InventorySlots - 1, Session.Inventory.Count(ItemId.SteelSword));
     }
+
+    // ---- v1.6 Task 6: the master recipe ----
+
+    [Test]
+    public void FloorOneEliteCanTeachTheMasterRecipe()
+    {
+        var hud = MakeHud();
+        Pickup.EquipmentDice = new FixedDice(0.5); // over 0.08: no recipe
+        Pickup.Reward(new Drop(0, 0, null), Home, hero, Foe.Rootbreaker);
+        Assert.IsFalse(Session.Crafts.Taught.Contains(RecipeId.GroveFang));
+        Pickup.EquipmentDice = new FixedDice(0);
+        Pickup.Reward(new Drop(0, 0, null), Home, hero, Foe.Glasshorn);
+        Assert.IsFalse(Session.Crafts.Taught.Contains(RecipeId.GroveFang), "a floor-2 elite never teaches it");
+        Assert.AreNotEqual("Usta tarifi: Koru Dişi", hud.RewardText);
+
+        Pickup.Reward(new Drop(0, 0, null), Home, hero, Foe.Rootbreaker);
+        Assert.IsTrue(Session.Crafts.Taught.Contains(RecipeId.GroveFang), "learnt on the spot");
+        Assert.AreEqual("Usta tarifi: Koru Dişi", hud.RewardText);
+        Assert.IsFalse(Pickups.Any(p => p.Item == ItemId.GroveFang), "a recipe, not an item on the floor");
+    }
+
+    [Test]
+    public void RecipeDrawIsLast()
+    {
+        const int seed = 42;
+        var reference = new Random(seed);
+        var gear = Loot.RollEquipment(Foe.Rootbreaker, reference);
+        var material = Loot.RollRareMaterial(Foe.Rootbreaker, reference);
+        reference.NextDouble(); // the recipe
+        Pickup.EquipmentDice = new Random(seed);
+        Pickup.Reward(new Drop(0, 0, null), Home, hero, Foe.Rootbreaker);
+        CollectionAssert.AreEquivalent(new[] { gear?.Id, material }.Where(id => id != null), ItemsOnFloor, "the earlier draws are the same");
+        if (gear is ItemInstance rolled) Assert.IsTrue(Pickups.Any(p => p.Instance.Equals(rolled)), "the gear rolls the same");
+        Assert.AreEqual(reference.NextDouble(), Pickup.EquipmentDice.NextDouble(), "one more draw, the last");
+    }
 }

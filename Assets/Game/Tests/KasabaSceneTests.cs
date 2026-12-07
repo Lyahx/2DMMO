@@ -83,7 +83,7 @@ public class KasabaSceneTests
         Assert.IsTrue(map.All(r => r.Length == width), "every row is as wide as the first");
         Assert.IsTrue(map[0].All(ch => ch == '#'), "north row is wall");
         int Count(char ch) => map.Sum(r => r.Count(c => c == ch));
-        foreach (var single in "HXGsqSQ") Assert.AreEqual(1, Count(single), $"one '{single}'");
+        foreach (var single in "HXGsqSQkm") Assert.AreEqual(1, Count(single), $"one '{single}'");
         Assert.AreEqual(2, Count('T'), "two corner towers");
         foreach (char house in "ABCDEF") Assert.AreEqual(2, Count(house), $"two houses of type {house}");
         var (minX, maxX, minZ, maxZ) = Inner();
@@ -310,7 +310,8 @@ public class KasabaSceneTests
     {
         var start = Root("HeroStart").transform.position;
         // Task 7: Bora's own lines lead to the shop; Yaşar's come from the quests (QuestText), none of his own
-        foreach (var (name, shown, art, role, min, max) in new[] { ("Npc_Shop", "Tüccar Bora", "npc_shop", NpcRole.Shopkeeper, 2, 3), ("Npc_Quest", "Muhafız Yaşar", "npc_quest", NpcRole.QuestGiver, 0, 0) })
+        foreach (var (name, shown, art, role, min, max) in new[] { ("Npc_Shop", "Tüccar Bora", "npc_shop", NpcRole.Shopkeeper, 2, 3), ("Npc_Quest", "Muhafız Yaşar", "npc_quest", NpcRole.QuestGiver, 0, 0),
+            ("Npc_Smith", "Demirci Tunç", "npc_smith", NpcRole.Smith, 2, 2) })
         {
             var npc = Find(name).GetComponent<Npc>();
             Assert.IsNotNull(npc, $"{name} talks");
@@ -341,7 +342,7 @@ public class KasabaSceneTests
     {
         var hero = Root("Hero");
         var cc = hero.GetComponent<CharacterController>();
-        foreach (var name in new[] { "Npc_Shop", "Npc_Quest" })
+        foreach (var name in new[] { "Npc_Shop", "Npc_Quest", "Npc_Smith" })
         {
             var npc = Find(name);
             hero.transform.position = npc.position + Vector3.back * 2f;
@@ -351,6 +352,35 @@ public class KasabaSceneTests
             Assert.That(standOff, Is.InRange(0.6f, 0.8f), $"{name}: the hero stands this far in front");
             Assert.AreSame(npc.GetComponent<Npc>(), hero.GetComponent<HeroInteract>().Nearest(), $"{name}: E reaches it from there");
         }
+    }
+
+    // v1.6 Task 6: Tunç and the anvil side by side in front of the smithy (a type-D house); E reaches the anvil, the way there is open.
+    [Test]
+    public void SmithAndAnvilStandInTown()
+    {
+        var smith = Find("Npc_Smith");
+        CollectionAssert.AreEqual(new[] { "Ateş, çekiç, sabır. Ben Tunç, kasabanın demircisiyim.", "Bakırı eritip külçe yapmadan iş başlamaz." },
+            smith.GetComponent<Npc>().lines);
+        var anvil = Find("Anvil");
+        Assert.IsNotNull(anvil.GetComponent<Anvil>());
+        Assert.AreEqual("spr_anvil", anvil.GetComponent<SpriteRenderer>().sprite.name);
+        Assert.IsTrue(anvil.GetComponents<Collider>().Any(c => !c.isTrigger), "the anvil is solid");
+        Assert.That(Vector3.Distance(anvil.position, smith.position), Is.LessThanOrEqualTo(KasabaSceneBuilder.Cell + 0.01f), "side by side");
+        Assert.IsTrue(Named("House_D").Any(h => Mathf.Abs(h.position.x - anvil.position.x) <= KasabaSceneBuilder.Cell &&
+            h.position.z - anvil.position.z is > 0f and <= KasabaSceneBuilder.Cell), "right in front of the smithy");
+
+        var start = Root("HeroStart").transform.position;
+        var front = anvil.position + Vector3.back * 0.8f;
+        Assert.IsTrue(NavMesh.SamplePosition(front, out var hit, 0.3f, NavMesh.AllAreas), "in front of the anvil is walkable");
+        var path = new NavMeshPath();
+        Assert.IsTrue(NavMesh.CalculatePath(start, hit.position, NavMesh.AllAreas, path));
+        Assert.AreEqual(NavMeshPathStatus.PathComplete, path.status, "path to the anvil");
+
+        var hero = Root("Hero");
+        hero.transform.position = anvil.position + Vector3.back * 2f;
+        Physics.SyncTransforms();
+        hero.GetComponent<CharacterController>().Move(Vector3.forward * 2f);
+        Assert.AreSame(anvil.GetComponent<Anvil>(), hero.GetComponent<HeroInteract>().Nearest(), "E reaches the anvil");
     }
 
     // Task 6: the two NPCs never blink together.

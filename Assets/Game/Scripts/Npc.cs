@@ -2,8 +2,9 @@ using System.Linq;
 using Game.Rules;
 using UnityEngine;
 
-/// <summary>Talker: says its lines. Shopkeeper: its lines, then "Dükkân" opens the ShopPanel. QuestGiver: Yaşar's quest talk (QuestText).</summary>
-public enum NpcRole { Talker, Shopkeeper, QuestGiver }
+/// <summary>Talker: says its lines. Shopkeeper: its lines, then "Dükkân" opens the ShopPanel. QuestGiver: Yaşar's quest talk (QuestText).
+/// Smith: its lines, then "Demirciliği öğren" (no profession yet) or "Tarifler" (the CraftPanel's trainer mode).</summary>
+public enum NpcRole { Talker, Shopkeeper, QuestGiver, Smith }
 
 // A townsperson (the shopkeeper, the guard): idles on two frames, E opens the HUD's dialog box with their name and lines
 // (the scene builder fills both, a quest giver's come from QuestText). Needs a solid collider for HeroInteract (a small box at the feet).
@@ -13,6 +14,8 @@ public class Npc : Interactable
     const float Fps = 2f;
     const float HintHeight = 1.9f; // over the 40 px (1.67 u) sprite
     static readonly string[] ShopChoices = { "Dükkân", QuestText.Bye };
+    static readonly string[] LearnChoices = { "Demirciliği öğren", QuestText.Bye };
+    static readonly string[] TrainerChoices = { "Tarifler", QuestText.Bye };
     static readonly string RespecChoice = $"Puanları sıfırla · {Tuning.RespecPrice} altın";
 
     public NpcRole role;
@@ -53,6 +56,24 @@ public class Npc : Interactable
                     if (choices[i] == QuestText.Take) quests.Accept();
                     else if (choices[i] == QuestText.HandIn) HandIn(quests, hero);
                     else if (choices[i] == RespecChoice) ConfirmRespec(box, hero);
+                });
+                break;
+            case NpcRole.Smith:
+                bool smith = Session.Crafts.Has(Profession.Smithing);
+                box.Open(displayName, lines, smith ? TrainerChoices : LearnChoices, i =>
+                {
+                    if (i != 0) return;
+                    if (smith)
+                    {
+                        var panel = FindAnyObjectByType<CraftPanel>();
+                        if (panel != null) panel.OpenTrainer();
+                        return;
+                    }
+                    bool learned = Trainer.Learn(Profession.Smithing) == LearnResult.Ok;
+                    if (learned) SaveGame.Save();
+                    box.Open(displayName, new[] { learned
+                        ? "Artık demircisin. Örs hemen yanımda; K ile mesleklerine bakabilirsin."
+                        : "Önce bir mesleği bırakman gerek." });
                 });
                 break;
             default:

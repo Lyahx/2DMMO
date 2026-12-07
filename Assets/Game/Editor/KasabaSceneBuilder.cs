@@ -294,6 +294,13 @@ public static class KasabaSceneBuilder
         "Kılıç, zırh, iksir... Ganimetini de alırım.",
     };
 
+    // What Tunç says before his choices (Demirciliği öğren or Tarifler / Hoşça kal).
+    static readonly string[] SmithLines =
+    {
+        "Ateş, çekiç, sabır. Ben Tunç, kasabanın demircisiyim.",
+        "Bakırı eritip külçe yapmadan iş başlamaz.",
+    };
+
     // ---- what the map characters stand for ----
 
     static void BuildMapObjects(Assets a)
@@ -344,6 +351,12 @@ public static class KasabaSceneBuilder
                     break;
                 case 's': Npc("Npc_Shop", "npc_shop", at, "Tüccar Bora", NpcRole.Shopkeeper, ShopLines, 0f); break;
                 case 'q': Npc("Npc_Quest", "npc_quest", at, "Muhafız Yaşar", NpcRole.QuestGiver, null, 0.5f); break; // half its 1 s blink: out of step
+                case 'm': Npc("Npc_Smith", "npc_smith", at, "Demirci Tunç", NpcRole.Smith, SmithLines, 0.25f); break;
+                case 'k': // in front of the smithy's forge
+                    var anvil = Prop("Anvil", "spr_anvil.png", 0.6f);
+                    anvil.transform.position = at;
+                    anvil.AddComponent<Anvil>();
+                    break;
                 case 'n': AddBench(at, Vector3.back); break;
                 case '>': AddBench(at, Vector3.right); break;
                 case '<': AddBench(at, Vector3.left); break;
