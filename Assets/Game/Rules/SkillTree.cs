@@ -33,18 +33,21 @@ namespace Game.Rules
 
     public enum RequirementKind { Style, Level, Mastery, Parent, DualWield, Points }
 
-    /// <summary>Value is the style, level, mastery or points needed. Parent and DualWield carry no number.</summary>
+    /// <summary>Value is the style, level, mastery or points needed. Parent and DualWield carry no number; a Parent row names its node.</summary>
     public readonly struct Requirement
     {
         public RequirementKind Kind { get; }
         public int Value { get; }
         public bool Met { get; }
+        /// <summary>The skill a Parent row asks for: the direct parent, or the style's root for a family passive. Null for the other kinds.</summary>
+        public SkillNode Node { get; }
 
-        internal Requirement(RequirementKind kind, int value, bool met)
+        internal Requirement(RequirementKind kind, int value, bool met, SkillNode node = null)
         {
             Kind = kind;
             Value = value;
             Met = met;
+            Node = node;
         }
     }
 
@@ -112,11 +115,21 @@ namespace Game.Rules
                 node.Passive is { } passive ? CharacterBuild.PassiveMasteryRequired(passive) : 0;
             if (mastery > 0) list.Add(new(RequirementKind.Mastery, mastery, build.MasteryFor(node.Style) >= mastery));
 
-            if (node.Parent != null) list.Add(new(RequirementKind.Parent, 0, node.Parent.IsLearned(build)));
+            if (node.Parent != null)
+            {
+                list.Add(new(RequirementKind.Parent, 0, node.Parent.IsLearned(build), node.Parent));
+                // CharacterBuild also wants the style's root skill for a family passive, even when an old save skipped it
+                var top = trees[node.Style][0];
+                if (top != node.Parent && node.Passive is { } family && NeedsRoot(family))
+                    list.Add(new(RequirementKind.Parent, 0, top.IsLearned(build), top));
+            }
             if (node.Skill == Skill.DualCross) list.Add(new(RequirementKind.DualWield, 0, build.Knows(PassiveAbility.DualWield)));
             list.Add(new(RequirementKind.Points, 1, build.SkillPoints(level) > 0));
             return list;
         }
+
+        static bool NeedsRoot(PassiveAbility passive) => passive is PassiveAbility.GreatPoise or PassiveAbility.KatanaEdge or
+            PassiveAbility.RapierPrecision or PassiveAbility.DaggerEdge or PassiveAbility.ShieldGuard or PassiveAbility.DualRhythm;
 
         public static bool CanLearn(SkillNode node, CharacterBuild build, Inventory inventory, int level)
         {

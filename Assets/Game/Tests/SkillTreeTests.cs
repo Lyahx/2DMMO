@@ -249,6 +249,32 @@ public class SkillTreeTests
     }
 
     [Test]
+    public void FamilyPassiveListsTheStyleRootWhenAnOldSaveSkippedIt()
+    {
+        var saved = new BuildSnapshot
+            { KatanaMastery = CharacterBuild.FamilyPassiveMastery, Passives = 1 << (int)PassiveAbility.PaperSilk, Active = new[] { -1, -1, -1, -1 } };
+        Assert.That(CharacterBuild.TryRestore(saved, 6, out var build), Is.True);
+        var bag = Wielding(ItemId.GuardKatana);
+        var edge = SkillTree.Find(PassiveAbility.KatanaEdge);
+        var draw = SkillTree.Find(Skill.KatanaDraw);
+
+        var parents = ParentRows(edge);
+        Assert.That(parents.Select(r => r.Node), Is.EqualTo(new[] { SkillTree.Find(PassiveAbility.PaperSilk), draw }));
+        Assert.That(parents.Select(r => r.Met), Is.EqualTo(new[] { true, false }));
+        Assert.That(SkillTree.CanLearn(edge, build, bag, 6), Is.False, "CharacterBuild wants the root: the missing row says so");
+
+        Assert.That(SkillTree.Learn(draw, build, bag, 6), Is.True);
+        Assert.That(ParentRows(edge).Select(r => r.Met), Is.EqualTo(new[] { true, true }));
+        Assert.That(SkillTree.CanLearn(edge, build, bag, 6), Is.True);
+
+        Assert.That(ParentRows(SkillTree.Find(PassiveAbility.PaperSilk)).Count, Is.EqualTo(1), "its parent is the root: one row");
+        Assert.That(ParentRows(SkillTree.Find(Skill.MoonReturn)).Count, Is.EqualTo(1), "only the six family passives add the root");
+
+        List<Requirement> ParentRows(SkillNode node) =>
+            SkillTree.Requirements(node, build, bag, 6).Where(r => r.Kind == RequirementKind.Parent).ToList();
+    }
+
+    [Test]
     public void LearnSpendsAPointAndUsesTheFirstFreeSlot()
     {
         var build = new CharacterBuild();

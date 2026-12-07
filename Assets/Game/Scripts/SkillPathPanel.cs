@@ -24,6 +24,7 @@ public class SkillPathPanel : MonoBehaviour
     VisualElement panel, stylePage, treePage, hint, detailReqs;
     Label points, treeTitle, treeInfo, detailName, detailKind, detailText, slotHint;
     Button learn;
+    ScrollView treeScroll;
     SkillTreeView view;
 
     public bool IsOpen { get; private set; }
@@ -63,6 +64,7 @@ public class SkillPathPanel : MonoBehaviour
         learn = root.Q<Button>("spLearn");
         learn.clicked += LearnSelected;
         root.Q<Button>("spBack").clicked += Back;
+        treeScroll = root.Q<ScrollView>("spTreeScroll");
         view = new SkillTreeView(root.Q("spTreeCanvas"), Select);
         slotHint = root.Q<Label>("spSlotHint");
         var strip = root.Q("spSlots");
@@ -191,6 +193,7 @@ public class SkillPathPanel : MonoBehaviour
         stylePage.style.display = style == null ? DisplayStyle.Flex : DisplayStyle.None;
         treePage.style.display = style == null ? DisplayStyle.None : DisplayStyle.Flex;
         hint.style.display = DisplayStyle.None;
+        treeScroll.scrollOffset = Vector2.zero; // a tree opens from its top left, not where the last one was left
         if (style is not { } shown) return;
         var progress = Session.Progression;
         treeTitle.text = Name(shown);
@@ -251,12 +254,12 @@ public class SkillPathPanel : MonoBehaviour
 
     static float Cooldown(Skill skill) => WeaponSkillCatalog.Find(skill)?.Cooldown ?? HeroCombat.LegacySkillCooldowns[(int)skill];
 
-    static string RequirementText(Requirement requirement, SkillNode node) => requirement.Kind switch
+    static string RequirementText(Requirement requirement) => requirement.Kind switch
     {
         RequirementKind.Style => $"{SentenceName((WeaponStyle)requirement.Value)} kuşanılmalı",
         RequirementKind.Level => $"Seviye {requirement.Value}",
         RequirementKind.Mastery => $"Ustalık {requirement.Value}",
-        RequirementKind.Parent => SkillTreeView.NodeName(node.Parent),
+        RequirementKind.Parent => SkillTreeView.NodeName(requirement.Node),
         RequirementKind.DualWield => "Çift Kılıç pasifi",
         _ => "Beceri puanı",
     };
@@ -337,7 +340,7 @@ public class SkillPathPanel : MonoBehaviour
         {
             var label = reqLabels[i];
             bool met = requirements[i].Met;
-            label.text = (met ? "✓ " : "✗ ") + RequirementText(requirements[i], Selected);
+            label.text = (met ? "✓ " : "✗ ") + RequirementText(requirements[i]);
             label.EnableInClassList("sp-req--met", met);
             label.EnableInClassList("sp-req--missing", !met);
         }

@@ -491,6 +491,25 @@ public class SkillPathTests
     }
 
     [Test]
+    public void OldSaveWithoutTheRootShowsItAsAMissingRowOnAFamilyPassive()
+    {
+        Wield(ItemId.GuardKatana);
+        Level(6);
+        for (int i = 0; i < CharacterBuild.FamilyPassiveMastery; i++) Session.Progression.Build.AwardMastery(WeaponStyle.Katana);
+        Assert.IsTrue(Session.Progression.Build.Learn(PassiveAbility.PaperSilk, 6), "CharacterBuild does not ask for the root here");
+        path.Open();
+        path.ShowStyle(WeaponStyle.Katana);
+        path.Select(SkillTree.Find(PassiveAbility.KatanaEdge));
+        Assert.IsTrue(Req("İpek Duruş").ClassListContains("sp-req--met"));
+        Assert.IsTrue(Req("Çekme Kesimi").ClassListContains("sp-req--missing"), "the root is named, not a silent dead end");
+        Assert.IsFalse(CanLearnNow);
+        Assert.IsTrue(Learn(Skill.KatanaDraw));
+        Call(path, "Update");
+        Assert.IsTrue(Req("Çekme Kesimi").ClassListContains("sp-req--met"));
+        Assert.IsTrue(CanLearnNow);
+    }
+
+    [Test]
     public void ALongTreeScrolls()
     {
         Level(5);
@@ -507,6 +526,18 @@ public class SkillPathTests
             Assert.GreaterOrEqual(canvas.style.height.value.value, (nodes.Max(n => n.Row) + 1) * SkillTreeView.RowHeight, style.ToString());
             Assert.GreaterOrEqual(canvas.style.width.value.value, (nodes.Max(n => n.Column) + 1) * SkillTreeView.ColumnWidth, style.ToString());
         }
+    }
+
+    [Test]
+    public void ATreeOpensScrolledToItsTopLeft()
+    {
+        path.Open();
+        path.ShowStyle(WeaponStyle.OneHanded);
+        var scroll = root.Q<ScrollView>("spTreeScroll");
+        scroll.scrollOffset = new Vector2(40f, 60f);
+        Assert.AreEqual(new Vector2(40f, 60f), scroll.scrollOffset, "the offset sticks without a layout pass");
+        path.ShowStyle(WeaponStyle.Katana);
+        Assert.AreEqual(Vector2.zero, scroll.scrollOffset);
     }
 
     [Test]
@@ -648,9 +679,9 @@ public class SkillPathTests
         Assert.AreEqual(WeaponStyle.DualWield, Session.Inventory.PrimaryStyle);
     }
 
-    // a learn writes the slot (the Character tab did), a refused one writes nothing; the slot is a temp folder, never persistentDataPath
+    // a learn, a slot click and a slot clear write the slot (the Character tab did), a refused learn writes nothing; the slot is a temp folder, never persistentDataPath
     [Test]
-    public void ALearnSavesAndARefusedLearnDoesNot()
+    public void LearnAndSlotChangesSaveAndARefusedLearnDoesNot()
     {
         string dir = Path.Combine(Path.GetTempPath(), "2dmmo-skillpath-tests-" + System.Guid.NewGuid().ToString("N"));
         var realScene = SaveGame.ActiveScene;
@@ -674,6 +705,14 @@ public class SkillPathTests
             Assert.IsTrue(Session.Progression.Build.Knows(Skill.Dash));
             Assert.AreEqual(SlotState.Ok, SaveGame.Slots.Read(1, out var data), "the learn wrote the slot");
             Assert.AreNotEqual(0, data.Build.Learned & (1 << (int)Skill.Dash));
+            Assert.AreEqual((int)Skill.Dash, data.Build.Active[0]);
+
+            path.ClickSlot(3); // the file is read back each time: only a fresh write can change what it holds
+            Assert.AreEqual(SlotState.Ok, SaveGame.Slots.Read(1, out data));
+            Assert.AreEqual(new[] { -1, -1, -1, (int)Skill.Dash }, data.Build.Active, "ClickSlot wrote the slot");
+            path.ClearSlot(3);
+            Assert.AreEqual(SlotState.Ok, SaveGame.Slots.Read(1, out data));
+            Assert.AreEqual(new[] { -1, -1, -1, -1 }, data.Build.Active, "ClearSlot wrote the slot");
         }
         finally
         {
