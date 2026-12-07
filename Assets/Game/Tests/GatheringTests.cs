@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Game.Rules;
@@ -116,8 +117,44 @@ public class GatheringTests
             for (int j = i + 1; j < spots.Count; j++)
                 Assert.GreaterOrEqual(Apart(s.Row, s.Column, spots[j].Row, spots[j].Column), 4, $"{scene}:{i} and {j}");
             foreach (var elite in EliteRoster.All.Where(e => e.Floor == scene))
-                Assert.GreaterOrEqual(Apart(s.Row, s.Column, elite.Row, elite.Column), 4, $"{scene}:{i} and {elite.Id}");
+                Assert.GreaterOrEqual(Distance(s.Row, s.Column, elite.Row, elite.Column), elite.Profile.Notice + Margin, $"{scene}:{i} and {elite.Id}");
         }
+    }
+
+    // Notice is plain distance, so a hero gathering inside a creature's Notice wakes its pack. Every pack character on a floor
+    // (the scene builders' pack tables) with the widest Notice among its members; a member stands up to PackSpread from its cell.
+    // A captain's +0.75 is never the widest in a pack. Margin is the room between the gatherer and that edge.
+    const float PackSpread = 1.7f, Margin = 1f;
+    static readonly Dictionary<string, (string Marks, float Notice)[]> Packs = new()
+    {
+        [Session.Kat1] = new[] { ("127h", EnemyProfile.Slime.Notice), ("3456gkaAE", EnemyProfile.Wolf.Notice), ("89bcefmnpq", EnemyProfile.Archer.Notice) },
+        [Session.Kat2] = new[] { ("SF", EnemyProfile.Scorpion.Notice), ("WAV", EnemyProfile.MirageWeaver.Notice) },
+        [Session.Kat3] = new[] { ("FA", EnemyProfile.Frostfang.Notice), ("WBC", EnemyProfile.Shardkin.Notice) },
+    };
+
+    // World units between two map cells.
+    static float Distance(int row, int column, int otherRow, int otherColumn) =>
+        (float)Math.Sqrt((row - otherRow) * (row - otherRow) + (column - otherColumn) * (column - otherColumn)) * MapLayout.TileSize;
+
+    [TestCase(Session.Kat1)]
+    [TestCase(Session.Kat2)]
+    [TestCase(Session.Kat3)]
+    public void SpotsStayOutOfPackNotice(string scene)
+    {
+        var rows = MapLayout.ForScene(scene).CopyRows();
+        int packs = 0;
+        foreach (var (marks, notice) in Packs[scene])
+            for (int row = 0; row < rows.Length; row++)
+                for (int column = 0; column < rows[row].Length; column++)
+                {
+                    if (!marks.Contains(rows[row][column])) continue;
+                    packs++;
+                    var spots = Gathering.Spots(scene);
+                    for (int i = 0; i < spots.Count; i++)
+                        Assert.GreaterOrEqual(Distance(spots[i].Row, spots[i].Column, row, column), notice + PackSpread + Margin,
+                            $"{scene}:{i} and the pack '{rows[row][column]}' at ({row}, {column})");
+                }
+        Assert.Greater(packs, 0, scene);
     }
 
     [Test]

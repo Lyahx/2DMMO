@@ -59,30 +59,30 @@ namespace Game.Rules
         };
 
         // Per floor, in a fixed order (the spot id is scene + ":" + index): 5 ore, 5 herb, 2 rare. Cells are on open ground,
-        // 4+ cells apart and from the elites, 4+ from creature packs, the start, the crystal and the gates. Ore sits by the
-        // trails, herbs in the quieter stretches, the rare two in far corners.
-        static readonly Dictionary<string, GatherSpot[]> Floors = new()
+        // 4+ cells apart, out of the Notice of every elite and creature pack (GatheringTests pins both), and 4+ cells from the
+        // start, the crystal and the gates. Where the floor has room, ore sits by the trails and the rare two in far corners.
+        static readonly Dictionary<string, IReadOnlyList<GatherSpot>> Floors = new()
         {
             [Session.Kat1] = Floor(ItemId.CopperOre, ItemId.HealingHerb, ItemId.SilverOre,
                 (62, 22), (47, 15), (54, 26), (62, 48), (44, 32),
-                (24, 14), (30, 16), (24, 50), (35, 18), (38, 37),
+                (24, 15), (30, 16), (24, 50), (35, 18), (38, 37),
                 (17, 10), (39, 53)),
             [Session.Kat2] = Floor(ItemId.IronOre, ItemId.DesertSage, ItemId.Sunstone,
-                (49, 20), (30, 29), (39, 26), (34, 16), (42, 34),
-                (46, 12), (30, 7), (19, 15), (17, 39), (33, 33),
-                (18, 7), (45, 40)),
+                (49, 20), (31, 28), (35, 15), (41, 26), (50, 26),
+                (46, 12), (30, 7), (20, 16), (33, 32), (39, 16),
+                (17, 6), (23, 44)),
             [Session.Kat3] = Floor(ItemId.FrostIron, ItemId.SnowBloom, ItemId.FrostCrystal,
-                (46, 19), (52, 23), (47, 43), (38, 37), (28, 40),
-                (24, 8), (17, 16), (22, 29), (18, 38), (41, 15),
-                (18, 10), (24, 49)),
+                (46, 19), (52, 23), (47, 43), (35, 39), (22, 28),
+                (41, 15), (27, 18), (17, 38), (33, 5), (51, 35),
+                (18, 10), (22, 51)),
         };
 
-        static GatherSpot[] Floor(ItemId ore, ItemId herb, ItemId rare, params (int Row, int Column)[] cells)
+        static IReadOnlyList<GatherSpot> Floor(ItemId ore, ItemId herb, ItemId rare, params (int Row, int Column)[] cells)
         {
             var spots = new GatherSpot[cells.Length];
             for (int i = 0; i < spots.Length; i++)
                 spots[i] = new GatherSpot(i < 5 ? ore : i < 10 ? herb : rare, cells[i].Row, cells[i].Column);
-            return spots;
+            return Array.AsReadOnly(spots);
         }
 
         static readonly Dictionary<string, float> Used = new();
