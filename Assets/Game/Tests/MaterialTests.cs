@@ -93,4 +93,12 @@ public class MaterialTests
         Assert.AreEqual(ShopResult.Ok, Shop.Sell(0, 2));
         Assert.AreEqual(gold + 40, Session.Gold);
     }
+
+    // v1.5 Task 4: the exported art (Tools/pixelart/materials.py) is named after the enum, so a spelling drift shows here.
+    [Test]
+    public void EveryMaterialHasItsIcon()
+    {
+        foreach (var (id, _) in Materials)
+            Assert.IsNotNull(EquipmentArt.Icon(ItemInstance.Standard(id), null), id.ToString());
+    }
 }
