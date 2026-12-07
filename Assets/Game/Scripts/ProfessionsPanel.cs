@@ -181,7 +181,7 @@ public class ProfessionsPanel : MonoBehaviour
         }
     }
 
-    static Color32 Tint(CraftColor color) => color switch
+    internal static Color32 Tint(CraftColor color) => color switch
     {
         CraftColor.Orange => new Color32(0xFF, 0x8C, 0x3C, 255),
         CraftColor.Yellow => new Color32(0xF0, 0xDC, 0x50, 255),

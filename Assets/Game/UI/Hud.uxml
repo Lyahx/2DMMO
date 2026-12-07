@@ -200,6 +200,41 @@
                 <ui:Label class="inv-tip-text" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:VisualElement name="craft" class="menu" picking-mode="Ignore">
+            <ui:VisualElement class="menu-panel">
+                <ui:Label name="crTitle" class="menu-title" picking-mode="Ignore" />
+                <ui:VisualElement class="inv-body" picking-mode="Ignore">
+                    <ui:VisualElement name="crList" class="cr-list" picking-mode="Ignore" />
+                    <ui:VisualElement class="cr-detail" picking-mode="Ignore">
+                        <ui:VisualElement class="cr-head" picking-mode="Ignore">
+                            <ui:VisualElement name="crOut" class="inv-slot">
+                                <ui:VisualElement class="inv-icon" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                            <ui:Label name="crName" class="cr-title" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="crNeeds" class="cr-needs" picking-mode="Ignore" />
+                        <ui:VisualElement name="crGuideRow" class="cr-line" picking-mode="Ignore">
+                            <ui:VisualElement name="crGuide" class="inv-slot">
+                                <ui:VisualElement class="inv-icon" picking-mode="Ignore" />
+                            </ui:VisualElement>
+                            <ui:Label name="crGuideText" class="build-note cr-guide-text" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement name="crCountRow" class="cr-line" picking-mode="Ignore">
+                            <ui:Button name="crLess" text="−" focusable="false" class="menu-item pf-button cr-step" />
+                            <ui:Label name="crCount" class="inv-stat cr-count" picking-mode="Ignore" />
+                            <ui:Button name="crMore" text="+" focusable="false" class="menu-item pf-button cr-step" />
+                        </ui:VisualElement>
+                        <ui:Button name="crMake" text="Üret" focusable="false" class="menu-item pf-button cr-make" />
+                        <ui:Label name="crReason" class="build-note cr-reason" picking-mode="Ignore" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label text="Esc: kapat" class="build-note sp-sub pf-hint" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="crTip" class="inv-tip" picking-mode="Ignore">
+                <ui:Label class="inv-tip-name" picking-mode="Ignore" />
+                <ui:Label class="inv-tip-text" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
         <ui:VisualElement name="pauseMenu" class="menu" picking-mode="Ignore">
             <ui:VisualElement class="menu-panel">
                 <ui:Label text="Menü" class="menu-title" picking-mode="Ignore" />

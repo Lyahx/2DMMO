@@ -1348,3 +1348,96 @@
     margin-top: 5px;
     margin-bottom: 0;
 }
+
+/* v1.6: the anvil and the trainer's recipes (CraftPanel): the list left (a row hovers like a menu item; the picked one stays lit), the picked recipe right. */
+.cr-list {
+    width: 120px;
+    margin-right: 6px;
+}
+
+.cr-row {
+    flex-direction: row;
+    align-items: center;
+    padding: 1px 2px;
+}
+
+.cr-row:hover {
+    background-color: rgba(120, 160, 255, 0.35);
+}
+
+.cr-name {
+    flex-grow: 1;
+    margin: 0 0 0 4px;
+    padding: 0;
+    font-size: 9px;
+    text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
+
+.cr-note {
+    margin: 0;
+    padding: 0;
+    font-size: 8px;
+    color: rgb(194, 201, 215);
+}
+
+.cr-detail {
+    width: 120px;
+}
+
+.cr-head,
+.cr-line {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 3px;
+}
+
+.cr-title {
+    margin: 0 0 0 3px;
+    padding: 0;
+    font-size: 9px;
+    -unity-font-style: bold;
+    color: rgb(255, 255, 255);
+    text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
+
+.cr-needs {
+    margin-bottom: 3px;
+}
+
+.cr-need {
+    margin: 0;
+    padding: 0;
+    font-size: 8px;
+    color: rgb(255, 255, 255);
+    text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
+
+.cr-need--missing {
+    color: rgb(224, 98, 82);
+}
+
+.cr-guide-text {
+    flex-shrink: 1;
+    margin-left: 3px;
+    white-space: normal;
+}
+
+.cr-step {
+    width: 14px;
+    padding: 1px 0;
+}
+
+.cr-count {
+    width: 20px;
+    -unity-text-align: middle-center;
+}
+
+.cr-make {
+    margin: 2px 0 0 0;
+}
+
+.cr-reason {
+    margin-top: 2px;
+    -unity-text-align: middle-center;
+    color: rgb(224, 138, 122);
+}

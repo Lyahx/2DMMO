@@ -7,7 +7,7 @@ namespace Game.Rules
     public enum SfxId { Swing, Hit, HeavyHit, Dodge, Dash, Spin, PowerCharge, PowerStrike, HeroHurt, EnemyDeath,
         BoarPaw, BoarCharge, BoarCrash, BowDraw, ArrowLoose, ArrowBreak, BossRoar, RootStrike, Quake, Rain, BossDeath,
         SpringHeal, ChestOpen, WallShut, WallOpen, GateOpen, CrystalMenu, Teleport, DialogBlip,
-        PotionDrink, PotionDeny, LevelUp, GoldPickup, ItemPickup, Equip, Sell, QuestDone, GatherOre, GatherHerb }
+        PotionDrink, PotionDeny, LevelUp, GoldPickup, ItemPickup, Equip, Sell, QuestDone, GatherOre, GatherHerb, AnvilHit }
 
     /// <summary>A trimmed sfxr voice. Slide is octaves per second (negative falls). Times are seconds.</summary>
     public struct SfxParams
@@ -77,6 +77,9 @@ namespace Game.Rules
         public static readonly SfxParams GatherOre = new SfxParams { Wave = Wave.Square, Frequency = 1100f, Slide = -2f, Duty = 0.5f, Sustain = 0.01f, Decay = 0.08f, Volume = 0.25f }; // a pick's "tink" on stone
         public static readonly SfxParams GatherHerb = new SfxParams { Wave = Wave.Noise, Frequency = 4000f, Slide = -1f, Attack = 0.02f, Sustain = 0.03f, Decay = 0.08f, Volume = 0.25f }; // a soft rustle of leaves
 
+        // Smithing (v1.6): one hammer beat every 0.5 s while the hero works at the anvil.
+        public static readonly SfxParams AnvilHit = new SfxParams { Wave = Wave.Square, Frequency = 700f, Slide = -1.5f, Duty = 0.5f, Decay = 0.12f, Volume = 0.3f }; // a hammer's clang on the anvil
+
         public static SfxParams Of(SfxId id) => id switch
         {
             SfxId.Swing => Swing,
@@ -118,6 +121,7 @@ namespace Game.Rules
             SfxId.QuestDone => QuestDone,
             SfxId.GatherOre => GatherOre,
             SfxId.GatherHerb => GatherHerb,
+            SfxId.AnvilHit => AnvilHit,
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, null),
         };
 

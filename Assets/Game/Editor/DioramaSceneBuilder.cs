@@ -422,6 +422,7 @@ public static class DioramaSceneBuilder
         SetRef(combat, "potion", inputs.Potion);
         SetRef(hero.AddComponent<HeroInteract>(), "interact", inputs.Interact);
         hero.AddComponent<HeroGather>(); // holds E on a GatherNode
+        hero.AddComponent<HeroCraft>(); // works at the Anvil after the CraftPanel's "Üret"
         hero.AddComponent<HeroRespawn>();
         foreach (var t in hero.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = HeroCombat.HeroLayer; // enemies find the hero here
         return hero;
@@ -629,6 +630,10 @@ public static class DioramaSceneBuilder
         var shop = go.AddComponent<ShopPanel>(); // Bora's "Dükkân"; never opens where he is not
         SetRef(shop, "close", inputs.Pause);
         SetRef(shop, "sprites", inputs.Fx);
+        var craft = go.AddComponent<CraftPanel>(); // the Anvil's E and the smith's "Tarifler"; never opens where they are not
+        SetRef(craft, "close", inputs.Pause);
+        SetRef(craft, "hero", hero);
+        SetRef(craft, "sprites", inputs.Fx);
         SetRef(go.AddComponent<SettingsPanel>(), "move", inputs.Move); // the Esc menu's "Ayarlar"
         var pause = go.AddComponent<PauseMenu>(); // Esc / Start when no other panel is open
         SetRef(pause, "move", inputs.Move);
