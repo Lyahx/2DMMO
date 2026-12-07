@@ -395,8 +395,8 @@ public class ProgressTests
     [TestCase(Foe.Slime, 10, 2, 4, ItemId.SlimeJelly, 0.30)]
     [TestCase(Foe.Wolf, 18, 4, 8, ItemId.WolfPelt, 0.35)]
     [TestCase(Foe.AlphaWolf, 60, 15, 25, ItemId.WolfPelt, 0.35)]
-    [TestCase(Foe.Boar, 30, 6, 10, null, 0.0)]
-    [TestCase(Foe.Archer, 24, 5, 8, null, 0.0)]
+    [TestCase(Foe.Boar, 30, 6, 10, ItemId.BoarTusk, 0.30)]
+    [TestCase(Foe.Archer, 24, 5, 8, ItemId.ArcherFletching, 0.30)]
     public void FoeDropsXpGoldAndSometimesLoot(Foe foe, int xp, int goldMin, int goldMax, ItemId? item, double chance)
     {
         var low = Loot.Roll(foe, new FixedDice(0));

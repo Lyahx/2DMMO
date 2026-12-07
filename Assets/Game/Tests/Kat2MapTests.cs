@@ -99,4 +99,31 @@ public sealed class DesertGuardianPatternTests
             Session.Reset();
         }
     }
+
+    [Test]
+    public void DefeatDropsTheDesertHeartOnce()
+    {
+        Session.Reset();
+        var heroObject = new GameObject("Desert heart test hero");
+        var bossObject = new GameObject("Desert heart test boss");
+        try
+        {
+            var boss = bossObject.AddComponent<DesertGuardian>();
+            var fields = new SerializedObject(boss);
+            heroObject.AddComponent<HeroMover>();
+            fields.FindProperty("hero").objectReferenceValue = heroObject.AddComponent<HeroCombat>();
+            fields.ApplyModifiedPropertiesWithoutUndo();
+            boss.Tick(.02f); // the hero stands in the arena: the fight starts
+            boss.TakeHit(new HitInfo { damage = DesertGuardian.MaximumHp });
+            boss.TakeHit(new HitInfo { damage = 50 });
+            Assert.That(Object.FindObjectsByType<Pickup>().Select(p => p.Item), Is.EqualTo(new ItemId?[] { ItemId.DesertHeart }));
+        }
+        finally
+        {
+            foreach (var p in Object.FindObjectsByType<Pickup>()) Object.DestroyImmediate(p.gameObject);
+            Object.DestroyImmediate(bossObject);
+            Object.DestroyImmediate(heroObject);
+            Session.Reset();
+        }
+    }
 }

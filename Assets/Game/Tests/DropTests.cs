@@ -166,8 +166,8 @@ public class DropTests
     // (Foe)(int)species: each body rolls its own row
     [TestCase(Enemy.Species.Slime, 10, 2, ItemId.SlimeJelly)]
     [TestCase(Enemy.Species.Wolf, 18, 4, ItemId.WolfPelt)]
-    [TestCase(Enemy.Species.Boar, 30, 6, null)]
-    [TestCase(Enemy.Species.Archer, 24, 5, null)]
+    [TestCase(Enemy.Species.Boar, 30, 6, ItemId.BoarTusk)]
+    [TestCase(Enemy.Species.Archer, 24, 5, ItemId.ArcherFletching)]
     [TestCase(Enemy.Species.AlphaWolf, 60, 15, ItemId.WolfPelt)]
     public void EachSpeciesDropsItsOwnLoot(Enemy.Species species, int xp, int gold, ItemId? item)
     {
@@ -401,13 +401,14 @@ public class DropTests
         Assert.IsFalse(boss.Alive);
         Assert.AreEqual((3, 0), (Session.Progression.Level, Session.Progression.Xp), "300 XP: 100 to Sv 2, 200 more to Sv 3");
         Assert.AreEqual(150, GoldOnFloor);
-        Assert.AreEqual(2, ItemsOnFloor.Length);
+        Assert.AreEqual(3, ItemsOnFloor.Length, "the sword, the gear roll and the guaranteed heart");
         CollectionAssert.Contains(ItemsOnFloor, ItemId.ForestSword);
+        CollectionAssert.Contains(ItemsOnFloor, ItemId.ForestHeart);
         var sword = Pickups.Single(p => p.Item == ItemId.ForestSword).Instance;
         Assert.AreEqual(ItemRarity.Epic, sword.Value.Rarity);
         for (int i = 0; i < 120; i++) boss.Tick(Dt);
         boss.TakeHit(new HitInfo { damage = Tuning.BossHp });
-        Assert.AreEqual(3, Pickups.Length, "once");
+        Assert.AreEqual(4, Pickups.Length, "once");
 
         foreach (var p in Pickups) Object.DestroyImmediate(p.gameObject);
         int xp = Session.Progression.Xp, level = Session.Progression.Level;

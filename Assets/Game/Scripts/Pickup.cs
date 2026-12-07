@@ -45,6 +45,8 @@ public class Pickup : MonoBehaviour
         if (reward is ItemInstance rolled) SpawnInstance(at, 0, rolled, hero).oneTime = oneTime;
         if (foe is Foe defeated && Loot.RollEquipment(defeated, EquipmentDice) is ItemInstance gear)
             SpawnInstance(at, 0, gear, hero);
+        if (foe is Foe slain && Loot.RollRareMaterial(slain, EquipmentDice) is ItemId material)
+            Spawn(at, 0, material, hero); // last draw: the seeded rolls above keep their sequence
     }
 
     public static void RestoreReward(FloorReward source, Vector3 at, HeroCombat hero)

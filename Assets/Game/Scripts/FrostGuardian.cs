@@ -393,6 +393,7 @@ public sealed class FrostGuardian : MonoBehaviour, IHittable
         int levels = HeroCombat.GainXp(700);
         SfxPlayer.Play(SfxId.BossDeath, .8f);
         FindAnyObjectByType<Hud>()?.Reward("+700 XP  +260 altın");
+        Pickup.Spawn(transform.position, 0, ItemId.FrostHeart, hero);
         if (levels == 0) SaveGame.Save(); // GainXp already saves on a level-up.
     }
 

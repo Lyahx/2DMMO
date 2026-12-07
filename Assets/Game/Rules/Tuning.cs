@@ -178,6 +178,7 @@ namespace Game.Rules
         public const float PickupHopMax = 1.2f;
         public const float PickupHopTime = 0.35f;     // ...along an arc this long
         public const float PickupFxSeconds = 0.3f;    // the sparkle as it is picked up
+        public const double EliteMaterialChance = 0.6, AlphaMaterialChance = 0.5, BossMaterialChance = 1.0; // the rare material of an elite, the alpha wolf, a floor boss (v1.5)
         public const float WarnSeconds = 1.5f;        // a short HUD warning ("Envanter dolu")
         public const float SavedSeconds = 1.5f;       // the HUD's "Kaydedildi" in the corner after a save
         public const float DeathScreenSeconds = 2.5f; // real seconds of "Yenildin" before the travel to town

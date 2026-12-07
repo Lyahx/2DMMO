@@ -38,6 +38,7 @@ public sealed class FrostGuardianTests
     {
         Object.DestroyImmediate(bossObject);
         Object.DestroyImmediate(heroObject);
+        foreach (var p in Object.FindObjectsByType<Pickup>()) Object.DestroyImmediate(p.gameObject);
         Session.Reset();
     }
 
@@ -116,6 +117,7 @@ public sealed class FrostGuardianTests
         Assert.That(bossObject.GetComponent<BoxCollider>().enabled, Is.False);
         Assert.That(Session.Gold, Is.EqualTo(260));
         Assert.That(boss.TakeHit(new HitInfo { damage = 50 }), Is.Zero);
+        Assert.That(Object.FindObjectsByType<Pickup>().Select(p => p.Item), Is.EqualTo(new ItemId?[] { ItemId.FrostHeart }), "the heart, once");
 
         var reloaded = new GameObject("Frost test reloaded boss");
         try

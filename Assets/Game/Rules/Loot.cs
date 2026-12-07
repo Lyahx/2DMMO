@@ -36,14 +36,14 @@ namespace Game.Rules
         {
             new Row(10, 2, 4, ItemId.SlimeJelly, 0.30),
             new Row(18, 4, 8, ItemId.WolfPelt, 0.35),
-            new Row(30, 6, 10),
-            new Row(24, 5, 8),
+            new Row(30, 6, 10, ItemId.BoarTusk, 0.30),
+            new Row(24, 5, 8, ItemId.ArcherFletching, 0.30),
             new Row(60, 15, 25, ItemId.WolfPelt, 0.35),
             new Row(300, 150, 150, ItemId.ForestSword, 1),
-            new Row(34, 9, 15),
-            new Row(42, 12, 18),
-            new Row(52, 14, 21),
-            new Row(62, 17, 24),
+            new Row(34, 9, 15, ItemId.ScorpionShell, 0.30),
+            new Row(42, 12, 18, ItemId.MirageSilk, 0.30),
+            new Row(52, 14, 21, ItemId.FrostPelt, 0.30),
+            new Row(62, 17, 24, ItemId.RimeShard, 0.30),
         };
 
         static readonly (double Chance, ItemId[] Items)[] EquipmentDrops =
@@ -71,6 +71,28 @@ namespace Game.Rules
             var r = Rows[(int)foe];
             int gold = dice.Next(r.GoldMin, r.GoldMax + 1);
             return new Drop(r.Xp, gold, dice.NextDouble() < r.Chance ? r.Item : null);
+        }
+
+        /// <summary>
+        /// The rare material of an elite (EliteMaterialChance), the alpha wolf and the floor 1 boss; null for every other foe,
+        /// which draws nothing. Rolled after everything else a kill draws, so the existing seeded rolls keep their sequence.
+        /// </summary>
+        public static ItemId? RollRareMaterial(Foe foe, Random dice)
+        {
+            ItemId? item = foe switch
+            {
+                Foe.AlphaWolf => ItemId.AlphaMane, Foe.Boss => ItemId.ForestHeart,
+                Foe.Rootbreaker => ItemId.RootCore, Foe.SporeMother => ItemId.SporeSac, Foe.ThornSpider => ItemId.ThornSilk,
+                Foe.GroveSentinel => ItemId.GroveObsidian, Foe.BlackVulture => ItemId.VultureFeather,
+                Foe.Glasshorn => ItemId.GlassHorn, Foe.Sandmaw => ItemId.SandPearl, Foe.SealKeeper => ItemId.SealStone,
+                Foe.Ashwing => ItemId.AshScale, Foe.UrnSpirit => ItemId.UrnDust,
+                Foe.Glaciermaw => ItemId.GlacierFang, Foe.FrostWraith => ItemId.WraithEssence, Foe.RimeWidow => ItemId.RimeWeb,
+                Foe.PolarGolem => ItemId.PolarCore, Foe.SnowReaper => ItemId.ReaperShard,
+                _ => null,
+            };
+            if (item == null) return null;
+            double chance = foe == Foe.Boss ? Tuning.BossMaterialChance : foe == Foe.AlphaWolf ? Tuning.AlphaMaterialChance : Tuning.EliteMaterialChance;
+            return dice.NextDouble() < chance ? item : null;
         }
 
         /// <summary>Additional equipment is independent of the legacy materials and quest drops.</summary>
