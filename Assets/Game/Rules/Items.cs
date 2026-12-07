@@ -12,6 +12,9 @@ namespace Game.Rules
         GlacierFang, WraithEssence, RimeWeb, PolarCore, ReaperShard,
         ForestHeart, DesertHeart, FrostHeart,
         CopperOre, HealingHerb, SilverOre, IronOre, DesertSage, Sunstone, FrostIron, SnowBloom, FrostCrystal,
+        // v1.6 smithing: copper gear and the unique Grove Fang, appended after the materials
+        CopperIngot, CopperSword, CopperGreatsword, CopperKatana, CopperRapier, CopperDagger, CopperShield,
+        CopperHelmet, CopperChest, CopperGloves, CopperBoots, CopperLeggings, GroveFang,
     }
     /// <summary>Loot stacks as a material. Equipment uses the slot on its definition.</summary>
     public enum ItemKind { Weapon, Armor, Loot }
@@ -105,10 +108,37 @@ namespace Game.Rules
             new ItemDef(ItemId.FrostIron, "Ayaz demiri", ItemKind.Loot, sell: 12),
             new ItemDef(ItemId.SnowBloom, "Kar çiçeği", ItemKind.Loot, sell: 12),
             new ItemDef(ItemId.FrostCrystal, "Buz kristali", ItemKind.Loot, sell: 30),
+            new ItemDef(ItemId.CopperIngot, "Bakır külçesi", ItemKind.Loot, sell: 10),
+            new ItemDef(ItemId.CopperSword, "Bakır kılıç", ItemKind.Weapon, bonus: 3, sell: 20),
+            new ItemDef(ItemId.CopperGreatsword, "Bakır büyük kılıç", ItemKind.Weapon, bonus: 7, sell: 45, style: WeaponStyle.Greatsword),
+            new ItemDef(ItemId.CopperKatana, "Bakır katana", ItemKind.Weapon, bonus: 4, sell: 40, style: WeaponStyle.Katana),
+            new ItemDef(ItemId.CopperRapier, "Bakır raşpiyer", ItemKind.Weapon, bonus: 4, sell: 38, style: WeaponStyle.Rapier),
+            new ItemDef(ItemId.CopperDagger, "Bakır hançer", ItemKind.Weapon, bonus: 2, sell: 24, slot: EquipmentSlot.OffHand, style: WeaponStyle.Dagger),
+            new ItemDef(ItemId.CopperShield, "Bakır kalkan", ItemKind.Armor, sell: 30, slot: EquipmentSlot.OffHand, style: WeaponStyle.Shield),
+            new ItemDef(ItemId.CopperHelmet, "Bakır kafalık", ItemKind.Armor, sell: 18, slot: EquipmentSlot.Head),
+            new ItemDef(ItemId.CopperChest, "Bakır göğüslük", ItemKind.Armor, bonus: 8, sell: 36, slot: EquipmentSlot.Chest),
+            new ItemDef(ItemId.CopperGloves, "Bakır eldiven", ItemKind.Armor, sell: 14, slot: EquipmentSlot.Hands),
+            new ItemDef(ItemId.CopperBoots, "Bakır ayakkabı", ItemKind.Armor, sell: 16, slot: EquipmentSlot.Feet),
+            new ItemDef(ItemId.CopperLeggings, "Bakır pantolon", ItemKind.Armor, sell: 22, slot: EquipmentSlot.Legs),
+            new ItemDef(ItemId.GroveFang, "Koru Dişi", ItemKind.Weapon, bonus: 9, sell: 90),
         };
 
         internal static bool Knows(ItemId id) => (uint)id < (uint)All.Length;
         public static ItemDef Get(ItemId id) => All[(int)id]; // rows in enum order
+        /// <summary>The item whose model the hero wears: copper gear borrows the look of its guard piece (or the sword it replaces).</summary>
+        public static ItemId WornAs(ItemId id) => id switch
+        {
+            ItemId.CopperSword => ItemId.SteelSword,
+            ItemId.GroveFang => ItemId.ForestSword,
+            ItemId.CopperGreatsword => ItemId.GuardGreatsword,
+            ItemId.CopperKatana => ItemId.GuardKatana,
+            ItemId.CopperRapier => ItemId.GuardRapier,
+            ItemId.CopperDagger => ItemId.GuardDagger,
+            ItemId.CopperShield => ItemId.GuardShield,
+            ItemId.CopperChest => ItemId.GuardChest,
+            ItemId.CopperHelmet => ItemId.GuardHelmet,
+            _ => id,
+        };
         public static WeaponStyle Style(ItemId? item) => item.HasValue ? Get(item.Value).Style : WeaponStyle.OneHanded;
         public static bool IsDualSword(ItemId? item) => item is ItemId id &&
             Get(id).Slot == EquipmentSlot.MainHand && Get(id).Style == WeaponStyle.OneHanded;

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 
 namespace Game.Rules
 {
@@ -80,6 +81,9 @@ namespace Game.Rules
         public static Quests Quests { get; private set; } = new Quests();
         public static MapExploration Exploration { get; private set; } = new MapExploration();
 
+        /// <summary>The hero's professions, their skill and the recipes taught (v1.6); Reset and Load replace the whole book.</summary>
+        public static ProfessionBook Crafts { get; private set; } = new ProfessionBook();
+
         static int _gatherSkill = 1;
         /// <summary>Gathering skill, 1..Tuning.GatherSkillMax. Out of range is clamped, so a save never holds a value its own check refuses.</summary>
         public static int GatherSkill
@@ -135,6 +139,9 @@ namespace Game.Rules
                 Build = Progression.Build.Snapshot(),
                 Exploration = Exploration.Snapshot(),
                 Gathering = GatherSkill,
+                Professions = Crafts.Main.Count == 0 ? null : Crafts.Main.Select(p => p.ToString()).ToArray(),
+                Smithing = Crafts.Skill(Profession.Smithing),
+                Recipes = Crafts.Taught.Any() ? Crafts.Taught.Select(r => r.ToString()).ToArray() : null,
                 Slots = slots, Weapon = SaveData.Name(Inventory.Weapon), Armor = SaveData.Name(Inventory.Armor), Equipment = equipment.ToArray(),
                 Quest = Quests.Index, QuestAccepted = Quests.Accepted, Slimes = Quests.Slimes,
                 BossDefeated = BossDefeated, DesertGuardianDefeated = DesertGuardianDefeated,
@@ -163,10 +170,13 @@ namespace Game.Rules
             var exploration = MapExploration.Restore(data.Exploration);
             if (!data.TryReadFloorRewards(out var bossSword, out var chestSword))
                 throw new ArgumentException("Invalid floor rewards.", nameof(data));
+            if (!data.TryReadCrafts(out var crafts))
+                throw new ArgumentException("Invalid professions or recipes.", nameof(data));
             Inventory = new Inventory(stacks, equipment);
             Progression = new Progression(data.Level, data.Xp, build);
             Quests = new Quests(data.Quest, data.QuestAccepted, data.Slimes);
             Exploration = exploration;
+            Crafts = crafts;
             GatherSkill = data.Gathering; // 0: a save from before gathering, the clamp makes it 1
             Gathering.ResetSpots();
             Potions = new PotionBag(data.Potions);
@@ -219,6 +229,7 @@ namespace Game.Rules
             Progression = new Progression();
             Quests = new Quests();
             Exploration = new MapExploration();
+            Crafts = new ProfessionBook();
             GatherSkill = 1;
             Gathering.ResetSpots();
             Slot = null;

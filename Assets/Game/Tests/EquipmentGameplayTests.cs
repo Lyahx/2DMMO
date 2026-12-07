@@ -64,7 +64,7 @@ public class EquipmentGameplayTests
             foreach (Foe foe in Enum.GetValues(typeof(Foe)))
                 if (Loot.RollEquipment(foe, roll) is ItemInstance gear) found.Add(gear.Id);
 
-        var ids = ((ItemId[])Enum.GetValues(typeof(ItemId))).Where(id => id >= ItemId.GuardHelmet && Items.Get(id).Kind != ItemKind.Loot); // gear only: the materials come after it
+        var ids = ((ItemId[])Enum.GetValues(typeof(ItemId))).Where(id => id >= ItemId.GuardHelmet && id <= ItemId.GuardDagger); // the guard gear; the materials and the crafted copper gear come after it
         foreach (var id in ids)
         {
             Assert.Contains(id, found.ToList());

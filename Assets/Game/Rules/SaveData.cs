@@ -91,6 +91,9 @@ namespace Game.Rules
         [DataMember(EmitDefaultValue = false)] public BuildSnapshot Build;
         [DataMember(EmitDefaultValue = false)] public MapExplorationData[] Exploration;
         [DataMember(EmitDefaultValue = false)] public int Gathering;  // gather skill; 0 (no field) reads as 1
+        [DataMember(EmitDefaultValue = false)] public string[] Professions; // ProfessionBook.Main by name; no field: none learned
+        [DataMember(EmitDefaultValue = false)] public int Smithing;         // its skill, 1..100 while the profession is held, else 0
+        [DataMember(EmitDefaultValue = false)] public string[] Recipes;     // recipes taught by a trainer or a drop, by name
         [DataMember(IsRequired = true)] public int Quest;       // Quests' raw state: first quest not handed in,
         [DataMember(IsRequired = true)] public bool QuestAccepted; // whether it was accepted,
         [DataMember(IsRequired = true)] public int Slimes;      // and slimes killed for the hunt
@@ -117,6 +120,7 @@ namespace Game.Rules
             foreach (float at in new[] { BossRespawnAt, DesertRespawnAt, FrostRespawnAt })
                 if (float.IsNaN(at) || float.IsInfinity(at) || at < 0) return false;
             if (Gathering < 0 || Gathering > Tuning.GatherSkillMax) return false;
+            if (!TryReadCrafts(out _)) return false;
             if (Quest < 0 || Quest > Enum.GetValues(typeof(QuestId)).Length || Slimes < 0) return false;
             if (Slots == null || Slots.Length != Tuning.InventorySlots || !Session.Places.Contains(Scene)) return false;
             bool hasDesertProgress = Scene == Session.Kat2 || DesertGuardianDefeated ||
@@ -141,6 +145,30 @@ namespace Game.Rules
                 else if (Items.Get(id).Slot != null ? s.Roll == null || !s.Roll.TryRead(id, out _) : s.Roll != null) return false;
             }
             return TryReadCharacter(out _, out _) && MapExploration.IsValid(Exploration) && TryReadFloorRewards(out _, out _);
+        }
+
+        /// <summary>Smithing is the only profession, so its skill has the one field; a held profession needs a skill, a missing one needs none.</summary>
+        internal bool TryReadCrafts(out ProfessionBook book)
+        {
+            book = new ProfessionBook();
+            if (Smithing < 0 || Smithing > Tuning.ProfessionSkillMax) return false;
+            foreach (var name in Professions ?? Array.Empty<string>())
+            {
+                if (name == null || !Enum.IsDefined(typeof(Profession), name)) return false;
+                var profession = (Profession)Enum.Parse(typeof(Profession), name);
+                if (book.Learn(profession) != LearnResult.Ok) return false; // twice, or more than the slots hold
+                book.AddSkill(profession, Smithing - 1);
+            }
+            if (book.Has(Profession.Smithing) != Smithing > 0) return false;
+            var seen = new System.Collections.Generic.HashSet<RecipeId>();
+            foreach (var name in Recipes ?? Array.Empty<string>())
+            {
+                if (name == null || !Enum.IsDefined(typeof(RecipeId), name)) return false;
+                var id = (RecipeId)Enum.Parse(typeof(RecipeId), name);
+                if (!seen.Add(id)) return false;
+                book.Teach(id);
+            }
+            return true;
         }
 
         internal bool TryReadFloorRewards(out ItemInstance? bossSword, out ItemInstance? chestSword)
