@@ -183,7 +183,10 @@ public class Boss : MonoBehaviour, IHittable
         DropColliders();
         Session.BossDefeated = true;
         SfxPlayer.Play(SfxId.BossDeath);
-        Pickup.Reward(Loot.Roll(Foe.Boss, Pickup.Dice), RewardPosition, hero, Foe.Boss, oneTime: FloorReward.BossSword);
+        var drop = Loot.Roll(Foe.Boss, Pickup.Dice);
+        Pickup.Reward(drop, RewardPosition, hero, Foe.Boss, oneTime: FloorReward.BossSword);
+        string heart = Pickup.Heart(ItemId.ForestHeart, RewardPosition, hero);
+        FindAnyObjectByType<Hud>()?.Reward($"+{drop.Xp} XP  +{drop.Gold} altın{heart}");
         SaveGame.Save();
     }
 

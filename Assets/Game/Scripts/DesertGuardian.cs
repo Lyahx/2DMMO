@@ -222,8 +222,8 @@ public sealed class DesertGuardian : MonoBehaviour, IHittable
         Session.AddGold(180);
         HeroCombat.GainXp(460);
         SfxPlayer.Play(SfxId.BossDeath);
-        FindAnyObjectByType<Hud>()?.Reward("+460 XP  +180 altın");
-        Pickup.Spawn(transform.position, 0, ItemId.DesertHeart, hero);
+        string heart = Pickup.Heart(ItemId.DesertHeart, transform.position, hero); // not inside the ?. call: no Hud must not skip it
+        FindAnyObjectByType<Hud>()?.Reward("+460 XP  +180 altın" + heart);
         SaveGame.Save();
     }
 

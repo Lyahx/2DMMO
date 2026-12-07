@@ -117,7 +117,8 @@ public sealed class FrostGuardianTests
         Assert.That(bossObject.GetComponent<BoxCollider>().enabled, Is.False);
         Assert.That(Session.Gold, Is.EqualTo(260));
         Assert.That(boss.TakeHit(new HitInfo { damage = 50 }), Is.Zero);
-        Assert.That(Object.FindObjectsByType<Pickup>().Select(p => p.Item), Is.EqualTo(new ItemId?[] { ItemId.FrostHeart }), "the heart, once");
+        Assert.That(Session.Inventory.Count(ItemId.FrostHeart), Is.EqualTo(1), "the heart goes into the bag, once");
+        Assert.That(Object.FindObjectsByType<Pickup>(), Is.Empty);
 
         var reloaded = new GameObject("Frost test reloaded boss");
         try

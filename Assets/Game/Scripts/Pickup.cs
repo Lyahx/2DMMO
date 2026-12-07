@@ -45,8 +45,22 @@ public class Pickup : MonoBehaviour
         if (reward is ItemInstance rolled) SpawnInstance(at, 0, rolled, hero).oneTime = oneTime;
         if (foe is Foe defeated && Loot.RollEquipment(defeated, EquipmentDice) is ItemInstance gear)
             SpawnInstance(at, 0, gear, hero);
-        if (foe is Foe slain && Loot.RollRareMaterial(slain, EquipmentDice) is ItemId material)
+        if (foe is Foe slain && slain != Foe.Boss && Loot.RollRareMaterial(slain, EquipmentDice) is ItemId material)
             Spawn(at, 0, material, hero); // last draw: the seeded rolls above keep their sequence
+    }
+
+    /// <summary>
+    /// A floor boss's heart goes straight into the bag (bosses fall once, so it must not be lost on the floor); the returned
+    /// text ("  Çöl yüreği") is for the boss's HUD reward line. A full bag leaves the heart on the floor and returns "".
+    /// </summary>
+    public static string Heart(ItemId heart, Vector3 at, HeroCombat hero)
+    {
+        if (!Session.Inventory.TryAdd(heart))
+        {
+            Spawn(at, 0, heart, hero);
+            return "";
+        }
+        return "  " + Items.Get(heart).Name;
     }
 
     public static void RestoreReward(FloorReward source, Vector3 at, HeroCombat hero)

@@ -100,10 +100,12 @@ public sealed class DesertGuardianPatternTests
         }
     }
 
-    [Test]
-    public void DefeatDropsTheDesertHeartOnce()
+    [TestCase(false)]
+    [TestCase(true)]
+    public void DefeatGivesTheDesertHeartToTheBagOrTheFloorIfItIsFull(bool fullBag)
     {
         Session.Reset();
+        if (fullBag) for (int i = 0; i < Tuning.InventorySlots; i++) Assert.IsTrue(Session.Inventory.TryAdd(ItemId.SteelSword));
         var heroObject = new GameObject("Desert heart test hero");
         var bossObject = new GameObject("Desert heart test boss");
         try
@@ -116,7 +118,9 @@ public sealed class DesertGuardianPatternTests
             boss.Tick(.02f); // the hero stands in the arena: the fight starts
             boss.TakeHit(new HitInfo { damage = DesertGuardian.MaximumHp });
             boss.TakeHit(new HitInfo { damage = 50 });
-            Assert.That(Object.FindObjectsByType<Pickup>().Select(p => p.Item), Is.EqualTo(new ItemId?[] { ItemId.DesertHeart }));
+            Assert.That(Session.Inventory.Count(ItemId.DesertHeart), Is.EqualTo(fullBag ? 0 : 1), "once");
+            Assert.That(Object.FindObjectsByType<Pickup>().Select(p => p.Item),
+                Is.EqualTo(fullBag ? new ItemId?[] { ItemId.DesertHeart } : new ItemId?[0]));
         }
         finally
         {

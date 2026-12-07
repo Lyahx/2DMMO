@@ -390,10 +390,10 @@ public sealed class FrostGuardian : MonoBehaviour, IHittable
         if (!reward || Session.FrostGuardianDefeated) return;
         Session.FrostGuardianDefeated = true;
         Session.AddGold(260);
+        string heart = Pickup.Heart(ItemId.FrostHeart, transform.position, hero); // before GainXp: a level-up saves
         int levels = HeroCombat.GainXp(700);
         SfxPlayer.Play(SfxId.BossDeath, .8f);
-        FindAnyObjectByType<Hud>()?.Reward("+700 XP  +260 altın");
-        Pickup.Spawn(transform.position, 0, ItemId.FrostHeart, hero);
+        FindAnyObjectByType<Hud>()?.Reward("+700 XP  +260 altın" + heart);
         if (levels == 0) SaveGame.Save(); // GainXp already saves on a level-up.
     }
 
