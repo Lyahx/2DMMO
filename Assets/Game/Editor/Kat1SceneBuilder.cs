@@ -105,6 +105,7 @@ public static class Kat1SceneBuilder
         BuildForest(a, rng);
         BuildMapObjects(a, rng, out var hero, out var boss);
         EliteSceneBuilder.Build(Session.Kat1, a.Shared, hero.GetComponent<HeroCombat>());
+        GatherSceneBuilder.Build(Session.Kat1, a.Shared);
         BuildDecor(a, rng);
         DioramaSceneBuilder.BuildLighting(a.Shared);
         BuildDungeonVolume(a);

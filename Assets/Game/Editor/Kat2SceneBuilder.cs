@@ -170,6 +170,7 @@ public static class Kat2SceneBuilder
         var hud = DioramaSceneBuilder.BuildHud(a.Shared, hero);
         DioramaSceneBuilder.SetRef(hud.GetComponent<Hud>(), "desertBoss", boss);
         EliteSceneBuilder.Build(Session.Kat2, a.Shared, hero, a.Dart);
+        GatherSceneBuilder.Build(Session.Kat2, a.Shared);
         DioramaSceneBuilder.BuildSfx();
         DioramaSceneBuilder.BakeNavMesh(new GameObject("NavMesh"), CollectObjects.All);
 
