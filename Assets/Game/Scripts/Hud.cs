@@ -5,12 +5,12 @@ using UnityEngine.UIElements;
 
 // Bottom-left health bar with the XP bar and "Sv N" under it, the taken quest's tracker top right (QuestText), cooldowns for
 // the roll, four assigned skills and the potion, "P · N puan" beside them while a skill point is unspent, the E hint over
-// HeroInteract's target, "Seviye N!" and a quest's reward over the hero, a short warning over the slots (Warn), "Kaydedildi" bottom right after a save (Saved), the boss's bar at the top while its fight is on, the death screen (grey, "Yenildin") while HeroRespawn.Lost is set, and the travel's black cover (Travel.Black). Reads HeroCombat every frame, no events. Sizes are art pixels (see Hud.uss); widths and heights are whole pixels so edges stay crisp.
+// HeroInteract's target (HeroGather's bar in its place while gathering), "Seviye N!" and a quest's reward over the hero, a short warning over the slots (Warn), "Kaydedildi" bottom right after a save (Saved), the boss's bar at the top while its fight is on, the death screen (grey, "Yenildin") while HeroRespawn.Lost is set, and the travel's black cover (Travel.Black). Reads HeroCombat every frame, no events. Sizes are art pixels (see Hud.uss); widths and heights are whole pixels so edges stay crisp.
 [DefaultExecutionOrder(-200)] // Awake before the UIDocument enables, so it starts on this Hud's own panel copy
 public class Hud : MonoBehaviour
 {
     const float FlashTime = 0.15f;
-    const int FillWidth = 60, CoverHeight = 16, BossFillWidth = 156; // ui_hp_fill (and ui_xp_fill), the slot's icon area, ui_boss_fill
+    const int FillWidth = 60, CoverHeight = 16, BossFillWidth = 156, GatherFillWidth = 24; // ui_hp_fill (and ui_xp_fill), the slot's icon area, ui_boss_fill, the gather bar
     const float LevelUpHeight = 1.6f, LevelUpRise = 12f; // world units over the feet (above the head), art pixels it rises
     static readonly string[] SlotNames = { "slotDodge", "slotDash", "slotSpin", "slotPower", "slotFourth", "slotPotion" };
     static readonly string[] SkillClasses = { "hud-skill-dash", "hud-skill-spin", "hud-skill-power", "hud-skill-guard",
@@ -22,7 +22,7 @@ public class Hud : MonoBehaviour
     [SerializeField] DesertGuardian desertBoss;
     [SerializeField] FrostGuardian frostBoss;
 
-    VisualElement fill, xpFill, hint, bossBar, bossFill, fade, defeat, potionIcon, tracker;
+    VisualElement fill, xpFill, hint, gatherBar, gatherFill, bossBar, bossFill, fade, defeat, potionIcon, tracker;
     Label potionCount, levelText, skillPoints, levelUp, warning, saved, reward, questName, questGoal, defeatText, bossName;
     readonly VisualElement[] icons = new VisualElement[SlotNames.Length];
     readonly Skill?[] shownSkills = new Skill?[PotionSlot - 1];
@@ -67,6 +67,8 @@ public class Hud : MonoBehaviour
     {
         fill = root.Q("hpFill");
         hint = root.Q("interactHint");
+        gatherBar = root.Q("gatherBar");
+        gatherFill = root.Q("gatherFill");
         bossBar = root.Q("bossBar");
         bossName = root.Q<Label>("bossName");
         bossFill = root.Q("bossFill");
@@ -232,10 +234,25 @@ public class Hud : MonoBehaviour
         label.style.top = Mathf.Round(at.y - LevelUpRise * (1f - (1f - t) * (1f - t)));
     }
 
+    /// <summary>HeroGather's bar at worldPoint (the node's HintPoint), progress01 full; null hides it.</summary>
+    public void ShowGather(float? progress01, Vector3 worldPoint)
+    {
+        var cam = Camera.main;
+        gatherBar.visible = progress01.HasValue && gatherBar.panel != null && cam != null; // no panel: a test's detached tree
+        if (!gatherBar.visible) return;
+        gatherFill.style.width = Mathf.RoundToInt(GatherFillWidth * progress01.Value);
+        var at = RuntimePanelUtils.CameraTransformWorldToPanel(gatherBar.panel, worldPoint, cam);
+        gatherBar.style.left = Mathf.Round(at.x);
+        gatherBar.style.top = Mathf.Round(at.y);
+    }
+
     void ShowHint()
     {
+        var gather = hero.GetComponent<HeroGather>();
+        var node = gather != null ? gather.Node : null;
+        if (gatherBar != null) ShowGather(node != null ? gather.Progress01 : (float?)null, node != null ? node.HintPoint : default);
         var interact = hero.GetComponent<HeroInteract>();
-        var target = interact != null ? interact.Target : null;
+        var target = interact != null && node == null ? interact.Target : null; // the bar takes the E's place
         var cam = Camera.main;
         hint.visible = target != null && hint.panel != null && cam != null; // no panel: a test's detached tree
         if (!hint.visible) return;

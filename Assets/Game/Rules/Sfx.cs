@@ -7,7 +7,7 @@ namespace Game.Rules
     public enum SfxId { Swing, Hit, HeavyHit, Dodge, Dash, Spin, PowerCharge, PowerStrike, HeroHurt, EnemyDeath,
         BoarPaw, BoarCharge, BoarCrash, BowDraw, ArrowLoose, ArrowBreak, BossRoar, RootStrike, Quake, Rain, BossDeath,
         SpringHeal, ChestOpen, WallShut, WallOpen, GateOpen, CrystalMenu, Teleport, DialogBlip,
-        PotionDrink, PotionDeny, LevelUp, GoldPickup, ItemPickup, Equip, Sell, QuestDone }
+        PotionDrink, PotionDeny, LevelUp, GoldPickup, ItemPickup, Equip, Sell, QuestDone, GatherOre, GatherHerb }
 
     /// <summary>A trimmed sfxr voice. Slide is octaves per second (negative falls). Times are seconds.</summary>
     public struct SfxParams
@@ -73,6 +73,10 @@ namespace Game.Rules
             ArpStep = 1.335f, ArpTime = 0.1f }; // a quest handed in: C5 climbing in fourths, slower and brighter than LevelUp
         public static readonly SfxParams Equip = new SfxParams { Wave = Wave.Noise, Frequency = 2500f, Slide = -3f, Sustain = 0.01f, Decay = 0.05f, Volume = 0.35f }; // a short "tak" as gear goes on or off
 
+        // Gathering (v1.5): one beat every 0.5 s while E is held.
+        public static readonly SfxParams GatherOre = new SfxParams { Wave = Wave.Square, Frequency = 1100f, Slide = -2f, Duty = 0.5f, Sustain = 0.01f, Decay = 0.08f, Volume = 0.25f }; // a pick's "tink" on stone
+        public static readonly SfxParams GatherHerb = new SfxParams { Wave = Wave.Noise, Frequency = 4000f, Slide = -1f, Attack = 0.02f, Sustain = 0.03f, Decay = 0.08f, Volume = 0.25f }; // a soft rustle of leaves
+
         public static SfxParams Of(SfxId id) => id switch
         {
             SfxId.Swing => Swing,
@@ -112,6 +116,8 @@ namespace Game.Rules
             SfxId.Equip => Equip,
             SfxId.Sell => Sell,
             SfxId.QuestDone => QuestDone,
+            SfxId.GatherOre => GatherOre,
+            SfxId.GatherHerb => GatherHerb,
             _ => throw new ArgumentOutOfRangeException(nameof(id), id, null),
         };
 

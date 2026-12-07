@@ -409,6 +409,7 @@ public partial class HeroCombat : MonoBehaviour, IHittable
         int dealt = Health.TakeDamage(blocked ? Mathf.CeilToInt(incoming * damageFraction) : incoming);
         if (dealt == 0) return 0; // rolling, just hit, or dead
         DelayRegeneration();
+        if (TryGetComponent(out HeroGather gather)) gather.Cancel();
         UiLock.Interrupt(); // a dialog or the travel menu closes: the world does not wait
         SfxPlayer.Play(blocked ? SfxId.HeavyHit : SfxId.HeroHurt);
         var fx = GetComponent<HitFx>();

@@ -14,6 +14,9 @@ public class HeroInteract : MonoBehaviour
 
     public Interactable Target { get; private set; }
 
+    /// <summary>E is down now (HeroGather keeps gathering while it is).</summary>
+    public bool Held => interact != null && interact.action.IsPressed();
+
     HeroCombat Combat => GetComponent<HeroCombat>();
 
     void OnEnable()

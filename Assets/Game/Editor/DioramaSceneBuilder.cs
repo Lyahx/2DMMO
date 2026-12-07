@@ -420,6 +420,7 @@ public static class DioramaSceneBuilder
         SetRef(combat, "skill3", inputs.Skill3);
         SetRef(combat, "potion", inputs.Potion);
         SetRef(hero.AddComponent<HeroInteract>(), "interact", inputs.Interact);
+        hero.AddComponent<HeroGather>(); // holds E on a GatherNode
         hero.AddComponent<HeroRespawn>();
         foreach (var t in hero.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = HeroCombat.HeroLayer; // enemies find the hero here
         return hero;

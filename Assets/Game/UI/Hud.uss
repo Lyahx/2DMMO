@@ -199,6 +199,22 @@
     visibility: hidden;
 }
 
+/* HeroGather's bar in the E hint's place while E is held on a node; Hud sets the fill's width (0-24). */
+.hud-gather {
+    position: absolute;
+    width: 24px;
+    height: 4px;
+    translate: -50% -100%;
+    background-color: rgb(24, 16, 30);
+    visibility: hidden;
+}
+
+.hud-gather-fill {
+    width: 0;
+    height: 4px;
+    background-color: rgb(255, 214, 120);
+}
+
 /* The boss's bar, top centre, its name under it; Hud shows it only while the fight is on. */
 .hud-boss {
     position: absolute;

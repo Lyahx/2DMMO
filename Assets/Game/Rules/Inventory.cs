@@ -66,15 +66,22 @@ namespace Game.Rules
 
         public bool TryAdd(ItemId item, int count = 1) => TryAdd(ItemInstance.Standard(item), count);
 
+        /// <summary>How many more of item the bag takes: the room left in its stacks and in the empty slots.</summary>
+        public int Room(ItemId item)
+        {
+            int limit = StackLimit(item), room = 0;
+            foreach (var s in _slots) room += s == null ? limit : s.Value.Item == item ? limit - s.Value.Count : 0;
+            return room;
+        }
+
         /// <summary>Tops up existing stacks, then fills empty slots in order. False, and nothing added, unless all of it fits.</summary>
         public bool TryAdd(ItemInstance instance, int count = 1)
         {
             if (count <= 0) throw new ArgumentOutOfRangeException(nameof(count));
             if (!instance.IsValid()) return false;
             ItemId item = instance.Id;
-            int limit = StackLimit(item), room = 0;
-            foreach (var s in _slots) room += s == null ? limit : s.Value.Item == item ? limit - s.Value.Count : 0;
-            if (room < count) return false;
+            int limit = StackLimit(item);
+            if (Room(item) < count) return false;
             for (int pass = 0; pass < 2 && count > 0; pass++) // pass 0 tops up stacks, pass 1 opens empty slots
                 for (int i = 0; i < _slots.Length && count > 0; i++)
                 {
