@@ -76,6 +76,8 @@ public class BossFightTests
         foreach (var o in Object.FindObjectsByType<Pickup>()) Object.DestroyImmediate(o.gameObject); // kills drop loot and XP (Stage 4b)
         Session.Reset();
         Physics.IgnoreLayerCollision(HeroCombat.HeroLayer, HeroCombat.EnemyLayer, false);
+        Boss.Clock = () => Session.PlayTime;
+        Boss.HeartDice = new System.Random();
     }
 
     void PlaceHero(Vector3 at)
@@ -607,6 +609,7 @@ public class BossFightTests
             Assert.IsTrue(alive.GetComponentsInChildren<Collider>().All(c => c.enabled));
 
             Session.BossDefeated = true;
+            Session.SetRespawnAt(FloorBoss.Grove, Tuning.BossRespawnSeconds); // v1.5.1: still waiting to come back
             MakeArena();
             using var ear = new SfxEar();
             var again = fresh[1].GetComponent<Boss>();
@@ -644,4 +647,161 @@ public class BossFightTests
             Session.Reset();
         }
     }
+
+    // v1.5.1: the tree comes back after BossRespawnSeconds of play time; a repeat kill pays XP, gold and the equipment
+    // roll again, but not the one-time sword, and its heart only on a half chance.
+    float now;
+
+    static void CallStart(MonoBehaviour b) => b.GetType().GetMethod("Start", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(b, null);
+
+    void Kill()
+    {
+        Boss.Clock = () => now;
+        Dice(BossPattern.Cone);
+        boss.Begin();
+        boss.TakeHit(new HitInfo { damage = Tuning.BossHp });
+        Assert.AreEqual(BossState.Dead, boss.State);
+    }
+
+    static bool SwordOnTheFloor => Object.FindObjectsByType<Pickup>().Any(p => p.Item == ItemId.ForestSword);
+
+    [Test]
+    public void FirstKillUnchanged()
+    {
+        now = 100f;
+        Kill();
+        Assert.IsTrue(Session.BossDefeated);
+        Assert.IsTrue(SwordOnTheFloor, "the forest sword");
+        Assert.AreEqual(1, Session.Inventory.Count(ItemId.ForestHeart), "a sure heart");
+        Assert.AreEqual(100f + Tuning.BossRespawnSeconds, Session.RespawnAt(FloorBoss.Grove));
+    }
+
+    [Test]
+    public void WaitingBossStaysFallen()
+    {
+        Session.BossDefeated = true;
+        Session.SetRespawnAt(FloorBoss.Grove, 1300f);
+        now = 500f;
+        Boss.Clock = () => now;
+        CallStart(boss);
+        MakeArena();
+        PlaceHero(Inside);
+        Step(30);
+        Assert.AreEqual(BossState.Dead, boss.State);
+        Assert.IsFalse(arena.Closed, "no fight");
+        Assert.IsTrue(bossGo.GetComponentsInChildren<Collider>().All(c => !c.enabled));
+    }
+
+    [TestCase(0f)]
+    [TestCase(1300f)]
+    public void ReadyBossIsAlive(float respawnAt)
+    {
+        Session.BossDefeated = true;
+        Session.SetRespawnAt(FloorBoss.Grove, respawnAt);
+        now = 1300f;
+        Boss.Clock = () => now;
+        CallStart(boss);
+        Assert.IsTrue(boss.Alive);
+        Assert.AreEqual(BossState.Idle, boss.State);
+        MakeArena();
+        PlaceHero(Inside);
+        Step(1);
+        Assert.IsTrue(boss.Fighting);
+        Assert.IsTrue(arena.Closed);
+    }
+
+    [Test]
+    public void RevivesInPlace()
+    {
+        now = 0f;
+        Kill();
+        Ticks(10);
+        Assert.AreEqual(BossState.Dead, boss.State);
+        now = Tuning.BossRespawnSeconds;
+        Ticks(1);
+        Assert.AreEqual(BossState.Idle, boss.State);
+        Assert.IsTrue(boss.Alive);
+        Assert.AreEqual(Tuning.BossHp, boss.Health.Current);
+        Assert.AreEqual(Home, bossGo.transform.position);
+        Assert.IsTrue(bossGo.GetComponentsInChildren<Collider>().All(c => c.enabled));
+        boss.Begin();
+        Assert.IsTrue(boss.Fighting, "it fights again");
+    }
+
+    [TestCase(0.49, 1)]
+    [TestCase(0.51, 0)]
+    public void RepeatKillGivesNoSwordAndHalfHeart(double roll, int hearts)
+    {
+        Session.BossDefeated = true;
+        now = 5000f;
+        Boss.HeartDice = new FixedDice(roll);
+        Kill();
+        Assert.AreEqual(hearts, Session.Inventory.Count(ItemId.ForestHeart));
+        Assert.IsFalse(SwordOnTheFloor);
+        Assert.IsTrue(Session.Progression.Level > 1 || Session.Progression.Xp > 0, "XP");
+        Assert.IsTrue(Object.FindObjectsByType<Pickup>().Any(p => p.Gold == 150), "gold");
+        Assert.AreEqual(5000f + Tuning.BossRespawnSeconds, Session.RespawnAt(FloorBoss.Grove));
+        Assert.IsTrue(Session.BossDefeated);
+    }
+
+    [Test]
+    public void MarkWarnsOnlyWhileWaiting()
+    {
+        hudGo = new GameObject("BossTestHud");
+        var hud = hudGo.AddComponent<Hud>();
+        var markGo = new GameObject("BossTestMark");
+        try
+        {
+            markGo.transform.position = Home;
+            var ring = new GameObject("Ring").AddComponent<SpriteRenderer>();
+            ring.transform.SetParent(markGo.transform, false);
+            var mark = markGo.AddComponent<BossRespawnMark>();
+            mark.boss = FloorBoss.Grove;
+            mark.displayName = Boss.DisplayName;
+            mark.hero = hero;
+
+            PlaceHero(Home + new Vector3(1f, 0f, 0f));
+            mark.Tick();
+            Assert.IsFalse(ring.enabled, "alive: hidden");
+            Assert.IsNull(hud.Warning);
+
+            now = 0f;
+            Kill();
+            PlaceHero(Away + new Vector3(0f, 0f, 10f));
+            mark.Tick();
+            Assert.IsTrue(ring.enabled, "waiting: shown");
+            Assert.IsNull(hud.Warning, "too far");
+            PlaceHero(Home + new Vector3(1f, 0f, 0f));
+            mark.Tick();
+            Assert.AreEqual("Ağaç Koruyucu 20 dakika sonra dönecek", hud.Warning);
+            hud.Warn("x");
+            mark.Tick();
+            Assert.AreEqual("x", hud.Warning, "once while near");
+            PlaceHero(Away + new Vector3(0f, 0f, 10f));
+            mark.Tick();
+            PlaceHero(Home + new Vector3(1f, 0f, 0f));
+            now = 1100f;
+            mark.Tick();
+            Assert.AreEqual("Ağaç Koruyucu 2 dakika sonra dönecek", hud.Warning, "again after stepping away");
+
+            now = Tuning.BossRespawnSeconds;
+            boss.Tick(Dt);
+            hud.Warn("x");
+            PlaceHero(Away + new Vector3(0f, 0f, 10f));
+            mark.Tick();
+            PlaceHero(Home + new Vector3(1f, 0f, 0f));
+            mark.Tick();
+            Assert.IsFalse(ring.enabled, "back: hidden");
+            Assert.AreEqual("x", hud.Warning, "no warning");
+        }
+        finally { Object.DestroyImmediate(markGo); }
+    }
+}
+
+/// <summary>A Random whose NextDouble always returns the given value (the repeat heart's roll).</summary>
+sealed class FixedDice : System.Random
+{
+    readonly double value;
+    public FixedDice(double value) => this.value = value;
+    public override double NextDouble() => value;
 }

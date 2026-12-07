@@ -142,6 +142,7 @@ public static class Kat3SceneBuilder
 
         BuildLighting(assets);
         DioramaSceneBuilder.BuildCameraRig(assets.Shared, player).frostBoss = boss;
+        DioramaSceneBuilder.BuildRespawnMark(assets.Shared, FloorBoss.Frost, FrostGuardian.DisplayName, hero, boss.transform.position);
         var hud = DioramaSceneBuilder.BuildHud(assets.Shared, hero);
         DioramaSceneBuilder.SetRef(hud.GetComponent<Hud>(), "frostBoss", boss);
         EliteSceneBuilder.Build(Session.Kat3, assets.Shared, hero, assets.Shard);

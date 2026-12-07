@@ -167,6 +167,7 @@ public static class Kat2SceneBuilder
         RenderSettings.fogStartDistance = 23f;
         RenderSettings.fogEndDistance = 53f;
         DioramaSceneBuilder.BuildCameraRig(a.Shared, player).desertBoss = boss;
+        DioramaSceneBuilder.BuildRespawnMark(a.Shared, FloorBoss.Desert, DesertGuardian.DisplayName, hero, boss.transform.position);
         var hud = DioramaSceneBuilder.BuildHud(a.Shared, hero);
         DioramaSceneBuilder.SetRef(hud.GetComponent<Hud>(), "desertBoss", boss);
         EliteSceneBuilder.Build(Session.Kat2, a.Shared, hero, a.Dart);

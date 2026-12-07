@@ -3,9 +3,9 @@ using UnityEngine;
 
 // The boss area's way in: a wall of roots (this object) that lies sunk in the ground while the way is open. When the hero
 // walks EnterDepth past it towards the boss, the roots rise behind them and the fight begins. The wall is shut exactly
-// while the boss fights, so it sinks again when the boss falls, and a dead boss never fights again (a hero who dies leaves
-// the floor: HeroRespawn). Its solid box sits on Default, so a roll or dash (they only ignore Hero-Enemy contacts) does not
-// pass either.
+// while the boss fights, so it sinks again when the boss falls; a fallen boss fights again only once it is back (Boss.Revive,
+// after BossRespawnSeconds of play time) and Idle (a hero who dies leaves the floor: HeroRespawn). Its solid box sits on
+// Default, so a roll or dash (they only ignore Hero-Enemy contacts) does not pass either.
 [RequireComponent(typeof(BoxCollider))]
 public class BossArena : MonoBehaviour
 {

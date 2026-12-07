@@ -7,7 +7,8 @@ using N = System.Numerics;
 // strike's cone is aimed at the hero then and stays put, the rain falls round where the hero stood), hits the hero on the
 // Strike tick if they stand in the area, and clears the marks. It never moves: blows, knockback and launches only hurt it.
 // The fight begins when the hero walks into the arena (BossArena calls Begin); a hero who dies leaves the floor, and Kat1
-// loads a living boss fresh. A dead boss stays dead, for the whole run: its fall goes into Session, and Kat1 loads it fallen.
+// loads a living boss fresh. A dead boss stays down for BossRespawnSeconds of play time (Session keeps when it is back, so
+// Kat1 loads it fallen until then), then stands up where it fell; a repeat kill pays without the one-time sword.
 // Scaled time, so a hit-stop freezes it.
 public class Boss : MonoBehaviour, IHittable
 {
@@ -17,6 +18,9 @@ public class Boss : MonoBehaviour, IHittable
     [SerializeField] SpriteRenderer body;
     [SerializeField] FxSprites fx; // markLine, markFill, rain
     public HeroCombat hero;
+    public const string DisplayName = "Ağaç Koruyucu";
+    public static System.Func<float> Clock = () => Session.PlayTime; // tests swap in their own
+    public static System.Random HeartDice = new System.Random();
 
     readonly List<GroundMarker> markers = new();
     N.Vector2[] rain = { };
@@ -43,7 +47,7 @@ public class Boss : MonoBehaviour, IHittable
     void Start()
     {
         if (!Session.BossDefeated) return;
-        StayDead();
+        if (BossRespawn.Waiting(FloorBoss.Grove, Clock())) StayDead();
         Pickup.RestoreReward(FloorReward.BossSword, RewardPosition, hero);
     }
 
@@ -59,8 +63,18 @@ public class Boss : MonoBehaviour, IHittable
         DropColliders();
     }
 
+    /// <summary>Back after its wait: full health, a fresh brain, solid again, Idle until the hero walks in.</summary>
+    public void Revive()
+    {
+        Brain = new BossBrain();
+        seen = BossState.Idle;
+        hurtLeft = 0f;
+        foreach (var c in GetComponentsInChildren<Collider>()) c.enabled = true;
+    }
+
     public void Tick(float dt)
     {
+        if (State == BossState.Dead && !BossRespawn.Waiting(FloorBoss.Grove, Clock())) Revive();
         hurtLeft = Mathf.Max(0f, hurtLeft - dt);
         Brain.Tick(dt);
         React();
@@ -181,11 +195,14 @@ public class Boss : MonoBehaviour, IHittable
     {
         ClearMarkers();
         DropColliders();
+        bool first = !Session.BossDefeated;
         Session.BossDefeated = true;
+        BossRespawn.Defeat(FloorBoss.Grove, Clock());
         SfxPlayer.Play(SfxId.BossDeath);
         var drop = Loot.Roll(Foe.Boss, Pickup.Dice);
+        if (!first) drop = new Drop(drop.Xp, drop.Gold, null); // the forest sword is the first kill's only
         Pickup.Reward(drop, RewardPosition, hero, Foe.Boss, oneTime: FloorReward.BossSword);
-        string heart = Pickup.Heart(ItemId.ForestHeart, RewardPosition, hero);
+        string heart = first || BossRespawn.RepeatHeart(HeartDice) ? Pickup.Heart(ItemId.ForestHeart, RewardPosition, hero) : "";
         FindAnyObjectByType<Hud>()?.Reward($"+{drop.Xp} XP  +{drop.Gold} altın{heart}");
         SaveGame.Save();
     }

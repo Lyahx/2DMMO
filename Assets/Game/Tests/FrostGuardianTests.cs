@@ -40,6 +40,8 @@ public sealed class FrostGuardianTests
         Object.DestroyImmediate(heroObject);
         foreach (var p in Object.FindObjectsByType<Pickup>()) Object.DestroyImmediate(p.gameObject);
         Session.Reset();
+        FrostGuardian.Clock = () => Session.PlayTime;
+        FrostGuardian.HeartDice = new System.Random();
     }
 
     [Test]
@@ -132,6 +134,87 @@ public sealed class FrostGuardianTests
         {
             Object.DestroyImmediate(reloaded);
         }
+    }
+
+    // v1.5.1: the crown comes back after BossRespawnSeconds of play time; a repeat kill pays XP and gold, the heart on a half chance.
+    float now;
+
+    void Kill()
+    {
+        FrostGuardian.Clock = () => now;
+        boss.Tick(.02f);
+        boss.TakeHit(new HitInfo { damage = FrostGuardian.MaximumHp });
+        Assert.That(boss.Alive, Is.False);
+    }
+
+    [Test]
+    public void FirstKillUnchanged()
+    {
+        now = 100f;
+        Kill();
+        Assert.That(Session.Gold, Is.EqualTo(260));
+        Assert.That(Session.Inventory.Count(ItemId.FrostHeart), Is.EqualTo(1));
+        Assert.That(Session.RespawnAt(FloorBoss.Frost), Is.EqualTo(100f + Tuning.BossRespawnSeconds));
+    }
+
+    [Test]
+    public void WaitingBossStaysFallen()
+    {
+        Session.FrostGuardianDefeated = true;
+        Session.SetRespawnAt(FloorBoss.Frost, 1300f);
+        now = 500f;
+        FrostGuardian.Clock = () => now;
+        CallLifecycle(boss, "Start");
+        boss.Tick(.02f);
+        Assert.That(boss.Alive, Is.False);
+        Assert.That(boss.Fighting, Is.False);
+    }
+
+    [TestCase(0f)]
+    [TestCase(1300f)]
+    public void ReadyBossIsAlive(float respawnAt)
+    {
+        Session.FrostGuardianDefeated = true;
+        Session.SetRespawnAt(FloorBoss.Frost, respawnAt);
+        now = 1300f;
+        FrostGuardian.Clock = () => now;
+        CallLifecycle(boss, "Start");
+        Assert.That(boss.Alive, Is.True);
+        boss.Tick(.02f);
+        Assert.That(boss.Fighting, Is.True);
+    }
+
+    [Test]
+    public void RevivesInPlace()
+    {
+        now = 0f;
+        Kill();
+        boss.Tick(.5f);
+        Assert.That(boss.Alive, Is.False);
+        now = Tuning.BossRespawnSeconds;
+        boss.Tick(.02f);
+        Assert.That(boss.Alive, Is.True);
+        Assert.That(boss.Health.Current, Is.EqualTo(FrostGuardian.MaximumHp));
+        Assert.That(bossObject.transform.position, Is.EqualTo(Home));
+        Assert.That(bossObject.GetComponent<BoxCollider>().enabled, Is.True);
+        boss.Tick(.02f);
+        Assert.That(boss.Fighting, Is.True, "it fights again");
+    }
+
+    [TestCase(0.49, 1)]
+    [TestCase(0.51, 0)]
+    public void RepeatKillGivesNoSwordAndHalfHeart(double roll, int hearts)
+    {
+        Session.FrostGuardianDefeated = true;
+        now = 5000f;
+        FrostGuardian.HeartDice = new FixedDice(roll);
+        Kill();
+        Assert.That(Session.Inventory.Count(ItemId.FrostHeart), Is.EqualTo(hearts));
+        Assert.That(Session.Gold, Is.EqualTo(260));
+        Assert.That(Session.Progression.Level > 1 || Session.Progression.Xp > 0, "XP");
+        Assert.That(Object.FindObjectsByType<Pickup>(), Is.Empty, "no equipment drop");
+        Assert.That(Session.RespawnAt(FloorBoss.Frost), Is.EqualTo(5000f + Tuning.BossRespawnSeconds));
+        Assert.That(Session.FrostGuardianDefeated, Is.True);
     }
 
     static void CallLifecycle(FrostGuardian guardian, string method) =>

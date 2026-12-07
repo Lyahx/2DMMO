@@ -104,6 +104,7 @@ public static class Kat1SceneBuilder
         BuildWalls(a);
         BuildForest(a, rng);
         BuildMapObjects(a, rng, out var hero, out var boss);
+        DioramaSceneBuilder.BuildRespawnMark(a.Shared, FloorBoss.Grove, Boss.DisplayName, hero.GetComponent<HeroCombat>(), boss.transform.position);
         EliteSceneBuilder.Build(Session.Kat1, a.Shared, hero.GetComponent<HeroCombat>());
         GatherSceneBuilder.Build(Session.Kat1, a.Shared);
         BuildDecor(a, rng);

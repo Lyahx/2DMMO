@@ -9,6 +9,8 @@ public sealed class FrostGuardian : MonoBehaviour, IHittable
 {
     public const string DisplayName = "Kırık Taç";
     public const int MaximumHp = 860;
+    public static System.Func<float> Clock = () => Session.PlayTime; // tests swap in their own
+    public static System.Random HeartDice = new System.Random();
     const int ChargeDamage = 38, IceDamage = 31, FractureDamage = 41;
     const float ChargeRange = 7f, ChargeSpeed = 13f, ChargeHalfWidth = 1.26f, ChargeReach = .85f;
     const float IceRadius = 1.24f, IceAfterglow = .16f;
@@ -66,7 +68,7 @@ public sealed class FrostGuardian : MonoBehaviour, IHittable
 
     void Start()
     {
-        if (!Session.FrostGuardianDefeated) return;
+        if (!BossRespawn.Waiting(FloorBoss.Frost, Clock())) return;
         Health.TakeDamage(Health.Max);
         Fall(false);
         elapsed = float.PositiveInfinity;
@@ -76,6 +78,7 @@ public sealed class FrostGuardian : MonoBehaviour, IHittable
 
     public void Tick(float dt)
     {
+        if (!Alive && !BossRespawn.Waiting(FloorBoss.Frost, Clock())) Revive();
         if (!Alive || dt <= 0f) return;
         if (hero == null || !hero.Alive || !InsideArena(hero.transform.position))
         {
@@ -141,6 +144,13 @@ public sealed class FrostGuardian : MonoBehaviour, IHittable
     {
         var delta = point - home;
         return Mathf.Abs(delta.x) <= arenaSide && delta.z >= -arenaSouth && delta.z <= arenaNorth;
+    }
+
+    /// <summary>Back after its wait: full health at home, solid again, dormant until the hero walks in.</summary>
+    public void Revive()
+    {
+        ResetFight();
+        GetComponent<BoxCollider>().enabled = true;
     }
 
     void ResetFight()
@@ -387,10 +397,13 @@ public sealed class FrostGuardian : MonoBehaviour, IHittable
         ClearMarks();
         Enter(Phase.Fallen);
         GetComponent<BoxCollider>().enabled = false;
-        if (!reward || Session.FrostGuardianDefeated) return;
+        if (!reward) return;
+        bool first = !Session.FrostGuardianDefeated;
         Session.FrostGuardianDefeated = true;
+        BossRespawn.Defeat(FloorBoss.Frost, Clock());
         Session.AddGold(260);
-        string heart = Pickup.Heart(ItemId.FrostHeart, transform.position, hero); // before GainXp: a level-up saves
+        // before GainXp: a level-up saves
+        string heart = first || BossRespawn.RepeatHeart(HeartDice) ? Pickup.Heart(ItemId.FrostHeart, transform.position, hero) : "";
         int levels = HeroCombat.GainXp(700);
         SfxPlayer.Play(SfxId.BossDeath, .8f);
         FindAnyObjectByType<Hud>()?.Reward("+700 XP  +260 altın" + heart);

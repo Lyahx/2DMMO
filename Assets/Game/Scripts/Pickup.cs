@@ -50,7 +50,7 @@ public class Pickup : MonoBehaviour
     }
 
     /// <summary>
-    /// A floor boss's heart goes straight into the bag (bosses fall once, so it must not be lost on the floor); the returned
+    /// A floor boss's heart goes straight into the bag (it must not be lost on the floor); the returned
     /// text ("  Çöl yüreği") is for the boss's HUD reward line. A full bag leaves the heart on the floor and returns "".
     /// </summary>
     public static string Heart(ItemId heart, Vector3 at, HeroCombat hero)

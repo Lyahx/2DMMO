@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Collections.Generic;
 using System.Linq;
 using Game.Rules;
@@ -129,5 +130,111 @@ public sealed class DesertGuardianPatternTests
             Object.DestroyImmediate(heroObject);
             Session.Reset();
         }
+    }
+
+    // v1.5.1: the sentinel comes back after BossRespawnSeconds of play time; a repeat kill pays XP and gold, the heart on a half chance.
+    GameObject heroObject, bossObject;
+    DesertGuardian boss;
+    float now;
+
+    [SetUp]
+    public void Make()
+    {
+        Session.Reset();
+        heroObject = new GameObject("Desert respawn test hero");
+        bossObject = new GameObject("Desert respawn test boss");
+        boss = bossObject.AddComponent<DesertGuardian>();
+        heroObject.AddComponent<HeroMover>();
+        var fields = new SerializedObject(boss);
+        fields.FindProperty("hero").objectReferenceValue = heroObject.AddComponent<HeroCombat>();
+        fields.ApplyModifiedPropertiesWithoutUndo();
+        DesertGuardian.Clock = () => now;
+    }
+
+    [TearDown]
+    public void Clean()
+    {
+        foreach (var p in Object.FindObjectsByType<Pickup>()) Object.DestroyImmediate(p.gameObject);
+        Object.DestroyImmediate(bossObject);
+        Object.DestroyImmediate(heroObject);
+        Session.Reset();
+        DesertGuardian.Clock = () => Session.PlayTime;
+        DesertGuardian.HeartDice = new System.Random();
+    }
+
+    void Kill()
+    {
+        boss.Tick(.02f); // the hero stands in the arena: the fight starts
+        boss.TakeHit(new HitInfo { damage = DesertGuardian.MaximumHp });
+        Assert.That(boss.Alive, Is.False);
+    }
+
+    void CallStart() => typeof(DesertGuardian).GetMethod("Start", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(boss, null);
+
+    [Test]
+    public void FirstKillUnchanged()
+    {
+        now = 100f;
+        Kill();
+        Assert.That(Session.Gold, Is.EqualTo(180));
+        Assert.That(Session.Inventory.Count(ItemId.DesertHeart), Is.EqualTo(1));
+        Assert.That(Session.RespawnAt(FloorBoss.Desert), Is.EqualTo(100f + Tuning.BossRespawnSeconds));
+    }
+
+    [Test]
+    public void WaitingBossStaysFallen()
+    {
+        Session.DesertGuardianDefeated = true;
+        Session.SetRespawnAt(FloorBoss.Desert, 1300f);
+        now = 500f;
+        CallStart();
+        boss.Tick(.02f);
+        Assert.That(boss.Alive, Is.False);
+        Assert.That(boss.Fighting, Is.False);
+    }
+
+    [TestCase(0f)]
+    [TestCase(1300f)]
+    public void ReadyBossIsAlive(float respawnAt)
+    {
+        Session.DesertGuardianDefeated = true;
+        Session.SetRespawnAt(FloorBoss.Desert, respawnAt);
+        now = 1300f;
+        CallStart();
+        Assert.That(boss.Alive, Is.True);
+        boss.Tick(.02f);
+        Assert.That(boss.Fighting, Is.True);
+    }
+
+    [Test]
+    public void RevivesInPlace()
+    {
+        now = 0f;
+        Kill();
+        boss.Tick(.5f);
+        Assert.That(boss.Alive, Is.False);
+        now = Tuning.BossRespawnSeconds;
+        boss.Tick(.02f);
+        Assert.That(boss.Alive, Is.True);
+        Assert.That(boss.Health.Current, Is.EqualTo(DesertGuardian.MaximumHp));
+        Assert.That(bossObject.GetComponent<BoxCollider>().enabled, Is.True);
+        boss.Tick(.02f);
+        Assert.That(boss.Fighting, Is.True, "it fights again");
+    }
+
+    [TestCase(0.49, 1)]
+    [TestCase(0.51, 0)]
+    public void RepeatKillGivesNoSwordAndHalfHeart(double roll, int hearts)
+    {
+        Session.DesertGuardianDefeated = true;
+        now = 5000f;
+        DesertGuardian.HeartDice = new FixedDice(roll);
+        Kill();
+        Assert.That(Session.Inventory.Count(ItemId.DesertHeart), Is.EqualTo(hearts));
+        Assert.That(Session.Gold, Is.EqualTo(180));
+        Assert.That(Session.Progression.Level > 1 || Session.Progression.Xp > 0, "XP");
+        Assert.That(Object.FindObjectsByType<Pickup>(), Is.Empty, "no equipment drop");
+        Assert.That(Session.RespawnAt(FloorBoss.Desert), Is.EqualTo(5000f + Tuning.BossRespawnSeconds));
+        Assert.That(Session.DesertGuardianDefeated, Is.True);
     }
 }

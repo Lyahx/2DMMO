@@ -207,7 +207,7 @@ public class Hud : MonoBehaviour
         OverHero(levelUp, hero.LevelUpLeft, "Seviye " + progress.Level + "!"); // several levels at once: the last one
         OverHero(reward, RewardLeft, RewardText);
         ShowHint();
-        var (activeBoss, activeBossName) = boss != null && boss.Fighting ? (boss.Health, "Ağaç Koruyucu") :
+        var (activeBoss, activeBossName) = boss != null && boss.Fighting ? (boss.Health, Boss.DisplayName) :
             desertBoss != null && desertBoss.Fighting ? (desertBoss.Health, DesertGuardian.DisplayName) :
             frostBoss != null && frostBoss.Fighting ? (frostBoss.Health, FrostGuardian.DisplayName) : (null, null);
         bossBar.visible = activeBoss != null;

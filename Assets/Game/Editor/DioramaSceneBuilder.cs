@@ -711,6 +711,26 @@ public static class DioramaSceneBuilder
         return reference;
     }
 
+    /// <summary>v1.5.1: the pale ring at a floor boss's home, hidden until the beaten boss waits to come back.</summary>
+    internal static BossRespawnMark BuildRespawnMark(Inputs inputs, FloorBoss boss, string name, HeroCombat hero, Vector3 at)
+    {
+        var mark = new GameObject("BossRespawnMark").AddComponent<BossRespawnMark>();
+        mark.transform.position = at;
+        mark.boss = boss;
+        mark.displayName = name;
+        mark.hero = hero;
+        var ring = new GameObject("Ring").AddComponent<SpriteRenderer>();
+        ring.transform.SetParent(mark.transform, false);
+        ring.transform.SetLocalPositionAndRotation(Vector3.up * .02f, HitFx.SlashRotation(Vector3.right)); // flat, as GroundMarker
+        ring.transform.localScale = Vector3.one * (mark.radius / GroundMarker.ArtRadius);
+        ring.sprite = inputs.Fx.markLine[(int)BossPattern.Rain];
+        ring.color = new Color(1f, 1f, 1f, .35f);
+        ring.shadowCastingMode = ShadowCastingMode.Off;
+        ring.receiveShadows = false;
+        ring.enabled = false;
+        return mark;
+    }
+
     // Private [SerializeField]s are set through SerializedObject.
     internal static void SetRef(Component component, string field, Object value)
     {

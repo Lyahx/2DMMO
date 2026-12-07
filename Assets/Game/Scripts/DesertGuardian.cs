@@ -8,6 +8,8 @@ public sealed class DesertGuardian : MonoBehaviour, IHittable
 {
     public const string DisplayName = "Sarnıç Nöbetçisi";
     public const int MaximumHp = 640;
+    public static System.Func<float> Clock = () => Session.PlayTime; // tests swap in their own
+    public static System.Random HeartDice = new System.Random();
     const float ArenaSide = 19f, ArenaSouth = 7.4f, ArenaNorth = 9f;
     const float WellRadius = 1.5f, StrikeDuration = .43f;
     const int ChannelDamage = 27, WellDamage = 32;
@@ -41,7 +43,7 @@ public sealed class DesertGuardian : MonoBehaviour, IHittable
 
     void Start()
     {
-        if (Session.DesertGuardianDefeated)
+        if (BossRespawn.Waiting(FloorBoss.Desert, Clock()))
         {
             Health.TakeDamage(Health.Max);
             Fall(false);
@@ -52,18 +54,11 @@ public sealed class DesertGuardian : MonoBehaviour, IHittable
 
     public void Tick(float dt)
     {
+        if (!Alive && !BossRespawn.Waiting(FloorBoss.Desert, Clock())) Revive();
         if (!Alive) return;
         if (hero == null || !hero.Alive || !Inside(hero.transform.position))
         {
-            if (Fighting)
-            {
-                ClearMarks();
-                Health.Refill();
-                phase = Phase.Idle;
-                elapsed = 0f;
-                pattern = 0;
-                echoPending = false;
-            }
+            if (Fighting) ResetFight();
             return;
         }
         if (phase == Phase.Idle)
@@ -88,6 +83,22 @@ public sealed class DesertGuardian : MonoBehaviour, IHittable
             if (echoPending) WarnEcho();
             else Enter(Phase.Rest);
         }
+    }
+
+    /// <summary>Back after its wait: full health, solid again, idle until the hero walks in.</summary>
+    public void Revive()
+    {
+        ResetFight();
+        GetComponent<BoxCollider>().enabled = true;
+    }
+
+    void ResetFight()
+    {
+        ClearMarks();
+        Health.Refill();
+        Enter(Phase.Idle);
+        pattern = 0;
+        echoPending = false;
     }
 
     public int TakeHit(HitInfo hit)
@@ -217,12 +228,15 @@ public sealed class DesertGuardian : MonoBehaviour, IHittable
         ClearMarks();
         Enter(Phase.Fallen);
         GetComponent<BoxCollider>().enabled = false;
-        if (!reward || Session.DesertGuardianDefeated) return;
+        if (!reward) return;
+        bool first = !Session.DesertGuardianDefeated;
         Session.DesertGuardianDefeated = true;
+        BossRespawn.Defeat(FloorBoss.Desert, Clock());
         Session.AddGold(180);
         HeroCombat.GainXp(460);
         SfxPlayer.Play(SfxId.BossDeath);
-        string heart = Pickup.Heart(ItemId.DesertHeart, transform.position, hero); // not inside the ?. call: no Hud must not skip it
+        // not inside the ?. call: no Hud must not skip it
+        string heart = first || BossRespawn.RepeatHeart(HeartDice) ? Pickup.Heart(ItemId.DesertHeart, transform.position, hero) : "";
         FindAnyObjectByType<Hud>()?.Reward("+460 XP  +180 altın" + heart);
         SaveGame.Save();
     }
