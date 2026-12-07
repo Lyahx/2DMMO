@@ -97,6 +97,7 @@ namespace Game.Rules
         [DataMember(IsRequired = true)] public bool BossDefeated;
         [DataMember(EmitDefaultValue = false)] public bool DesertGuardianDefeated;
         [DataMember(EmitDefaultValue = false)] public bool FrostGuardianDefeated;
+        [DataMember(EmitDefaultValue = false)] public float BossRespawnAt, DesertRespawnAt, FrostRespawnAt; // play time a beaten boss is back; 0: ready
         [DataMember(IsRequired = true)] public bool ChestOpened;
         [DataMember(EmitDefaultValue = false)] public ItemRollData PendingBossSword;
         [DataMember(EmitDefaultValue = false)] public ItemRollData PendingChestSword;
@@ -113,6 +114,8 @@ namespace Game.Rules
             if (Version < 1 || Version > CurrentVersion) return false;
             if (Level < 1 || Level > Tuning.MaxLevel || Xp < 0 || Gold < 0 || Potions < 0 || HeroHp < 1) return false;
             if (float.IsNaN(PlayTime) || float.IsInfinity(PlayTime) || PlayTime < 0) return false;
+            foreach (float at in new[] { BossRespawnAt, DesertRespawnAt, FrostRespawnAt })
+                if (float.IsNaN(at) || float.IsInfinity(at) || at < 0) return false;
             if (Gathering < 0 || Gathering > Tuning.GatherSkillMax) return false;
             if (Quest < 0 || Quest > Enum.GetValues(typeof(QuestId)).Length || Slimes < 0) return false;
             if (Slots == null || Slots.Length != Tuning.InventorySlots || !Session.Places.Contains(Scene)) return false;

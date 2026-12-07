@@ -184,6 +184,9 @@ namespace Game.Rules
         public const float GatherTimeSlow = 3f, GatherTimeFast = 1.5f; // seconds a gather takes at skill 1 and at the maximum, linear between
         public const float GatherRespawn = 240f;      // a used node comes back after this many Time.time seconds
         public const int GatherGainWindow = 30;       // a gather trains the skill (+1) while it is below node level + this
+        // Repeatable floor bosses (v1.5.1): a beaten boss returns after this many seconds of play time; a repeat kill's Lifeheart is a coin flip.
+        public const float BossRespawnSeconds = 1200f;
+        public const double RepeatHeartChance = 0.5;
         public const float WarnSeconds = 1.5f;        // a short HUD warning ("Envanter dolu")
         public const float SavedSeconds = 1.5f;       // the HUD's "Kaydedildi" in the corner after a save
         public const float DeathScreenSeconds = 2.5f; // real seconds of "Yenildin" before the travel to town

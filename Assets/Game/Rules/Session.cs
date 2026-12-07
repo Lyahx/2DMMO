@@ -28,6 +28,11 @@ namespace Game.Rules
         public static bool DesertGuardianDefeated { get; set; }
         public static bool FrostGuardianDefeated { get; set; }
         public static bool ChestOpened { get; set; }
+        static readonly float[] _respawnAt = new float[Enum.GetValues(typeof(FloorBoss)).Length];
+
+        /// <summary>Play time (Session.PlayTime seconds) when a beaten boss is back; 0: ready.</summary>
+        public static float RespawnAt(FloorBoss boss) => _respawnAt[(int)boss];
+        public static void SetRespawnAt(FloorBoss boss, float at) => _respawnAt[(int)boss] = at;
         static ItemInstance? _pendingBossSword, _pendingChestSword;
 
         public static ItemInstance? PendingReward(FloorReward reward) => RewardSlot(reward);
@@ -121,6 +126,7 @@ namespace Game.Rules
                 Quest = Quests.Index, QuestAccepted = Quests.Accepted, Slimes = Quests.Slimes,
                 BossDefeated = BossDefeated, DesertGuardianDefeated = DesertGuardianDefeated,
                 FrostGuardianDefeated = FrostGuardianDefeated,
+                BossRespawnAt = RespawnAt(FloorBoss.Grove), DesertRespawnAt = RespawnAt(FloorBoss.Desert), FrostRespawnAt = RespawnAt(FloorBoss.Frost),
                 ChestOpened = ChestOpened, Scene = Scene, HeroHp = heroHp, PlayTime = PlayTime,
                 PendingBossSword = _pendingBossSword is ItemInstance bossSword ? new ItemRollData(bossSword) : null,
                 PendingChestSword = _pendingChestSword is ItemInstance chestSword ? new ItemRollData(chestSword) : null,
@@ -155,6 +161,9 @@ namespace Game.Rules
             BossDefeated = data.BossDefeated;
             DesertGuardianDefeated = data.DesertGuardianDefeated;
             FrostGuardianDefeated = data.FrostGuardianDefeated;
+            SetRespawnAt(FloorBoss.Grove, data.BossRespawnAt);
+            SetRespawnAt(FloorBoss.Desert, data.DesertRespawnAt);
+            SetRespawnAt(FloorBoss.Frost, data.FrostRespawnAt);
             ChestOpened = data.ChestOpened;
             _pendingBossSword = bossSword;
             _pendingChestSword = chestSword;
@@ -191,6 +200,7 @@ namespace Game.Rules
             Potions = new PotionBag();
             BossDefeated = DesertGuardianDefeated = FrostGuardianDefeated = ChestOpened = false;
             _pendingBossSword = _pendingChestSword = null;
+            Array.Clear(_respawnAt, 0, _respawnAt.Length);
             Gold = 0;
             Inventory = new Inventory();
             Progression = new Progression();
