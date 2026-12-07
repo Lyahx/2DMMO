@@ -145,6 +145,16 @@
                     "interactions": "",
                     "initialStateCheck": false,
                     "priority": 0
+                },
+                {
+                    "name": "Professions",
+                    "type": "Button",
+                    "id": "85a32901-d39c-4f42-bfd7-4b8a9301d6e7",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
                 }
             ],
             "bindings": [
@@ -486,6 +496,17 @@
                     "processors": "",
                     "groups": "",
                     "action": "Skills",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "628bc0e2-b754-48bd-bdca-cd01974464aa",
+                    "path": "<Keyboard>/k",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Professions",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

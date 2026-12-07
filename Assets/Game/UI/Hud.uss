@@ -1229,3 +1229,122 @@
     width: 10px;
     height: 10px;
 }
+
+/* v1.6: the Professions panel on K (ProfessionsPanel): a row per main slot (name, bar, skill, "Bırak"), the gathering bar, the known recipes in their difficulty colours. */
+.pf-panel {
+    min-width: 200px;
+}
+
+.pf-row {
+    flex-direction: row;
+    align-items: center;
+    margin-bottom: 3px;
+}
+
+.pf-gather {
+    padding-right: 34px; /* lines its bar up with the slot bars, which have a "Bırak" button after them */
+}
+
+.pf-name {
+    width: 62px;
+    margin: 0;
+    padding: 0;
+    font-size: 9px;
+    color: rgb(255, 255, 255);
+    text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
+
+.pf-name--empty {
+    color: rgb(141, 138, 160);
+}
+
+.pf-bar {
+    flex-grow: 1;
+    height: 5px;
+    margin: 0 4px;
+    background-color: rgb(24, 16, 30);
+    border-width: 1px;
+    border-color: rgb(67, 77, 111);
+}
+
+.pf-fill {
+    height: 100%;
+    background-color: rgb(255, 214, 120);
+}
+
+.pf-fill--gather {
+    background-color: rgb(120, 160, 255);
+}
+
+.pf-value {
+    width: 32px;
+    margin: 0;
+    padding: 0;
+    font-size: 8px;
+    -unity-text-align: middle-right;
+    color: rgb(194, 201, 215);
+}
+
+.pf-drop {
+    width: 30px;
+    margin: 0 0 0 4px;
+    padding: 1px 0;
+    border-width: 1px;
+    border-color: rgb(224, 138, 122);
+    color: rgb(224, 138, 122);
+    font-size: 8px;
+}
+
+.pf-recipes {
+    margin-top: 4px;
+    padding-top: 4px;
+    border-top-width: 1px;
+    border-top-color: rgb(67, 77, 111);
+}
+
+.pf-group {
+    margin-top: 2px;
+}
+
+.pf-recipe {
+    margin: 0 0 0 4px;
+    padding: 0;
+    font-size: 9px;
+    text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
+
+.pf-confirm {
+    margin-top: 4px;
+    padding: 4px;
+    background-color: rgba(24, 16, 30, 0.6);
+    border-width: 1px;
+    border-color: rgb(224, 138, 122);
+}
+
+.pf-confirm-text {
+    margin-bottom: 3px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+    color: rgb(255, 214, 120);
+}
+
+.pf-confirm-buttons {
+    flex-direction: row;
+    justify-content: center;
+}
+
+.pf-button {
+    margin: 0 2px;
+    border-width: 1px;
+    border-color: rgb(108, 101, 128);
+}
+
+.pf-button--drop {
+    border-color: rgb(224, 138, 122);
+    color: rgb(224, 138, 122);
+}
+
+.pf-hint {
+    margin-top: 5px;
+    margin-bottom: 0;
+}

@@ -93,6 +93,7 @@ public static class DioramaSceneBuilder
         public readonly InputActionReference Skill1 = ActionReference("Player/Skill1"), Skill2 = ActionReference("Player/Skill2"), Skill3 = ActionReference("Player/Skill3");
         public readonly InputActionReference Interact = ActionReference("Player/Interact"), Pause = ActionReference("Player/Pause"), Potion = ActionReference("Player/Potion");
         public readonly InputActionReference Inventory = ActionReference("Player/Inventory"), Skills = ActionReference("Player/Skills");
+        public readonly InputActionReference Professions = ActionReference("Player/Professions");
         public readonly Material Grass = LitMaterial("Ground_Grass", ArtDir + "tex_grass.png", Vector2.one * GroundSize * TilesPerUnit);
         public readonly Material Dirt = LitMaterial("Ground_Dirt", ArtDir + "tex_dirt.png", new Vector2(PathWidth, GroundSize) * TilesPerUnit);
         public readonly VisualTreeAsset HudTree = Load<VisualTreeAsset>(UiDir + "Hud.uxml");
@@ -621,6 +622,10 @@ public static class DioramaSceneBuilder
         SetRef(skillPath, "close", inputs.Pause);
         SetRef(skillPath, "hero", hero);
         SetRef(skillPath, "sprites", inputs.Fx);
+        var professions = go.AddComponent<ProfessionsPanel>(); // K; the main slots, gathering, the known recipes
+        SetRef(professions, "toggle", inputs.Professions);
+        SetRef(professions, "close", inputs.Pause);
+        SetRef(professions, "hero", hero);
         var shop = go.AddComponent<ShopPanel>(); // Bora's "Dükkân"; never opens where he is not
         SetRef(shop, "close", inputs.Pause);
         SetRef(shop, "sprites", inputs.Fx);

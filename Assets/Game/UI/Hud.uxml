@@ -165,6 +165,22 @@
                 <ui:Label name="spPoints" class="build-note sp-points" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:VisualElement name="professions" class="menu" picking-mode="Ignore">
+            <ui:VisualElement class="menu-panel pf-panel">
+                <ui:Label text="Meslekler" class="menu-title" picking-mode="Ignore" />
+                <ui:VisualElement name="pfSlots" picking-mode="Ignore" />
+                <ui:VisualElement name="pfGather" class="pf-row pf-gather" picking-mode="Ignore" />
+                <ui:VisualElement name="pfRecipes" class="pf-recipes" picking-mode="Ignore" />
+                <ui:VisualElement name="pfConfirm" class="pf-confirm" picking-mode="Ignore">
+                    <ui:Label name="pfConfirmText" class="build-note pf-confirm-text" picking-mode="Ignore" />
+                    <ui:VisualElement class="pf-confirm-buttons" picking-mode="Ignore">
+                        <ui:Button name="pfCancel" text="Vazgeç" focusable="false" class="menu-item pf-button" />
+                        <ui:Button name="pfConfirmDrop" text="Bırak" focusable="false" class="menu-item pf-button pf-button--drop" />
+                    </ui:VisualElement>
+                </ui:VisualElement>
+                <ui:Label text="K / Esc: kapat" class="build-note sp-sub pf-hint" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
         <ui:VisualElement name="shop" class="menu" picking-mode="Ignore">
             <ui:VisualElement class="menu-panel">
                 <ui:Label text="Dükkân" class="menu-title" picking-mode="Ignore" />
