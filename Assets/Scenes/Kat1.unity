@@ -20923,6 +20923,7 @@ GameObject:
   - component: {fileID: 364341280}
   - component: {fileID: 364341279}
   - component: {fileID: 364341278}
+  - component: {fileID: 364341284}
   - component: {fileID: 364341277}
   - component: {fileID: 364341276}
   - component: {fileID: 364341275}
@@ -21076,6 +21077,22 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &364341284
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 364341274}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f20cf3ed19f0d46f5bee3fc0467f09ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game::SkillPathPanel
+  toggle: {fileID: -1615596999107319012, guid: 8b08d7143bc0849ad98f5507a85ce7e8, type: 3}
+  close: {fileID: -7133450425546971053, guid: 8b08d7143bc0849ad98f5507a85ce7e8, type: 3}
+  hero: {fileID: 298564381}
+  sprites: {fileID: 11400000, guid: 7e0a4e9a9f0784ee98ccb20c2a34e94e, type: 2}
 --- !u!1 &368729284
 GameObject:
   m_ObjectHideFlags: 0

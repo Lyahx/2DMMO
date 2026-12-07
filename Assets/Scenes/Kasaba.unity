@@ -10770,6 +10770,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game::CameraRig
   target: {fileID: 1465370137}
   boss: {fileID: 0}
+  desertBoss: {fileID: 0}
+  frostBoss: {fileID: 0}
   pitch: 35
   distance: 18
   fov: 25
@@ -12595,6 +12597,7 @@ GameObject:
   - component: {fileID: 1698336575}
   - component: {fileID: 1698336574}
   - component: {fileID: 1698336573}
+  - component: {fileID: 1698336579}
   - component: {fileID: 1698336572}
   - component: {fileID: 1698336571}
   - component: {fileID: 1698336570}
@@ -12726,6 +12729,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game::Hud
   hero: {fileID: 1465370138}
   boss: {fileID: 0}
+  desertBoss: {fileID: 0}
+  frostBoss: {fileID: 0}
 --- !u!114 &1698336577
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -12764,6 +12769,22 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1698336579
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1698336568}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f20cf3ed19f0d46f5bee3fc0467f09ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game::SkillPathPanel
+  toggle: {fileID: -1615596999107319012, guid: 8b08d7143bc0849ad98f5507a85ce7e8, type: 3}
+  close: {fileID: -7133450425546971053, guid: 8b08d7143bc0849ad98f5507a85ce7e8, type: 3}
+  hero: {fileID: 1465370138}
+  sprites: {fileID: 11400000, guid: 7e0a4e9a9f0784ee98ccb20c2a34e94e, type: 2}
 --- !u!43 &1703980764
 Mesh:
   m_ObjectHideFlags: 0

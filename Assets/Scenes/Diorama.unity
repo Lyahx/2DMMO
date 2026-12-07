@@ -806,6 +806,7 @@ MonoBehaviour:
   hurt: hurt
   stun: hurt
   recover: idle
+  death: 
   stars: {fileID: 0}
   starFrames: []
 --- !u!114 &119574361
@@ -834,8 +835,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game::Enemy
   species: 0
+  variant: 0
   body: {fileID: 1407352733}
   arrow: {fileID: 0}
+  eliteAttack: {fileID: 0}
   hero: {fileID: 1139419136}
 --- !u!143 &119574363
 CharacterController:
@@ -1673,6 +1676,7 @@ GameObject:
   - component: {fileID: 244669843}
   - component: {fileID: 244669842}
   - component: {fileID: 244669841}
+  - component: {fileID: 244669847}
   - component: {fileID: 244669840}
   - component: {fileID: 244669839}
   - component: {fileID: 244669838}
@@ -1786,6 +1790,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game::Hud
   hero: {fileID: 1139419136}
   boss: {fileID: 0}
+  desertBoss: {fileID: 0}
+  frostBoss: {fileID: 0}
 --- !u!114 &244669845
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1824,6 +1830,22 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &244669847
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 244669837}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f20cf3ed19f0d46f5bee3fc0467f09ed, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Game::SkillPathPanel
+  toggle: {fileID: -1615596999107319012, guid: 8b08d7143bc0849ad98f5507a85ce7e8, type: 3}
+  close: {fileID: -7133450425546971053, guid: 8b08d7143bc0849ad98f5507a85ce7e8, type: 3}
+  hero: {fileID: 1139419136}
+  sprites: {fileID: 11400000, guid: 7e0a4e9a9f0784ee98ccb20c2a34e94e, type: 2}
 --- !u!1 &264331334
 GameObject:
   m_ObjectHideFlags: 0
@@ -4953,6 +4975,7 @@ MonoBehaviour:
   hurt: hurt
   stun: hurt
   recover: idle
+  death: 
   stars: {fileID: 0}
   starFrames: []
 --- !u!114 &620513026
@@ -4981,8 +5004,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game::Enemy
   species: 1
+  variant: 0
   body: {fileID: 2023195561}
   arrow: {fileID: 0}
+  eliteAttack: {fileID: 0}
   hero: {fileID: 1139419136}
 --- !u!143 &620513028
 CharacterController:
@@ -6344,6 +6369,7 @@ MonoBehaviour:
   hurt: hurt
   stun: hurt
   recover: idle
+  death: 
   stars: {fileID: 0}
   starFrames: []
 --- !u!114 &777936169
@@ -6372,8 +6398,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game::Enemy
   species: 1
+  variant: 0
   body: {fileID: 1341830808}
   arrow: {fileID: 0}
+  eliteAttack: {fileID: 0}
   hero: {fileID: 1139419136}
 --- !u!143 &777936171
 CharacterController:
@@ -11343,6 +11371,7 @@ MonoBehaviour:
   hurt: hurt
   stun: hurt
   recover: idle
+  death: 
   stars: {fileID: 0}
   starFrames: []
 --- !u!114 &1521051759
@@ -11371,8 +11400,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game::Enemy
   species: 0
+  variant: 0
   body: {fileID: 658659924}
   arrow: {fileID: 0}
+  eliteAttack: {fileID: 0}
   hero: {fileID: 1139419136}
 --- !u!143 &1521051761
 CharacterController:
@@ -12220,6 +12251,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: Game::CameraRig
   target: {fileID: 1139419137}
   boss: {fileID: 0}
+  desertBoss: {fileID: 0}
+  frostBoss: {fileID: 0}
   pitch: 35
   distance: 18
   fov: 25
@@ -14015,6 +14048,7 @@ MonoBehaviour:
   hurt: hurt
   stun: hurt
   recover: idle
+  death: 
   stars: {fileID: 0}
   starFrames: []
 --- !u!114 &1895078991
@@ -14043,8 +14077,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game::Enemy
   species: 0
+  variant: 0
   body: {fileID: 922353621}
   arrow: {fileID: 0}
+  eliteAttack: {fileID: 0}
   hero: {fileID: 1139419136}
 --- !u!143 &1895078993
 CharacterController:
@@ -14233,6 +14269,7 @@ MonoBehaviour:
   hurt: hurt
   stun: hurt
   recover: idle
+  death: 
   stars: {fileID: 0}
   starFrames: []
 --- !u!114 &1901168888
@@ -14261,8 +14298,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Game::Enemy
   species: 0
+  variant: 0
   body: {fileID: 1913185248}
   arrow: {fileID: 0}
+  eliteAttack: {fileID: 0}
   hero: {fileID: 1139419136}
 --- !u!143 &1901168890
 CharacterController:

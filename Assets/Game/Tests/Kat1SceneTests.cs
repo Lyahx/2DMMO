@@ -372,6 +372,12 @@ public class Kat1SceneTests
         Assert.IsNotNull(Root("Hud").GetComponent<Hud>());
         Assert.IsNotNull(Root("Hud").GetComponent<DialogBox>(), "the shared HUD carries the dialog box");
         Assert.IsNotNull(Root("Hud").GetComponent<InventoryPanel>(), "and the inventory panel");
+        var skillPath = Root("Hud").GetComponent<SkillPathPanel>();
+        Assert.IsNotNull(skillPath, "and the Skill Path");
+        var skillSo = new SerializedObject(skillPath);
+        Assert.AreEqual("Skills", ((UnityEngine.InputSystem.InputActionReference)skillSo.FindProperty("toggle").objectReferenceValue).action.name);
+        Assert.AreSame(hero.GetComponent<HeroCombat>(), skillSo.FindProperty("hero").objectReferenceValue);
+        Assert.IsNotNull(skillSo.FindProperty("sprites").objectReferenceValue);
         Assert.IsNotNull(Root("Hud").GetComponent<PauseMenu>(), "and the Esc menu");
         Assert.IsNotNull(Root("Hud").GetComponent<SettingsPanel>(), "with its settings");
         Assert.IsNull(Root("Hud").GetComponent<TitleScreen>(), "the title is the town's");

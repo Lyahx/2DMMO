@@ -278,6 +278,13 @@ public class KasabaSceneTests
             Assert.AreEqual(action, ((UnityEngine.InputSystem.InputActionReference)so.FindProperty(field).objectReferenceValue).action.name, field);
         Assert.AreSame(combat, so.FindProperty("hero").objectReferenceValue);
         Assert.AreSame(AssetDatabase.LoadAssetAtPath<FxSprites>("Assets/Game/Data/FxSprites.asset"), so.FindProperty("sprites").objectReferenceValue, "the item icons");
+        var skillPath = Root("Hud").GetComponent<SkillPathPanel>();
+        Assert.IsNotNull(skillPath, "the Skill Path on P");
+        so = new SerializedObject(skillPath);
+        foreach (var (field, action) in new[] { ("toggle", "Skills"), ("close", "Pause") })
+            Assert.AreEqual(action, ((UnityEngine.InputSystem.InputActionReference)so.FindProperty(field).objectReferenceValue).action.name, field);
+        Assert.AreSame(combat, so.FindProperty("hero").objectReferenceValue);
+        Assert.AreSame(AssetDatabase.LoadAssetAtPath<FxSprites>("Assets/Game/Data/FxSprites.asset"), so.FindProperty("sprites").objectReferenceValue, "the skill icons");
         var pause = Root("Hud").GetComponent<PauseMenu>();
         Assert.IsNotNull(pause, "the Esc menu");
         so = new SerializedObject(pause);

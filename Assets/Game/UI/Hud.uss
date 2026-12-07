@@ -1194,6 +1194,7 @@
 .sp-key,
 .sp-clear {
     padding: 1px 2px;
+    height: 11px; /* fixed: measured by its text in the flex-basis 0 slots, the strip made the page (and panel) ~500 px too tall */
     font-size: 8px;
 }
 

@@ -330,6 +330,10 @@ public class DioramaSceneTests
         Assert.AreSame(Root("Hero").GetComponent<HeroCombat>(), Field(hudGo.GetComponent<Hud>(), "hero"));
         Assert.IsNotNull(hudGo.GetComponent<DialogBox>(), "the shared HUD carries the dialog box");
         Assert.IsNotNull(hudGo.GetComponent<InventoryPanel>(), "and the inventory panel");
+        var skillSo = new SerializedObject(hudGo.GetComponent<SkillPathPanel>());
+        Assert.AreEqual("Skills", ((UnityEngine.InputSystem.InputActionReference)skillSo.FindProperty("toggle").objectReferenceValue).action.name, "and the Skill Path on P");
+        Assert.AreSame(Root("Hero").GetComponent<HeroCombat>(), skillSo.FindProperty("hero").objectReferenceValue);
+        Assert.IsNotNull(skillSo.FindProperty("sprites").objectReferenceValue);
     }
 
     [Test]
