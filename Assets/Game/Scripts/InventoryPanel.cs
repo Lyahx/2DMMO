@@ -97,7 +97,6 @@ public class InventoryPanel : MonoBehaviour
         bagTab.EnableInClassList("menu-item--on", !visible);
         buildTab.EnableInClassList("menu-item--on", visible);
         if (visible) grid.Hover(null);
-        else buildSheet.Deselect();
         Refresh();
     }
 

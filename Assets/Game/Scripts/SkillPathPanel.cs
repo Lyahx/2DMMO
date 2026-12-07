@@ -7,7 +7,9 @@ using UnityEngine.UIElements;
 // The Skill Path on P. It always opens on the style page: seven circles (one per weapon style) with learned/total counts, a green
 // dot on the styles the hero holds now, Dual Wield locked until its passive. A circle opens that style's tree. Esc goes from a
 // tree back to the styles, then closes; P closes at any page. A tree shows its nodes (SkillTreeView), the selected one's details
-// and a Learn button; node state and the button follow SkillTree.CanLearn. Opens only when the hero can act, holds him (UiLock)
+// and a Learn button; node state and the button follow SkillTree.CanLearn. Under the tree the four skill slots, shared by every
+// style: with a learned active node selected a slot click assigns it (CharacterBuild.Assign moves it out of its old slot), × empties
+// a slot. Opens only when the hero can act, holds him (UiLock)
 // while open, a hit closes it. Like InventoryPanel it reads Session every frame it is open.
 public class SkillPathPanel : MonoBehaviour
 {
@@ -17,8 +19,10 @@ public class SkillPathPanel : MonoBehaviour
 
     readonly List<(WeaponStyle style, Button button, Label count, VisualElement lockMark)> circles = new();
     readonly List<Label> reqLabels = new();
+    readonly Button[] slots = new Button[CharacterBuild.ActiveSlotCount], clearSlots = new Button[CharacterBuild.ActiveSlotCount];
+    readonly VisualElement[] slotGlyphs = new VisualElement[CharacterBuild.ActiveSlotCount];
     VisualElement panel, stylePage, treePage, hint, detailReqs;
-    Label points, treeTitle, treeInfo, detailName, detailKind, detailText;
+    Label points, treeTitle, treeInfo, detailName, detailKind, detailText, slotHint;
     Button learn;
     SkillTreeView view;
 
@@ -60,6 +64,23 @@ public class SkillPathPanel : MonoBehaviour
         learn.clicked += LearnSelected;
         root.Q<Button>("spBack").clicked += Back;
         view = new SkillTreeView(root.Q("spTreeCanvas"), Select);
+        slotHint = root.Q<Label>("spSlotHint");
+        var strip = root.Q("spSlots");
+        strip.Clear();
+        for (int i = 0; i < slots.Length; i++)
+        {
+            int slot = i;
+            var area = new VisualElement();
+            area.AddToClassList("sp-slot");
+            slots[i] = BuildSheet.MakeButton($"spAssign{i + 1}", "sp-key", () => ClickSlot(slot));
+            slotGlyphs[i] = Child(slots[i], "sp-key-glyph");
+            clearSlots[i] = BuildSheet.MakeButton($"spClear{i + 1}", "sp-clear", () => ClearSlot(slot));
+            clearSlots[i].text = "×";
+            clearSlots[i].tooltip = $"{i + 1}. yuvayı boşalt";
+            area.Add(slots[i]);
+            area.Add(clearSlots[i]);
+            strip.Add(area);
+        }
         var row = root.Q("spStyles");
         row.Clear();
         circles.Clear();
@@ -208,6 +229,23 @@ public class SkillPathPanel : MonoBehaviour
         if (SkillTree.Learn(Selected, progress.Build, Session.Inventory, progress.Level)) Refresh();
     }
 
+    /// <summary>Puts the selected node's skill in the slot. A passive, or a skill not learned yet, changes nothing.</summary>
+    public void ClickSlot(int slot)
+    {
+        var build = Session.Progression.Build;
+        if (Selected?.Skill is not { } skill || build.ActiveSkill(slot) == skill || !build.Assign(slot, skill)) return;
+        SaveGame.Save();
+        Refresh();
+    }
+
+    public void ClearSlot(int slot)
+    {
+        var build = Session.Progression.Build;
+        if (build.ActiveSkill(slot) == null || !build.Assign(slot, null)) return;
+        SaveGame.Save();
+        Refresh();
+    }
+
     static float Cooldown(Skill skill) => WeaponSkillCatalog.Find(skill)?.Cooldown ?? HeroCombat.LegacySkillCooldowns[(int)skill];
 
     static string RequirementText(Requirement requirement, SkillNode node) => requirement.Kind switch
@@ -250,8 +288,40 @@ public class SkillPathPanel : MonoBehaviour
             lockMark.style.display = locked ? DisplayStyle.Flex : DisplayStyle.None;
         }
         points.text = $"Seviye {progress.Level} · Beceri puanı {progress.Build.SkillPoints(progress.Level)}";
+        RefreshSlots(progress.Build);
         if (Selected != null) RefreshTree(progress);
     }
+
+    // a slot takes the selected node only when it is a learned active skill
+    void RefreshSlots(CharacterBuild build)
+    {
+        Skill? pick = Selected?.Skill is { } skill && build.Knows(skill) ? skill : null;
+        slotHint.text = pick is { } named ? $"{BuildSheet.SkillLabel(named)} için bir yuva seç." : "Öğrenilmiş bir aktif beceriyi seç, sonra yuvasına tıkla.";
+        for (int i = 0; i < slots.Length; i++)
+        {
+            var assigned = build.ActiveSkill(i);
+            slots[i].text = $"{i + 1} {(assigned is { } shown ? ShortName(shown) : "Boş")}";
+            slots[i].tooltip = $"{i + 1}. yuva · {(assigned is { } full ? BuildSheet.SkillLabel(full) : "Boş")}";
+            slots[i].SetEnabled(pick.HasValue);
+            clearSlots[i].SetEnabled(assigned.HasValue);
+            slotGlyphs[i].style.backgroundImage = assigned is { } icon && BuildSheet.TrySkillIcon(icon, out var texture) ?
+                new StyleBackground(texture) : StyleKeyword.None;
+        }
+    }
+
+    static string ShortName(Skill skill) => WeaponSkillCatalog.Find(skill)?.ShortName ?? skill switch
+    {
+        Skill.Spin => "Dönüş",
+        Skill.Power => "Darbe",
+        Skill.GuardBreak => "Kırıcı",
+        Skill.GreatCleave => "Süpürüş",
+        Skill.KatanaDraw => "Çekiş",
+        Skill.RapierThrust => "Dürtüş",
+        Skill.DaggerFlurry => "Seri",
+        Skill.ShieldBash => "Kalkan",
+        Skill.DualCross => "Çapraz",
+        _ => BuildSheet.SkillLabel(skill),
+    };
 
     void RefreshTree(Progression progress)
     {

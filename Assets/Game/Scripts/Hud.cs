@@ -4,7 +4,7 @@ using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
 // Bottom-left health bar with the XP bar and "Sv N" under it, the taken quest's tracker top right (QuestText), cooldowns for
-// the roll, four assigned skills and the potion, the E hint over
+// the roll, four assigned skills and the potion, "P · N puan" beside them while a skill point is unspent, the E hint over
 // HeroInteract's target, "Seviye N!" and a quest's reward over the hero, a short warning over the slots (Warn), "Kaydedildi" bottom right after a save (Saved), the boss's bar at the top while its fight is on, the death screen (grey, "Yenildin") while HeroRespawn.Lost is set, and the travel's black cover (Travel.Black). Reads HeroCombat every frame, no events. Sizes are art pixels (see Hud.uss); widths and heights are whole pixels so edges stay crisp.
 [DefaultExecutionOrder(-200)] // Awake before the UIDocument enables, so it starts on this Hud's own panel copy
 public class Hud : MonoBehaviour
@@ -23,7 +23,7 @@ public class Hud : MonoBehaviour
     [SerializeField] FrostGuardian frostBoss;
 
     VisualElement fill, xpFill, hint, bossBar, bossFill, fade, defeat, potionIcon, tracker;
-    Label potionCount, levelText, levelUp, warning, saved, reward, questName, questGoal, defeatText, bossName;
+    Label potionCount, levelText, skillPoints, levelUp, warning, saved, reward, questName, questGoal, defeatText, bossName;
     readonly VisualElement[] icons = new VisualElement[SlotNames.Length];
     readonly Skill?[] shownSkills = new Skill?[PotionSlot - 1];
     readonly VisualElement[] covers = new VisualElement[SlotNames.Length], flashes = new VisualElement[SlotNames.Length];
@@ -77,6 +77,7 @@ public class Hud : MonoBehaviour
         potionCount = root.Q<Label>("potionCount");
         xpFill = root.Q("xpFill");
         levelText = root.Q<Label>("levelText");
+        skillPoints = root.Q<Label>("hudSkillPoints");
         levelUp = root.Q<Label>("levelUp");
         warning = root.Q<Label>("warning");
         saved = root.Q<Label>("saved");
@@ -198,6 +199,9 @@ public class Hud : MonoBehaviour
         potionIcon.EnableInClassList("hud-icon--empty", potions == 0);
         xpFill.style.width = progress.AtMaxLevel ? FillWidth : Mathf.FloorToInt(FillWidth * (float)progress.Xp / progress.XpToNext);
         levelText.text = "Sv " + progress.Level;
+        int unspent = progress.Build.SkillPoints(progress.Level);
+        skillPoints.visible = unspent > 0; // only skill points: "P" opens the Skill Path
+        skillPoints.text = $"P · {unspent} puan";
         OverHero(levelUp, hero.LevelUpLeft, "Seviye " + progress.Level + "!"); // several levels at once: the last one
         OverHero(reward, RewardLeft, RewardText);
         ShowHint();

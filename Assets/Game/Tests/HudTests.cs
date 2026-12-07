@@ -220,6 +220,28 @@ public class HudTests
     }
 
     [Test]
+    public void HudShowsUnspentSkillPoints()
+    {
+        hud.Bind(combat);
+        var points = root.Q<Label>("hudSkillPoints");
+        Assert.IsFalse(points.visible, "no point to spend at level 1");
+
+        var progress = Session.Progression;
+        while (progress.Level < 3) progress.AddXp(progress.XpToNext);
+        hud.Refresh(0f);
+        Assert.IsTrue(points.visible);
+        Assert.AreEqual("P · 2 puan", points.text);
+
+        Assert.IsTrue(progress.Build.Learn(PassiveAbility.Vitality, progress.Level));
+        hud.Refresh(0f);
+        Assert.AreEqual("P · 1 puan", points.text);
+        Assert.IsTrue(progress.Build.Learn(PassiveAbility.Footwork, progress.Level));
+        hud.Refresh(0f);
+        Assert.IsFalse(points.visible, "all spent: it goes");
+        Assert.IsTrue(progress.Build.StatPoints(progress.Level) > 0, "stat points left over do not show it");
+    }
+
+    [Test]
     public void LevelUpTextShowsWhileTheHeroShowsIt()
     {
         var text = root.Q<Label>("levelUp");

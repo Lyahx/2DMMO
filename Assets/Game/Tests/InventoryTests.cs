@@ -233,73 +233,38 @@ public class InventoryTests
     }
 
     [Test]
-    public void CharacterTabSpendsLearnsAndMovesASkillToTheFourthSlot()
+    public void CharacterTabSpendsStatsAndLearnsGeneralPassives()
     {
         Session.Progression.AddXp(300);
         inv.Open();
         ClickButton("invBuildTab");
         Assert.AreEqual(DisplayStyle.Flex, root.Q("invBuild").style.display.value);
         Assert.AreEqual(DisplayStyle.None, root.Q("invBag").style.display.value);
-        Assert.IsFalse(root.Q<Button>("buildSkillGuardBreak").enabledSelf);
 
         ClickButton("buildStatVitality");
         Assert.AreEqual(1, Session.Progression.Build.Attribute(HeroAttribute.Vitality));
         Assert.AreEqual(Tuning.HeroMaxHp + 2 * Tuning.HpPerLevel + 5, combat.Health.Max);
         ClickButton("buildPassiveVitality");
         Assert.AreEqual(Tuning.HeroMaxHp + 2 * Tuning.HpPerLevel + 20, combat.Health.Max);
-        ClickButton("buildSkillDash");
-        ClickButton("buildAssign4");
-        Assert.IsNull(Session.Progression.Build.ActiveSkill(0));
-        Assert.AreEqual(Skill.Dash, Session.Progression.Build.ActiveSkill(3));
-        ClickButton("buildClear4");
-        Assert.IsNull(Session.Progression.Build.ActiveSkill(3));
-        Assert.IsTrue(Session.Progression.Build.Knows(Skill.Dash));
+        Assert.AreEqual($"Genel ağaç · Beceri puanı {Session.Progression.Build.SkillPoints(Session.Progression.Level)}", Text("buildSkillPoints"));
         ClickButton("invBagTab");
         Assert.AreEqual(DisplayStyle.Flex, root.Q("invBag").style.display.value);
     }
 
+    // v1.4: weapon skills, the main/off-hand tabs, family passives and the slot strip live on the Skill Path (P)
     [Test]
-    public void ShieldTreeCanAssignItsSkillBesideTheMainHandTree()
+    public void CharacterTabHasNoWeaponSkills()
     {
-        Session.Progression.AddXp(600);
-        Assert.IsTrue(Session.Inventory.TryAdd(ItemId.GuardShield));
-        inv.Open();
-        inv.ClickSlot(0);
-        ClickButton("invBuildTab");
-        Assert.AreEqual("Tek elli kılıç", Text("buildWeaponTitle"));
-
-        ClickButton("buildSecondaryTree");
-        Assert.AreEqual("Kalkan", Text("buildWeaponTitle"));
-        Assert.AreEqual(DisplayStyle.None, root.Q("buildSkillDash").style.display.value);
-        ClickButton("buildSkillShieldBash");
-        ClickButton("buildAssign4");
-        Assert.AreEqual(Skill.ShieldBash, Session.Progression.Build.ActiveSkill(3));
-
-        ClickButton("buildMainTree");
-        Assert.AreEqual(DisplayStyle.Flex, root.Q("buildSkillDash").style.display.value);
-        Assert.AreEqual(Skill.ShieldBash, Session.Progression.Build.ActiveSkill(3));
-    }
-
-    [Test]
-    public void DualWieldTrainingEnablesTheInventoryOffHandSwordPicker()
-    {
-        var progress = Session.Progression;
-        progress.AddXp(600);
-        for (int i = 0; i < CharacterBuild.FamilyPassiveMastery; i++) progress.Build.AwardMastery();
-        Assert.IsTrue(Session.Inventory.TryAdd(ItemId.IronSword));
-        inv.Open();
-        Assert.AreEqual(DisplayStyle.None, root.Q("invOffHandSword").style.display.value);
-
-        ClickButton("invBuildTab");
-        ClickButton("buildPassiveDualWield");
-        ClickButton("invBagTab");
-        Assert.AreEqual(DisplayStyle.Flex, root.Q("invOffHandSword").style.display.value);
-        ClickButton("invOffHandSword");
-        inv.ClickSlot(0);
-        Assert.AreEqual(ItemId.IronSword, Session.Inventory.Equipped(EquipmentSlot.OffHand)?.Id);
-        Assert.AreEqual(WeaponStyle.DualWield, Session.Inventory.PrimaryStyle);
-        ClickButton("invBuildTab");
-        Assert.AreEqual("Çift kılıç", Text("buildWeaponTitle"));
+        var sheet = root.Q("invBuild");
+        Assert.IsNull(sheet.Q("buildSkillDash"));
+        Assert.IsNull(sheet.Q("buildAssign1"));
+        Assert.IsNull(sheet.Q("buildWeaponTabs"));
+        Assert.IsNull(sheet.Q("buildPassiveDualWield"), "the Dual Wield passive is in the one-handed tree now");
+        Assert.IsNull(sheet.Q("buildPassiveGreatPoise"));
+        CollectionAssert.AreEquivalent(new[] { "buildPassiveVitality", "buildPassiveFootwork", "buildPassiveFocus" },
+            sheet.Q("buildPassive").Children().Select(child => child.name).ToArray());
+        CollectionAssert.AreEquivalent(new[] { "buildStatStrength", "buildStatAgility", "buildStatVitality" },
+            sheet.Q("buildStats").Children().Select(child => child.name).ToArray());
     }
 
     void ClickButton(string name)

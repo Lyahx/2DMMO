@@ -8,9 +8,10 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
-// v1.4 Tasks 2-3: P opens the Skill Path on its style page: seven circles with learned counts, a green dot on the styles worn now,
+// v1.4 Tasks 2-4: P opens the Skill Path on its style page: seven circles with learned counts, a green dot on the styles worn now,
 // Dual Wield locked until its passive. A circle opens the style's tree: nodes at their auto-laid spots, states from the build, a
-// detail panel with the requirement ticks and the Learn button. Esc backs out of a tree, then closes. Same locks as the inventory.
+// detail panel with the requirement ticks and the Learn button, and under it the four shared slots (a learned active node goes to the
+// slot clicked, × empties it). Esc backs out of a tree, then closes. Same locks as the inventory.
 // EditMode: UiLock's clock is stepped by hand (frame).
 public class SkillPathTests
 {
@@ -517,5 +518,132 @@ public class SkillPathTests
         Click(root.Q<Button>("spBack"));
         Assert.IsNull(path.ShownStyle);
         Assert.IsTrue(StylePageShown);
+    }
+
+    Button Assign(int number) => root.Q<Button>("spAssign" + number);
+
+    [Test]
+    public void SelectThenClickASlotAssigns()
+    {
+        Level(2);
+        Assert.IsTrue(Learn(Skill.Dash)); // lands in the first empty slot
+        var build = Session.Progression.Build;
+        Assert.AreEqual(Skill.Dash, build.ActiveSkill(0));
+        path.Open();
+        path.ShowStyle(WeaponStyle.OneHanded);
+        path.Select(SkillTree.Find(Skill.Dash));
+        Assert.IsTrue(Assign(4).enabledSelf, "a learned active node can go to a slot");
+        Assert.AreEqual("4 Boş", Assign(4).text);
+
+        path.ClickSlot(3);
+        Assert.AreEqual(Skill.Dash, build.ActiveSkill(3));
+        Assert.IsNull(build.ActiveSkill(0), "its old slot is empty");
+        Assert.AreEqual("4 Atılma", Assign(4).text);
+        Assert.AreEqual("1 Boş", Assign(1).text);
+        Assert.IsTrue(root.Q<Button>("spClear4").enabledSelf);
+        Assert.IsFalse(root.Q<Button>("spClear1").enabledSelf, "nothing to empty");
+
+        path.ClearSlot(3);
+        Assert.IsNull(build.ActiveSkill(3));
+        Assert.IsTrue(build.Knows(Skill.Dash), "emptying a slot forgets nothing");
+        Assert.AreEqual("4 Boş", Assign(4).text);
+        Assert.IsFalse(root.Q<Button>("spClear4").enabledSelf);
+    }
+
+    [Test]
+    public void SlotButtonsCallClickSlotAndClearSlot()
+    {
+        Level(2);
+        Assert.IsTrue(Learn(Skill.Dash));
+        path.Open();
+        path.ShowStyle(WeaponStyle.OneHanded);
+        path.Select(SkillTree.Find(Skill.Dash));
+        var build = Session.Progression.Build;
+        Click(Assign(2));
+        Assert.AreEqual(Skill.Dash, build.ActiveSkill(1));
+        Assert.IsNull(build.ActiveSkill(0));
+        Click(root.Q<Button>("spClear2"));
+        Assert.IsNull(build.ActiveSkill(1));
+        Assert.AreEqual(4, root.Q("spSlots").childCount);
+    }
+
+    [Test]
+    public void APassiveCannotBeSlotted()
+    {
+        Level(5);
+        for (int i = 0; i < CharacterBuild.FamilyPassiveMastery; i++) Session.Progression.Build.AwardMastery();
+        Assert.IsTrue(Learn(Skill.Dash));
+        Assert.IsTrue(Session.Progression.Build.Learn(PassiveAbility.DualWield, 5));
+        path.Open();
+        path.ShowStyle(WeaponStyle.OneHanded);
+        path.Select(SkillTree.Find(PassiveAbility.DualWield));
+        Assert.IsTrue(SkillTree.Find(PassiveAbility.DualWield).IsLearned(Session.Progression.Build));
+        Assert.IsFalse(Assign(1).enabledSelf);
+        path.ClickSlot(0);
+        Assert.AreEqual(Skill.Dash, Session.Progression.Build.ActiveSkill(0), "the slot is untouched");
+        Assert.IsNull(Session.Progression.Build.ActiveSkill(1));
+    }
+
+    [Test]
+    public void AnUnlearnedSkillCannotBeSlotted()
+    {
+        Level(2);
+        path.Open();
+        path.ShowStyle(WeaponStyle.OneHanded);
+        Assert.AreSame(SkillTree.Find(Skill.Dash), path.Selected, "the root, not learned yet");
+        Assert.IsFalse(Assign(1).enabledSelf);
+        path.ClickSlot(0);
+        Assert.IsNull(Session.Progression.Build.ActiveSkill(0));
+        Assert.IsFalse(Session.Progression.Build.Knows(Skill.Dash));
+    }
+
+    [Test]
+    public void ShieldTreeAssignsBesideTheSwordTree()
+    {
+        Session.Progression.AddXp(600);
+        Wield(ItemId.GuardShield);
+        path.Open();
+        path.ShowStyle(WeaponStyle.Shield);
+        path.LearnSelected(); // the root, ShieldBash
+        var build = Session.Progression.Build;
+        Assert.IsTrue(build.Knows(Skill.ShieldBash));
+        path.ClickSlot(3);
+        Assert.AreEqual(Skill.ShieldBash, build.ActiveSkill(3));
+        Assert.IsNull(build.ActiveSkill(0), "it left the slot it was learned into");
+
+        path.ShowStyle(WeaponStyle.OneHanded);
+        Assert.AreEqual(Skill.ShieldBash, build.ActiveSkill(3), "the slots belong to no style");
+        Assert.AreEqual("4 Kalkan", Assign(4).text);
+    }
+
+    [Test]
+    public void DualWieldLearnedOnThePathOpensTheInventoryOffHandPicker()
+    {
+        Level(6);
+        for (int i = 0; i < CharacterBuild.FamilyPassiveMastery; i++) Session.Progression.Build.AwardMastery();
+        Assert.IsTrue(Learn(Skill.Dash));
+        Assert.IsTrue(Session.Inventory.TryAdd(ItemId.IronSword));
+        inv.Open();
+        Assert.IsFalse(Shown(root.Q("invOffHandSword")));
+        inv.Close();
+        frame++;
+
+        path.Open();
+        path.ShowStyle(WeaponStyle.OneHanded);
+        foreach (var passive in new[] { PassiveAbility.VanguardDiscipline, PassiveAbility.DualWield })
+        {
+            path.Select(SkillTree.Find(passive));
+            path.LearnSelected();
+        }
+        Assert.IsTrue(Session.Progression.Build.Knows(PassiveAbility.DualWield));
+        path.Close();
+        frame++;
+
+        inv.Open();
+        Assert.IsTrue(Shown(root.Q("invOffHandSword")));
+        Click(root.Q<Button>("invOffHandSword"));
+        inv.ClickSlot(0);
+        Assert.AreEqual(ItemId.IronSword, Session.Inventory.Equipped(EquipmentSlot.OffHand)?.Id);
+        Assert.AreEqual(WeaponStyle.DualWield, Session.Inventory.PrimaryStyle);
     }
 }

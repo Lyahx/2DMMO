@@ -59,6 +59,7 @@
             </ui:VisualElement>
             <ui:Label name="bossName" text="Ağaç Koruyucu" class="hud-boss-name" picking-mode="Ignore" />
         </ui:VisualElement>
+        <ui:Label name="hudSkillPoints" class="hud-key hud-skillpoints" picking-mode="Ignore" />
         <ui:Label name="levelUp" class="hud-key hud-levelup" picking-mode="Ignore" />
         <ui:Label name="reward" class="hud-key hud-levelup hud-reward" picking-mode="Ignore" />
         <ui:Label name="warning" class="hud-key hud-warning" picking-mode="Ignore" />
@@ -117,31 +118,10 @@
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:VisualElement name="invBuild" class="build-sheet" picking-mode="Ignore">
-                    <ui:VisualElement class="build-columns" picking-mode="Ignore">
-                        <ui:VisualElement class="build-column" picking-mode="Ignore">
-                            <ui:Label name="buildStatPoints" class="build-heading" picking-mode="Ignore" />
-                            <ui:VisualElement name="buildStats" picking-mode="Ignore" />
-                            <ui:Label text="Genel ağaç" class="build-heading build-section" picking-mode="Ignore" />
-                            <ui:VisualElement name="buildPassive" picking-mode="Ignore" />
-                        </ui:VisualElement>
-                        <ui:VisualElement class="build-column build-weapon" picking-mode="Ignore">
-                            <ui:Label name="buildSkillPoints" class="build-heading" picking-mode="Ignore" />
-                            <ui:VisualElement name="buildWeaponTabs" class="build-weapon-tabs" picking-mode="Ignore">
-                                <ui:Button name="buildMainTree" text="Ana el" focusable="false" class="menu-item build-weapon-tab" />
-                                <ui:Button name="buildSecondaryTree" text="İkinci el" focusable="false" class="menu-item build-weapon-tab" />
-                            </ui:VisualElement>
-                            <ui:Label name="buildWeaponTitle" class="build-heading" picking-mode="Ignore" />
-                            <ui:Label name="buildMastery" class="build-note" picking-mode="Ignore" />
-                            <ui:ScrollView name="buildWeaponList" class="build-weapon-list" mode="Vertical" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Auto">
-                                <ui:Label text="Aktifler" class="build-heading build-section" picking-mode="Ignore" />
-                                <ui:VisualElement name="buildSkills" picking-mode="Ignore" />
-                                <ui:Label text="Pasifler" class="build-heading build-section" picking-mode="Ignore" />
-                                <ui:VisualElement name="buildFamilyPassives" picking-mode="Ignore" />
-                            </ui:ScrollView>
-                        </ui:VisualElement>
-                    </ui:VisualElement>
-                    <ui:Label name="buildAssignmentHint" class="build-note build-assignment-hint" picking-mode="Ignore" />
-                    <ui:VisualElement name="buildAssignments" class="build-assignments" picking-mode="Ignore" />
+                    <ui:Label name="buildStatPoints" class="build-heading" picking-mode="Ignore" />
+                    <ui:VisualElement name="buildStats" picking-mode="Ignore" />
+                    <ui:Label name="buildSkillPoints" class="build-heading build-section" picking-mode="Ignore" />
+                    <ui:VisualElement name="buildPassive" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="invTip" class="inv-tip" picking-mode="Ignore">
@@ -176,6 +156,8 @@
                             <ui:Button name="spLearn" text="Öğren (1 puan)" focusable="false" class="menu-item sp-learn" />
                         </ui:VisualElement>
                     </ui:VisualElement>
+                    <ui:Label name="spSlotHint" class="build-note sp-slot-hint" picking-mode="Ignore" />
+                    <ui:VisualElement name="spSlots" class="sp-slots" picking-mode="Ignore" />
                 </ui:VisualElement>
                 <ui:Label name="spPoints" class="build-note sp-points" picking-mode="Ignore" />
             </ui:VisualElement>

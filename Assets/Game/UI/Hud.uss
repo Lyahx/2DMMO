@@ -171,6 +171,17 @@
     visibility: hidden;
 }
 
+/* v1.4: "P · N puan" right of the skill bar while a skill point is unspent (the bar is 156 px wide, centred); Hud shows it only then. */
+.hud-skillpoints {
+    left: 50%;
+    right: auto;
+    bottom: 12px;
+    margin-left: 84px;
+    font-size: 8px;
+    color: rgb(255, 214, 120);
+    visibility: hidden;
+}
+
 /* Stage 5a: "Kaydedildi" in the bottom right corner after a save; Hud shows it for SavedSeconds. */
 .hud-saved {
     right: 8px;
@@ -401,35 +412,6 @@
     display: none;
 }
 
-.build-columns {
-    flex-direction: row;
-}
-
-.build-column {
-    flex-grow: 1;
-    flex-basis: 0;
-    min-width: 0;
-}
-
-.build-weapon {
-    margin-left: 8px;
-    padding-left: 6px;
-    border-left-width: 1px;
-    border-left-color: rgb(67, 77, 111);
-}
-
-.build-weapon-tabs {
-    display: none;
-    flex-direction: row;
-    margin-bottom: 2px;
-}
-
-.build-weapon-tab {
-    flex-grow: 1;
-    padding: 1px 2px;
-    font-size: 8px;
-}
-
 .build-heading,
 .build-note {
     margin: 0;
@@ -455,12 +437,6 @@
     font-size: 9px;
 }
 
-.build-dependent {
-    margin-left: 8px;
-    border-left-width: 1px;
-    border-left-color: rgb(91, 105, 149);
-}
-
 .build-item-title,
 .build-item .build-note {
     align-self: stretch;
@@ -473,37 +449,6 @@
 
 .build-item:disabled .build-note {
     color: rgb(130, 140, 158);
-}
-
-.build-assignment-hint {
-    margin-top: 5px;
-    margin-bottom: 2px;
-}
-
-.build-assignments,
-.build-slot {
-    flex-direction: row;
-}
-
-.build-slot {
-    flex-grow: 1;
-    flex-basis: 0;
-    min-width: 0;
-    margin-right: 2px;
-    background-color: rgb(39, 46, 66);
-}
-
-.build-key,
-.build-clear {
-    padding: 1px 2px;
-    font-size: 8px;
-}
-
-.build-key {
-    flex-grow: 1;
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 .inv-left {
@@ -874,28 +819,6 @@
 
 .hud-weapon-inactive { opacity: 0.38; }
 
-.build-weapon-list {
-    max-height: 210px;
-    min-height: 0;
-    margin-top: 2px;
-}
-
-.build-weapon-list .unity-scroll-view__content-container {
-    padding-right: 3px;
-}
-
-.build-item--skill-glyph {
-    padding-left: 17px;
-}
-
-.build-skill-glyph {
-    position: absolute;
-    left: 2px;
-    top: 3px;
-    width: 12px;
-    height: 12px;
-}
-
 /* v1.4: the Skill Path on P (SkillPathPanel): one row of seven style circles, a green dot on the styles held now, Dual Wield dimmed while locked. */
 .sp-panel {
     min-width: 386px; /* as wide as a tree page, so the frame does not jump between the pages */
@@ -1247,4 +1170,45 @@
 
 .sp-learn:disabled {
     border-color: rgb(120, 120, 130);
+}
+
+/* v1.4: the four shared skill slots under a tree (SkillPathPanel): "1 Atılma" with the skill's icon, and a × that empties the slot. */
+.sp-slot-hint {
+    margin-top: 5px;
+    margin-bottom: 2px;
+}
+
+.sp-slots,
+.sp-slot {
+    flex-direction: row;
+}
+
+.sp-slot {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    margin-right: 2px;
+    background-color: rgb(39, 46, 66);
+}
+
+.sp-key,
+.sp-clear {
+    padding: 1px 2px;
+    font-size: 8px;
+}
+
+.sp-key {
+    flex-grow: 1;
+    min-width: 0;
+    padding-left: 14px; /* room for the icon, so names line up with or without one */
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.sp-key-glyph {
+    position: absolute;
+    left: 2px;
+    top: 1px;
+    width: 10px;
+    height: 10px;
 }
