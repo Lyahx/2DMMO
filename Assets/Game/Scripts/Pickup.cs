@@ -46,8 +46,8 @@ public class Pickup : MonoBehaviour
         if (foe is Foe defeated && Loot.RollEquipment(defeated, EquipmentDice) is ItemInstance gear)
             SpawnInstance(at, 0, gear, hero);
         if (foe is Foe slain && slain != Foe.Boss && Loot.RollRareMaterial(slain, EquipmentDice) is ItemId material)
-            Spawn(at, 0, material, hero);
-        if (foe is Foe elite && Crafting.RollMasterRecipe(elite, EquipmentDice) is RecipeId recipe) // last draw: the seeded rolls above keep their sequence
+            Spawn(at, 0, material, hero); // after the gear: the seeded rolls above keep their sequence
+        if (foe is Foe elite && Crafting.RollMasterRecipe(elite, EquipmentDice) is RecipeId recipe) // last draw, for the same reason
         {
             Session.Crafts.Teach(recipe); // learnt on the spot, never an item
             var hud = FindAnyObjectByType<Hud>();

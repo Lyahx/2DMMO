@@ -30,6 +30,20 @@ public class CharacterBuildTests
         Assert.That(Stats.RequiredStrength(ItemId.ForestSword), Is.EqualTo(4));
     }
 
+    // v1.6 Task 6 fix: crafted weapons keep the stat requirements of the weapon they look like (Items.WornAs).
+    [TestCase(ItemId.CopperSword, ItemId.SteelSword)]
+    [TestCase(ItemId.CopperGreatsword, ItemId.GuardGreatsword)]
+    [TestCase(ItemId.CopperKatana, ItemId.GuardKatana)]
+    [TestCase(ItemId.CopperRapier, ItemId.GuardRapier)]
+    [TestCase(ItemId.CopperDagger, ItemId.GuardDagger)]
+    [TestCase(ItemId.GroveFang, ItemId.ForestSword)]
+    public void CraftedWeaponsKeepTheirTwinsRequirements(ItemId crafted, ItemId twin)
+    {
+        Assert.That(Stats.RequiredStrength(twin) + Stats.RequiredAgility(twin), Is.Positive, "the twin has a gate");
+        Assert.AreEqual(Stats.RequiredStrength(twin), Stats.RequiredStrength(crafted), "strength");
+        Assert.AreEqual(Stats.RequiredAgility(twin), Stats.RequiredAgility(crafted), "agility");
+    }
+
     [Test]
     public void GuardBreakRequiresSpinAndMasteryAndCanMoveToTheFourthSlot()
     {

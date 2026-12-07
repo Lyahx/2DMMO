@@ -38,4 +38,18 @@ public class TrainingTests
         Assert.IsNull(build.ActiveSkill(0));
         Assert.AreEqual(1, build.Mastery);
     }
+
+    // v1.6 Task 6 fix: a crafted greatsword is as restricted as the Guard one.
+    [TestCase(ItemId.GuardGreatsword)]
+    [TestCase(ItemId.CopperGreatsword)]
+    public void RespecRefusedWithARestrictedGreatsword(ItemId sword)
+    {
+        Session.Progression.AddXp(100);
+        Assert.IsTrue(Session.Progression.Build.Spend(HeroAttribute.Strength, 2));
+        Session.AddGold(Tuning.RespecPrice);
+        Assert.IsTrue(Session.Inventory.TryAdd(sword));
+        Assert.IsTrue(Session.Inventory.Equip(0));
+        Assert.AreEqual(RespecResult.WeaponEquipped, Training.Respec());
+        Assert.AreEqual(Tuning.RespecPrice, Session.Gold, "nothing paid");
+    }
 }

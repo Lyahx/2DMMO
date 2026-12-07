@@ -83,7 +83,8 @@ namespace Game.Rules
         public static int AttackSpeed(Inventory inventory) => Math.Min(Tuning.MaxGearPercent, Sum(inventory, item => item.AttackSpeed));
         public static int HealthRegen(Inventory inventory) => Sum(inventory, item => item.HealthRegen);
 
-        public static int RequiredStrength(ItemId item) => item switch
+        // Crafted weapons keep the gates of the weapon they look like (Items.WornAs); Training and the item tooltips follow.
+        public static int RequiredStrength(ItemId item) => Items.WornAs(item) switch
         {
             ItemId.SteelSword => 2,
             ItemId.ForestSword => 4,
@@ -91,7 +92,7 @@ namespace Game.Rules
             _ => 0,
         };
 
-        public static int RequiredAgility(ItemId item) => item switch
+        public static int RequiredAgility(ItemId item) => Items.WornAs(item) switch
         {
             ItemId.GuardKatana => 5,
             ItemId.GuardRapier => 4,
