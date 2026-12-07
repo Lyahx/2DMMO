@@ -121,7 +121,7 @@ namespace Game.Rules
 
         /// <summary>
         /// Checks, then crafts: the inputs and the guide are spent, the item (or ingots) lands in the bag and the skill grows.
-        /// Dice order: failure (equipment only), rarity, the equipment roll, skill gain. A failure keeps the gain but makes nothing.
+        /// Dice order: failure (equipment only), rarity, the equipment roll, skill gain (once per ingot in a batch). A failure keeps the gain but makes nothing.
         /// </summary>
         public static CraftOutcome Craft(RecipeId id, int count, ItemId? guide, Random dice)
         {
@@ -148,9 +148,10 @@ namespace Game.Rules
             if (made is ItemInstance item && !Session.Inventory.TryAdd(item, madeCount)) return new CraftOutcome(CraftResult.InventoryFull);
             foreach (var take in Takes(recipe, count, guide)) Session.Inventory.Remove(take.Key, take.Value);
 
-            int gain = Gain(Color(recipe.Level, skill), dice);
-            crafts.AddSkill(recipe.Profession, gain);
-            gain = crafts.Skill(recipe.Profession) - skill;
+            // an ingot batch earns per ingot, and the colour can change part-way; the outcome reports the real skill change
+            for (int i = recipe.IsSmelt ? count : 1; i > 0; i--)
+                crafts.AddSkill(recipe.Profession, Gain(Color(recipe.Level, crafts.Skill(recipe.Profession)), dice));
+            int gain = crafts.Skill(recipe.Profession) - skill;
             return made == null ? new CraftOutcome(CraftResult.Failed, null, 0, gain) : new CraftOutcome(CraftResult.Ok, made, madeCount, gain);
         }
 

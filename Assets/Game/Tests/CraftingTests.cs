@@ -202,8 +202,19 @@ public class CraftingTests
         Assert.AreEqual(3, Session.Inventory.Count(ItemId.CopperIngot));
         Assert.AreEqual(0, Session.Inventory.Count(ItemId.CopperOre));
         Assert.AreEqual(ItemId.CopperIngot, outcome.Made?.Id);
-        Assert.AreEqual((3, 1), (outcome.Count, outcome.Gain), "one skill point for the whole batch");
-        Assert.AreEqual(2, Session.Crafts.Skill(Profession.Smithing));
+        Assert.AreEqual((3, 3), (outcome.Count, outcome.Gain), "each ingot teaches");
+        Assert.AreEqual(4, Session.Crafts.Skill(Profession.Smithing));
+    }
+
+    [Test]
+    public void SmeltBatchChangesColourPartWay()
+    {
+        Smith(29); // ingot L1: green until 30, gray from 31
+        Stock((ItemId.CopperOre, 8));
+        var outcome = Crafting.Craft(RecipeId.CopperIngot, 4, null, new FixedDice(0)); // 0 gains on green
+        Assert.AreEqual((CraftResult.Ok, 4, 2), (outcome.Result, outcome.Count, outcome.Gain), "the first two gain, the gray ones do not");
+        Assert.AreEqual(31, Session.Crafts.Skill(Profession.Smithing));
+        Assert.AreEqual(4, Session.Inventory.Count(ItemId.CopperIngot));
     }
 
     [Test]
@@ -371,6 +382,16 @@ public class CraftingTests
 
         Session.Crafts.Teach(RecipeId.GroveFang);
         Assert.IsNull(Crafting.RollMasterRecipe(Foe.Rootbreaker, new FixedDice(0)), "already taught");
+    }
+
+    [Test]
+    public void MasterRecipeDrawsNoDiceWhenItReturnsNull()
+    {
+        // SeqDice() has nothing to give: any draw would throw
+        Assert.IsNull(Crafting.RollMasterRecipe(Foe.Glasshorn, new SeqDice()), "a floor-2 elite");
+        Assert.IsNull(Crafting.RollMasterRecipe(Foe.AlphaWolf, new SeqDice()), "not an elite");
+        Session.Crafts.Teach(RecipeId.GroveFang);
+        Assert.IsNull(Crafting.RollMasterRecipe(Foe.Rootbreaker, new SeqDice()), "already taught");
     }
 
     // ---- Save ----
