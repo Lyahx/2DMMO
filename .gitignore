@@ -25,3 +25,4 @@ __pycache__/
 
 # Test runner output (regenerated each run)
 .superpowers/sdd/*/last_test.json
+.superpowers/brainstorm/
