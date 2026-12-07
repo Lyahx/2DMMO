@@ -192,6 +192,11 @@ namespace Game.Rules
         public const float CraftSeconds = 2.5f, SmeltSecondsEach = 1f; // one piece at the anvil; each ingot at the smelter
         public const double CraftPrimaryScale = 1.15;  // a crafted piece's primary stat vs the guard piece it looks like (rounded up)
         public const double MasterRecipeChance = 0.08; // a floor-1 elite's chance to drop a master recipe
+        public const int CraftColorStep = 10;          // skill points per difficulty colour: orange below L+10, yellow below L+20, green below L+30, then gray
+        public const double CraftFailOrange = 0.30, CraftFailYellow = 0.12, CraftFailGreen = 0.04; // an ingot never fails; gray never fails
+        public const double CraftGreenGain = 0.5;      // a green craft teaches +1 this often (orange and yellow always, gray never)
+        // A craft's rarity roll: below the first pair is Common, below the second Uncommon, below the third Rare, else Epic; each slides linearly from skill 1 to ProfessionSkillMax.
+        public const double CommonBelowAt1 = 0.60, CommonBelowAtMax = 0.20, UncommonBelowAt1 = 0.90, UncommonBelowAtMax = 0.60, RareBelowAt1 = 0.985, RareBelowAtMax = 0.90;
         public const float WarnSeconds = 1.5f;        // a short HUD warning ("Envanter dolu")
         public const float SavedSeconds = 1.5f;       // the HUD's "Kaydedildi" in the corner after a save
         public const float DeathScreenSeconds = 2.5f; // real seconds of "Yenildin" before the travel to town
