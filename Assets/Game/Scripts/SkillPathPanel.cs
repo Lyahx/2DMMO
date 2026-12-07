@@ -221,12 +221,15 @@ public class SkillPathPanel : MonoBehaviour
         Refresh();
     }
 
-    /// <summary>Spends a point on the selected node when SkillTree allows it.</summary>
+    /// <summary>Spends a point on the selected node when SkillTree allows it; a learn refreshes the hero's stats and saves, as the Character tab did.</summary>
     public void LearnSelected()
     {
         if (Selected == null) return;
         var progress = Session.Progression;
-        if (SkillTree.Learn(Selected, progress.Build, Session.Inventory, progress.Level)) Refresh();
+        if (!SkillTree.Learn(Selected, progress.Build, Session.Inventory, progress.Level)) return;
+        hero.RefreshStats();
+        SaveGame.Save();
+        Refresh();
     }
 
     /// <summary>Puts the selected node's skill in the slot. A passive, or a skill not learned yet, changes nothing.</summary>

@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using Game.Rules;
@@ -645,5 +646,44 @@ public class SkillPathTests
         inv.ClickSlot(0);
         Assert.AreEqual(ItemId.IronSword, Session.Inventory.Equipped(EquipmentSlot.OffHand)?.Id);
         Assert.AreEqual(WeaponStyle.DualWield, Session.Inventory.PrimaryStyle);
+    }
+
+    // a learn writes the slot (the Character tab did), a refused one writes nothing; the slot is a temp folder, never persistentDataPath
+    [Test]
+    public void ALearnSavesAndARefusedLearnDoesNot()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "2dmmo-skillpath-tests-" + System.Guid.NewGuid().ToString("N"));
+        var realScene = SaveGame.ActiveScene;
+        bool hadLast = PlayerPrefs.HasKey(SaveGame.LastSlotKey);
+        int last = PlayerPrefs.GetInt(SaveGame.LastSlotKey);
+        SaveGame.Slots = new SaveSlots(dir);
+        SaveGame.ActiveScene = () => Session.Kat1;
+        Session.Slot = 1;
+        try
+        {
+            Level(2);
+            path.Open();
+            path.ShowStyle(WeaponStyle.OneHanded);
+            path.Select(SkillTree.Find(Skill.Spin)); // level 4 and Dash first: refused
+            path.LearnSelected();
+            Assert.IsFalse(Session.Progression.Build.Knows(Skill.Spin));
+            Assert.AreEqual(SlotState.Empty, SaveGame.Slots.Read(1, out _), "a refused learn saves nothing");
+
+            path.Select(SkillTree.Find(Skill.Dash));
+            path.LearnSelected();
+            Assert.IsTrue(Session.Progression.Build.Knows(Skill.Dash));
+            Assert.AreEqual(SlotState.Ok, SaveGame.Slots.Read(1, out var data), "the learn wrote the slot");
+            Assert.AreNotEqual(0, data.Build.Learned & (1 << (int)Skill.Dash));
+        }
+        finally
+        {
+            Session.Slot = null;
+            SaveGame.Slots = null;
+            SaveGame.ActiveScene = realScene;
+            if (hadLast) PlayerPrefs.SetInt(SaveGame.LastSlotKey, last);
+            else PlayerPrefs.DeleteKey(SaveGame.LastSlotKey);
+            PlayerPrefs.Save();
+            if (Directory.Exists(dir)) Directory.Delete(dir, true);
+        }
     }
 }
