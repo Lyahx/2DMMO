@@ -75,6 +75,14 @@ namespace Game.Rules
         public static Quests Quests { get; private set; } = new Quests();
         public static MapExploration Exploration { get; private set; } = new MapExploration();
 
+        static int _gatherSkill = 1;
+        /// <summary>Gathering skill, 1..Tuning.GatherSkillMax. Out of range is clamped, so a save never holds a value its own check refuses.</summary>
+        public static int GatherSkill
+        {
+            get => _gatherSkill;
+            set => _gatherSkill = Math.Clamp(value, 1, Tuning.GatherSkillMax);
+        }
+
         /// <summary>The save slot (1-3) this run writes to; null: an unsaved run (Play started straight in Kat1 or the Diorama).</summary>
         public static int? Slot { get; set; }
         /// <summary>The town opens on the title screen (with no slot loaded): true as a run starts and when the Esc menu goes
@@ -108,6 +116,7 @@ namespace Game.Rules
                 Level = Progression.Level, Xp = Progression.Xp, Gold = Gold, Potions = Potions.Count,
                 Build = Progression.Build.Snapshot(),
                 Exploration = Exploration.Snapshot(),
+                Gathering = GatherSkill,
                 Slots = slots, Weapon = SaveData.Name(Inventory.Weapon), Armor = SaveData.Name(Inventory.Armor), Equipment = equipment.ToArray(),
                 Quest = Quests.Index, QuestAccepted = Quests.Accepted, Slimes = Quests.Slimes,
                 BossDefeated = BossDefeated, DesertGuardianDefeated = DesertGuardianDefeated,
@@ -139,6 +148,8 @@ namespace Game.Rules
             Progression = new Progression(data.Level, data.Xp, build);
             Quests = new Quests(data.Quest, data.QuestAccepted, data.Slimes);
             Exploration = exploration;
+            GatherSkill = data.Gathering; // 0: a save from before gathering, the clamp makes it 1
+            Gathering.ResetSpots();
             Potions = new PotionBag(data.Potions);
             Gold = data.Gold;
             BossDefeated = data.BossDefeated;
@@ -185,6 +196,8 @@ namespace Game.Rules
             Progression = new Progression();
             Quests = new Quests();
             Exploration = new MapExploration();
+            GatherSkill = 1;
+            Gathering.ResetSpots();
             Slot = null;
             Scene = null;
             PlayTime = 0;

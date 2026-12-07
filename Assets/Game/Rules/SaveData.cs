@@ -90,6 +90,7 @@ namespace Game.Rules
         [DataMember(EmitDefaultValue = false)] public WornItemData[] Equipment;
         [DataMember(EmitDefaultValue = false)] public BuildSnapshot Build;
         [DataMember(EmitDefaultValue = false)] public MapExplorationData[] Exploration;
+        [DataMember(EmitDefaultValue = false)] public int Gathering;  // gather skill; 0 (no field) reads as 1
         [DataMember(IsRequired = true)] public int Quest;       // Quests' raw state: first quest not handed in,
         [DataMember(IsRequired = true)] public bool QuestAccepted; // whether it was accepted,
         [DataMember(IsRequired = true)] public int Slimes;      // and slimes killed for the hunt
@@ -112,6 +113,7 @@ namespace Game.Rules
             if (Version < 1 || Version > CurrentVersion) return false;
             if (Level < 1 || Level > Tuning.MaxLevel || Xp < 0 || Gold < 0 || Potions < 0 || HeroHp < 1) return false;
             if (float.IsNaN(PlayTime) || float.IsInfinity(PlayTime) || PlayTime < 0) return false;
+            if (Gathering < 0 || Gathering > Tuning.GatherSkillMax) return false;
             if (Quest < 0 || Quest > Enum.GetValues(typeof(QuestId)).Length || Slimes < 0) return false;
             if (Slots == null || Slots.Length != Tuning.InventorySlots || !Session.Places.Contains(Scene)) return false;
             bool hasDesertProgress = Scene == Session.Kat2 || DesertGuardianDefeated ||

@@ -179,6 +179,11 @@ namespace Game.Rules
         public const float PickupHopTime = 0.35f;     // ...along an arc this long
         public const float PickupFxSeconds = 0.3f;    // the sparkle as it is picked up
         public const double EliteMaterialChance = 0.6, AlphaMaterialChance = 0.5, BossMaterialChance = 1.0; // the rare material of an elite, the alpha wolf, a floor boss (v1.5)
+        // Gathering (v1.5): ore and herb nodes train the gather skill, 1..GatherSkillMax.
+        public const int GatherSkillMax = 100;
+        public const float GatherTimeSlow = 3f, GatherTimeFast = 1.5f; // seconds a gather takes at skill 1 and at the maximum, linear between
+        public const float GatherRespawn = 240f;      // a used node comes back after this many Time.time seconds
+        public const int GatherGainWindow = 30;       // a gather trains the skill (+1) while it is below node level + this
         public const float WarnSeconds = 1.5f;        // a short HUD warning ("Envanter dolu")
         public const float SavedSeconds = 1.5f;       // the HUD's "Kaydedildi" in the corner after a save
         public const float DeathScreenSeconds = 2.5f; // real seconds of "Yenildin" before the travel to town
