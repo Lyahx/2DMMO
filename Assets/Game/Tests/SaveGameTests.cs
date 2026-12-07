@@ -398,6 +398,18 @@ public class SaveGameTests
         Session.Slot = 1;
         SaveGame.Tick(5f);
         SaveGame.Tick(0.5f);
-        Assert.AreEqual(5.5f, Session.PlayTime, 1e-5f);
+        Assert.AreEqual(5f, Session.PlayTime, "whole seconds only");
+        SaveGame.Tick(0.5f);
+        Assert.AreEqual(6f, Session.PlayTime, "the carried half second");
+    }
+
+    // final review: at 1000 fps a float total stops growing after ~18 h; whole seconds keep it exact.
+    [Test]
+    public void TinyFramesStillCountOnALongPlayTime()
+    {
+        Session.Slot = 1;
+        Session.PlayTime = 100000f;
+        for (int i = 0; i < 1000; i++) SaveGame.Tick(0.001f);
+        Assert.AreEqual(100001f, Session.PlayTime);
     }
 }

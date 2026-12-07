@@ -23,7 +23,7 @@ namespace Game.Rules
         };
 
         public static PotionBag Potions { get; private set; } = new PotionBag();
-        // Floor 1: the boss stays dead (its door open), the chest stays open.
+        // Progress, set once for good: a beaten floor boss's door stays open (the boss itself comes back, BossRespawn); the chest stays open.
         public static bool BossDefeated { get; set; }
         public static bool DesertGuardianDefeated { get; set; }
         public static bool FrostGuardianDefeated { get; set; }
@@ -95,8 +95,21 @@ namespace Game.Rules
         public static bool ShowTitle { get; set; }
         /// <summary>The scene the hero is in, where a loaded save returns to.</summary>
         public static string Scene { get; set; }
-        /// <summary>Seconds played, for the slot list.</summary>
+        /// <summary>Seconds played, for the slot list and the bosses' respawn clock. Whole seconds while playing (AddPlayTime).</summary>
         public static float PlayTime { get; set; }
+        static double _playCarry; // played time under a second, not on PlayTime yet
+
+        /// <summary>
+        /// Adds a frame's real time. Only whole seconds reach the float PlayTime, so a tiny frame time never rounds away on a
+        /// large total (exact up to 2^24 s, ~194 days).
+        /// </summary>
+        public static void AddPlayTime(float dt)
+        {
+            _playCarry += dt;
+            double whole = Math.Floor(_playCarry);
+            PlayTime += (float)whole;
+            _playCarry -= whole;
+        }
         static int? _pendingHeroHp;
 
         /// <summary>The loaded save's hero health, once: the first spawn after loading takes it, later ones start full.</summary>
@@ -211,6 +224,7 @@ namespace Game.Rules
             Slot = null;
             Scene = null;
             PlayTime = 0;
+            _playCarry = 0;
             _pendingHeroHp = null;
         }
     }

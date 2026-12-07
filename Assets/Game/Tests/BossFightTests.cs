@@ -728,6 +728,22 @@ public class BossFightTests
         Assert.IsTrue(boss.Fighting, "it fights again");
     }
 
+    // plan focus 2: a hero already standing in the arena when the tree comes back starts the fight through the arena alone.
+    [Test]
+    public void RevivalWithTheHeroInsideTheArenaStartsTheFight()
+    {
+        MakeArena();
+        now = 0f;
+        Kill();
+        PlaceHero(Inside);
+        Step(10);
+        Assert.IsFalse(arena.Closed, "waiting: open");
+        now = Tuning.BossRespawnSeconds;
+        Step(2); // the boss revives on its Tick, the arena sees it Idle on the next
+        Assert.IsTrue(boss.Fighting);
+        Assert.IsTrue(arena.Closed, "the wall shuts behind the hero");
+    }
+
     [TestCase(0.49, 1)]
     [TestCase(0.51, 0)]
     public void RepeatKillGivesNoSwordAndHalfHeart(double roll, int hearts)

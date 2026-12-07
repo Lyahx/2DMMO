@@ -218,6 +218,8 @@ public sealed class DesertGuardianPatternTests
         Assert.That(boss.Alive, Is.True);
         Assert.That(boss.Health.Current, Is.EqualTo(DesertGuardian.MaximumHp));
         Assert.That(bossObject.GetComponent<BoxCollider>().enabled, Is.True);
+        Assert.That(typeof(DesertGuardian).GetField("hurt", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(boss),
+            Is.EqualTo(0f), "not stuck in the killing blow's hurt frame");
         boss.Tick(.02f);
         Assert.That(boss.Fighting, Is.True, "it fights again");
     }

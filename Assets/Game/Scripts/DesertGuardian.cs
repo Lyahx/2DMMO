@@ -99,6 +99,7 @@ public sealed class DesertGuardian : MonoBehaviour, IHittable
         Enter(Phase.Idle);
         pattern = 0;
         echoPending = false;
+        hurt = 0f;
     }
 
     public int TakeHit(HitInfo hit)

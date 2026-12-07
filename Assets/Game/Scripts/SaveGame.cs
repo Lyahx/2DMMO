@@ -85,6 +85,6 @@ public static class SaveGame
     /// <summary>Real time played, counted only while a slot is loaded. The scene's hero calls it every frame.</summary>
     public static void Tick(float realDt)
     {
-        if (Session.Slot != null) Session.PlayTime += realDt;
+        if (Session.Slot != null) Session.AddPlayTime(realDt);
     }
 }
