@@ -208,20 +208,107 @@ public class InventoryTests
 
     // review focus 2: the steel sword's +5 is the attack at once, the iron sword goes back to that slot
     [Test]
-    public void ClickingAWeaponWearsItAndTheAttackChangesAtOnce()
+    public void WeaponNeedsStrengthThenWearsAndChangesAttackAtOnce()
     {
         Assert.IsTrue(Session.Inventory.TryAdd(ItemId.SteelSword));
         inv.Open();
         Assert.AreEqual("Saldırı 10", Text("invAttack"));
         inv.ClickSlot(0);
+        Assert.AreEqual(ItemId.IronSword, Session.Inventory.Weapon);
+        Assert.AreEqual(ItemId.SteelSword, Session.Inventory[0]?.Item);
+        Assert.AreEqual("2 Güç gerekiyor", hud.Warning);
+
+        Session.Progression.AddXp(100);
+        Assert.IsTrue(Session.Progression.Build.Spend(HeroAttribute.Strength, Session.Progression.Level));
+        Assert.IsTrue(Session.Progression.Build.Spend(HeroAttribute.Strength, Session.Progression.Level));
+        inv.ClickSlot(0);
         Assert.AreEqual(ItemId.SteelSword, Session.Inventory.Weapon);
         Assert.AreEqual(ItemId.IronSword, Session.Inventory[0]?.Item, "the old sword goes to the clicked slot");
-        Assert.AreEqual(15, Stats.Attack(Session.Progression, Session.Inventory));
-        Assert.AreEqual("Saldırı 15", Text("invAttack"));
+        Assert.AreEqual(19, Stats.Attack(Session.Progression, Session.Inventory));
+        Assert.AreEqual("Saldırı 19", Text("invAttack"));
         Assert.AreSame(fx.items[(int)ItemId.SteelSword], Icon(root.Q("invWeapon")));
         Assert.AreSame(fx.items[(int)ItemId.IronSword], Icon(Slot(0)));
         CollectionAssert.AreEqual(new[] { SfxId.Equip }, ear.Heard);
         Assert.AreEqual(3, Total());
+    }
+
+    [Test]
+    public void CharacterTabSpendsLearnsAndMovesASkillToTheFourthSlot()
+    {
+        Session.Progression.AddXp(300);
+        inv.Open();
+        ClickButton("invBuildTab");
+        Assert.AreEqual(DisplayStyle.Flex, root.Q("invBuild").style.display.value);
+        Assert.AreEqual(DisplayStyle.None, root.Q("invBag").style.display.value);
+        Assert.IsFalse(root.Q<Button>("buildSkillGuardBreak").enabledSelf);
+
+        ClickButton("buildStatVitality");
+        Assert.AreEqual(1, Session.Progression.Build.Attribute(HeroAttribute.Vitality));
+        Assert.AreEqual(Tuning.HeroMaxHp + 2 * Tuning.HpPerLevel + 5, combat.Health.Max);
+        ClickButton("buildPassiveVitality");
+        Assert.AreEqual(Tuning.HeroMaxHp + 2 * Tuning.HpPerLevel + 20, combat.Health.Max);
+        ClickButton("buildSkillDash");
+        ClickButton("buildAssign4");
+        Assert.IsNull(Session.Progression.Build.ActiveSkill(0));
+        Assert.AreEqual(Skill.Dash, Session.Progression.Build.ActiveSkill(3));
+        ClickButton("buildClear4");
+        Assert.IsNull(Session.Progression.Build.ActiveSkill(3));
+        Assert.IsTrue(Session.Progression.Build.Knows(Skill.Dash));
+        ClickButton("invBagTab");
+        Assert.AreEqual(DisplayStyle.Flex, root.Q("invBag").style.display.value);
+    }
+
+    [Test]
+    public void ShieldTreeCanAssignItsSkillBesideTheMainHandTree()
+    {
+        Session.Progression.AddXp(600);
+        Assert.IsTrue(Session.Inventory.TryAdd(ItemId.GuardShield));
+        inv.Open();
+        inv.ClickSlot(0);
+        ClickButton("invBuildTab");
+        Assert.AreEqual("Tek elli kılıç", Text("buildWeaponTitle"));
+
+        ClickButton("buildSecondaryTree");
+        Assert.AreEqual("Kalkan", Text("buildWeaponTitle"));
+        Assert.AreEqual(DisplayStyle.None, root.Q("buildSkillDash").style.display.value);
+        ClickButton("buildSkillShieldBash");
+        ClickButton("buildAssign4");
+        Assert.AreEqual(Skill.ShieldBash, Session.Progression.Build.ActiveSkill(3));
+
+        ClickButton("buildMainTree");
+        Assert.AreEqual(DisplayStyle.Flex, root.Q("buildSkillDash").style.display.value);
+        Assert.AreEqual(Skill.ShieldBash, Session.Progression.Build.ActiveSkill(3));
+    }
+
+    [Test]
+    public void DualWieldTrainingEnablesTheInventoryOffHandSwordPicker()
+    {
+        var progress = Session.Progression;
+        progress.AddXp(600);
+        for (int i = 0; i < CharacterBuild.FamilyPassiveMastery; i++) progress.Build.AwardMastery();
+        Assert.IsTrue(Session.Inventory.TryAdd(ItemId.IronSword));
+        inv.Open();
+        Assert.AreEqual(DisplayStyle.None, root.Q("invOffHandSword").style.display.value);
+
+        ClickButton("invBuildTab");
+        ClickButton("buildPassiveDualWield");
+        ClickButton("invBagTab");
+        Assert.AreEqual(DisplayStyle.Flex, root.Q("invOffHandSword").style.display.value);
+        ClickButton("invOffHandSword");
+        inv.ClickSlot(0);
+        Assert.AreEqual(ItemId.IronSword, Session.Inventory.Equipped(EquipmentSlot.OffHand)?.Id);
+        Assert.AreEqual(WeaponStyle.DualWield, Session.Inventory.PrimaryStyle);
+        ClickButton("invBuildTab");
+        Assert.AreEqual("Çift kılıç", Text("buildWeaponTitle"));
+    }
+
+    void ClickButton(string name)
+    {
+        var button = root.Q<Button>(name);
+        Assert.IsTrue(button.enabledSelf, name);
+        var clicked = (System.Action)typeof(Clickable).GetField("clicked", BindingFlags.Instance | BindingFlags.NonPublic)
+            .GetValue(button.clickable);
+        clicked.Invoke();
     }
 
     // review focus 2: armour changes the max, the share stays (80% stays 80%)
@@ -292,11 +379,11 @@ public class InventoryTests
     [Test]
     public void TheTooltipSaysNameStatAndPrice()
     {
-        Assert.AreEqual("+5 saldırı\nSatış: 60 altın", ItemGrid.TipText(ItemId.SteelSword));
+        Assert.AreEqual("+5 saldırı\nSatış: 60 altın\nGerekli Güç: 2", ItemGrid.TipText(ItemId.SteelSword));
         Assert.AreEqual("+20 can\nSatış: 50 altın", ItemGrid.TipText(ItemId.LeatherArmor));
         Assert.AreEqual("+45 can\nSatış: 125 altın", ItemGrid.TipText(ItemId.ChainArmor));
         Assert.AreEqual("+0 saldırı", ItemGrid.TipText(ItemId.IronSword), "cannot be sold: no price");
-        Assert.AreEqual("+9 saldırı", ItemGrid.TipText(ItemId.ForestSword));
+        Assert.AreEqual("+9 saldırı\nGerekli Güç: 4", ItemGrid.TipText(ItemId.ForestSword));
         Assert.AreEqual("Satış: 3 altın", ItemGrid.TipText(ItemId.SlimeJelly));
         Assert.AreEqual("Satış: 6 altın", ItemGrid.TipText(ItemId.WolfPelt));
 
@@ -312,6 +399,37 @@ public class InventoryTests
         Assert.IsFalse(TipShown, "none on an empty slot");
         inv.Hover(null);
         Assert.IsFalse(TipShown);
+    }
+
+    [Test]
+    public void RingSlotsKeepTheirRollsAndShowRarityWithoutATierLabel()
+    {
+        var signet = new ItemInstance(ItemId.GuardSignet, ItemRarity.Epic, 2, 5, 1, 3, 4, 1, 1);
+        var band = new ItemInstance(ItemId.GuardBand, ItemRarity.Uncommon, 1, 4, 0, 0, 0, 0, 0);
+        Assert.IsTrue(Session.Inventory.TryAdd(signet));
+        Assert.IsTrue(Session.Inventory.TryAdd(band));
+        inv.Open();
+
+        inv.Hover(Slot(0));
+        Assert.AreEqual(Items.Get(signet.Id).Name, Text("invTipName"));
+        var color = EquipmentArt.RarityColor(ItemRarity.Epic);
+        Assert.AreEqual(color, root.Q<Label>("invTipName").style.color.value);
+        Assert.AreEqual(color, Slot(0).style.borderTopColor.value);
+        foreach (string stat in new[] { "+2 saldırı", "+5 can", "1 hasar azaltma", "+%3 kritik şansı", "+%4 saldırı hızı", "+1 can/sn", "Taş yuvası: 1" })
+            StringAssert.Contains(stat, Text("invTipText"));
+
+        inv.ClickSlot(0, true);
+        Assert.AreEqual(signet, Session.Inventory.Equipped(EquipmentSlot.Ring2));
+        Assert.IsNull(Session.Inventory.Equipped(EquipmentSlot.Ring1));
+        inv.ClickSlot(1);
+        Assert.AreEqual(band, Session.Inventory.Equipped(EquipmentSlot.Ring1));
+        Assert.AreEqual(EquipmentArt.RarityColor(ItemRarity.Uncommon), root.Q("invRing1").style.borderTopColor.value);
+        Assert.AreEqual("Kritik %3", Text("invCriticalChance"));
+
+        inv.ClickWorn(EquipmentSlot.Ring2);
+        Assert.AreEqual(signet, Session.Inventory[0]?.Instance);
+        Assert.AreEqual(band, Session.Inventory.Equipped(EquipmentSlot.Ring1));
+        Assert.IsNull(Session.Inventory.Equipped(EquipmentSlot.Ring2));
     }
 
     // the panel reads Session (every opening: Reset makes new objects), the same numbers the HUD shows

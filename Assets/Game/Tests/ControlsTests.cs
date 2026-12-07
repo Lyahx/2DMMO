@@ -18,10 +18,12 @@ public class ControlsTests
         ("Skill1", new[] { "<Keyboard>/1" }),
         ("Skill2", new[] { "<Keyboard>/2" }),
         ("Skill3", new[] { "<Keyboard>/3" }),
+        ("Skill4", new[] { "<Keyboard>/4" }),
         ("Potion", new[] { "<Keyboard>/q" }),
         ("Interact", new[] { "<Keyboard>/e", "<Keyboard>/enter" }), // Enter also picks in the travel menu
         ("Pause", new[] { "<Keyboard>/escape" }),
         ("Inventory", new[] { "<Keyboard>/i" }),
+        ("Map", new[] { "<Keyboard>/tab" }),
     };
     static readonly string[] NoGamepadYet = { "Inventory" }; // spec: the inventory's gamepad button comes later
 

@@ -152,15 +152,32 @@ public class TradeQuestTests
     }
 
     [Test]
+    public void YasarAcknowledgesTheGuardianWasDefeatedBeforeOfferingItsQuest()
+    {
+        Session.BossDefeated = true;
+        var quests = new Quests((int)QuestId.Guardian, false, 0);
+        var (lines, choices) = QuestText.Talk(quests);
+        StringAssert.Contains("yendiğini", lines[0]);
+        Assert.AreEqual(QuestText.Take, choices[0]);
+        Assert.IsTrue(quests.Accept());
+        Assert.AreEqual(QuestState.Ready, quests.State(QuestId.Guardian));
+    }
+
+    [Test]
     public void TheStockIsListedWithIconNameAndPrice()
     {
         shop.Open();
         Assert.AreEqual(Shop.Stock.Count, Rows.Count);
-        CollectionAssert.AreEqual(new[] { "Çelik kılıç", "Deri zırh", "Zincir zırh", "İksir" }, Rows.Select(r => r.Q<Label>(className: "shop-name").text));
-        CollectionAssert.AreEqual(new[] { "120", "100", "250", "20" }, Rows.Select(r => r.Q<Label>(className: "shop-price").text));
+        CollectionAssert.AreEqual(new[] { "Çelik kılıç", "Deri zırh", "Zincir zırh", "İksir",
+            "Muhafız büyük kılıcı", "Muhafız katanası", "Muhafız raşpiyeri", "Muhafız hançeri", "Muhafız kalkanı" },
+            Rows.Select(r => r.Q<Label>(className: "shop-name").text));
+        CollectionAssert.AreEqual(new[] { "120", "100", "250", "20", "180", "165", "155", "95", "110" },
+            Rows.Select(r => r.Q<Label>(className: "shop-price").text));
         Assert.AreSame(fx.items[(int)ItemId.SteelSword], Icon(Rows[0]));
         Assert.AreSame(fx.items[(int)ItemId.ChainArmor], Icon(Rows[2]));
         Assert.IsTrue(Rows[3].Q(className: "inv-icon").ClassListContains("shop-potion"), "the potion's icon is the HUD's");
+        for (int index = 6; index < Rows.Count; index++)
+            Assert.NotNull(Icon(Rows[index]), $"new stock row {index} has equipment art");
     }
 
     [Test]

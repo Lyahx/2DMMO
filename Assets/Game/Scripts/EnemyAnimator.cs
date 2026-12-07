@@ -10,6 +10,7 @@ public class EnemyAnimator : MonoBehaviour
 {
     [SerializeField] DirectionalClips clips;
     [SerializeField] string idle = "idle", move = "hop", windup = "windup", lunge = "leap", hurt = "hurt", stun = "hurt", recover = "idle"; // the wolf: run, crouch, bite; the boar: run, paw, charge, stun (only the boar is stunned); the archer: walk, draw, shoot, recover shoot
+    [SerializeField] string death;
     [SerializeField] SpriteRenderer stars;
     [SerializeField] Sprite[] starFrames;
     const float StarFps = 8f;
@@ -21,7 +22,8 @@ public class EnemyAnimator : MonoBehaviour
         EnemyState.Lunge or EnemyState.Charge or EnemyState.Shoot => lunge,
         EnemyState.Recover => recover,
         EnemyState.Stunned => stun,
-        EnemyState.Hurt or EnemyState.Dead => hurt,
+        EnemyState.Dead => string.IsNullOrEmpty(death) ? hurt : death,
+        EnemyState.Hurt => hurt,
         _ => idle,
     };
 

@@ -138,7 +138,7 @@ public class SaveGameTests
         Assert.IsFalse(SaveGame.Save());
         Session.AddGold(50);
         HeroCombat.GainXp(Tuning.XpPerLevel);
-        shop.Buy(Shop.Stock.Count - 1);
+        shop.Buy(Shop.PotionIndex);
         Assert.IsFalse(Directory.Exists(dir), "no file, not even the folder");
         Assert.IsFalse(PlayerPrefs.HasKey(SaveGame.LastSlotKey) && !hadLast);
         Assert.AreEqual(0f, hud.SavedLeft);
@@ -272,10 +272,10 @@ public class SaveGameTests
     public void BuyingAndSellingSave()
     {
         Session.Slot = 1;
-        Assert.AreEqual(ShopResult.NotEnoughGold, shop.Buy(Shop.Stock.Count - 1));
+        Assert.AreEqual(ShopResult.NotEnoughGold, shop.Buy(Shop.PotionIndex));
         Assert.IsFalse(Written(1), "a refused buy changes nothing");
         Session.AddGold(Tuning.PotionPrice);
-        Assert.AreEqual(ShopResult.Ok, shop.Buy(Shop.Stock.Count - 1)); // a potion
+        Assert.AreEqual(ShopResult.Ok, shop.Buy(Shop.PotionIndex)); // a potion
         var data = Saved(1);
         Assert.AreEqual(0, data.Gold);
         Assert.AreEqual(Tuning.StartPotions + 1, data.Potions);

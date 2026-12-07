@@ -286,6 +286,13 @@ public class KasabaSceneTests
         var settings = Root("Hud").GetComponent<SettingsPanel>();
         Assert.IsNotNull(settings, "the volume settings");
         Assert.AreEqual("Move", ((UnityEngine.InputSystem.InputActionReference)new SerializedObject(settings).FindProperty("move").objectReferenceValue).action.name);
+        var title = Root("Hud").GetComponent<TitleScreen>();
+        Assert.IsNotNull(title, "the town's title mode (Stage 5a)");
+        so = new SerializedObject(title);
+        foreach (var (field, action) in new[] { ("move", "Move"), ("interact", "Interact"), ("close", "Pause") })
+            Assert.AreEqual(action, ((UnityEngine.InputSystem.InputActionReference)so.FindProperty(field).objectReferenceValue).action.name, field);
+        Assert.AreSame(combat, so.FindProperty("hero").objectReferenceValue);
+        Assert.AreSame(Root("CameraRig").GetComponent<CameraRig>(), so.FindProperty("rig").objectReferenceValue);
         Assert.IsNotNull(Root("NavMesh").GetComponent<NavMeshSurface>().navMeshData);
         Assert.AreEqual("Kasaba_NavMesh", Path.GetFileNameWithoutExtension(AssetDatabase.GetAssetPath(Root("NavMesh").GetComponent<NavMeshSurface>().navMeshData)));
     }

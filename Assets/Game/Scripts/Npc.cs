@@ -1,3 +1,4 @@
+using System.Linq;
 using Game.Rules;
 using UnityEngine;
 
@@ -12,6 +13,7 @@ public class Npc : Interactable
     const float Fps = 2f;
     const float HintHeight = 1.9f; // over the 40 px (1.67 u) sprite
     static readonly string[] ShopChoices = { "Dükkân", QuestText.Bye };
+    static readonly string RespecChoice = $"Puanları sıfırla · {Tuning.RespecPrice} altın";
 
     public NpcRole role;
     public string displayName;
@@ -44,12 +46,47 @@ public class Npc : Interactable
             case NpcRole.QuestGiver:
                 var quests = Session.Quests;
                 var (says, choices) = QuestText.Talk(quests);
-                box.Open(displayName, says, choices, i => { if (choices[i] == QuestText.Take) quests.Accept(); else if (choices[i] == QuestText.HandIn) HandIn(quests, hero); });
+                if (Session.Progression.Build.HasSpend)
+                    choices = choices.Take(choices.Length - 1).Append(RespecChoice).Append(QuestText.Bye).ToArray();
+                box.Open(displayName, says, choices, i =>
+                {
+                    if (choices[i] == QuestText.Take) quests.Accept();
+                    else if (choices[i] == QuestText.HandIn) HandIn(quests, hero);
+                    else if (choices[i] == RespecChoice) ConfirmRespec(box, hero);
+                });
                 break;
             default:
                 box.Open(displayName, lines);
                 break;
         }
+    }
+
+    void ConfirmRespec(DialogBox box, HeroCombat hero)
+    {
+        box.Open(displayName, new[] { $"{Tuning.RespecPrice} altın karşılığında stat ve beceri puanlarını geri alırsın. Ustalığın kalır." },
+            new[] { "Vazgeç", "Sıfırla" }, index =>
+        {
+            if (index != 1) return;
+            string result;
+            switch (Training.Respec())
+            {
+                case RespecResult.Ok:
+                    hero.RefreshStats();
+                    SaveGame.Save();
+                    result = "Puanların geri verildi.";
+                    break;
+                case RespecResult.WeaponEquipped:
+                    result = "Önce stat şartı olan kılıcını çıkar.";
+                    break;
+                case RespecResult.NotEnoughGold:
+                    result = "Altının yetmiyor.";
+                    break;
+                default:
+                    result = "Geri alınacak puanın yok.";
+                    break;
+            }
+            box.Open(displayName, new[] { result });
+        });
     }
 
     // The reward once (Quests.TurnIn refuses a second time): the level-up show if it climbed, "+N XP  +N altın" over the hero, a jingle, a save.

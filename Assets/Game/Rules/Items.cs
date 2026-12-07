@@ -1,8 +1,14 @@
 namespace Game.Rules
 {
-    public enum ItemId { IronSword, SteelSword, ForestSword, ClothArmor, LeatherArmor, ChainArmor, SlimeJelly, WolfPelt }
-    /// <summary>Loot only stacks and only sells; weapons and armor go in their equipment slot.</summary>
+    public enum ItemId
+    {
+        IronSword, SteelSword, ForestSword, ClothArmor, LeatherArmor, ChainArmor, SlimeJelly, WolfPelt,
+        GuardHelmet, GuardChest, GuardGloves, GuardBoots, GuardLeggings, GuardNecklace, GuardSignet, GuardBand, GuardShield,
+        GuardGreatsword, GuardKatana, GuardRapier, GuardDagger,
+    }
+    /// <summary>Loot stacks as a material. Equipment uses the slot on its definition.</summary>
     public enum ItemKind { Weapon, Armor, Loot }
+    public enum WeaponStyle { OneHanded, Greatsword, Katana, Rapier, Dagger, Shield, DualWield }
 
     public sealed class ItemDef
     {
@@ -13,14 +19,23 @@ namespace Game.Rules
         public readonly int? Buy;      // shop price; null: the shop does not sell it
         public readonly int Sell;      // half the buy price; loot has its own; 0: nobody pays for it (Task 3 decides the forest sword)
         public readonly string Icon;   // sprite name in Assets/Art/Ui
+        public readonly EquipmentSlot? Slot;
+        public readonly WeaponStyle Style;
+        public bool TwoHanded => Style == WeaponStyle.Greatsword;
 
-        public ItemDef(ItemId id, string name, ItemKind kind, int bonus = 0, int? buy = null, int? sell = null)
+        public ItemDef(ItemId id, string name, ItemKind kind, int bonus = 0, int? buy = null, int? sell = null,
+            EquipmentSlot? slot = null, WeaponStyle style = WeaponStyle.OneHanded)
         {
             Id = id; Name = name; Kind = kind; Bonus = bonus; Buy = buy;
             Sell = sell ?? (buy ?? 0) / 2;
+            Slot = slot ?? (kind == ItemKind.Weapon ? EquipmentSlot.MainHand : kind == ItemKind.Armor ? EquipmentSlot.Chest : (EquipmentSlot?)null);
+            Style = style;
             Icon = "ui_item_" + // SteelSword -> ui_item_steel_sword
                    System.Text.RegularExpressions.Regex.Replace(id.ToString(), "(?<=.)([A-Z])", "_$1").ToLowerInvariant();
         }
+
+        public bool Fits(EquipmentSlot slot) => Slot == slot || Slot == EquipmentSlot.Ring1 && slot == EquipmentSlot.Ring2 ||
+            slot == EquipmentSlot.OffHand && Items.IsDualSword(Id);
     }
 
     /// <summary>The item catalog, the only place item numbers live (spec "Varsayılan sayılar").</summary>
@@ -36,8 +51,25 @@ namespace Game.Rules
             new ItemDef(ItemId.ChainArmor, "Zincir zırh", ItemKind.Armor, bonus: 45, buy: 250),
             new ItemDef(ItemId.SlimeJelly, "Slime jölesi", ItemKind.Loot, sell: 3),
             new ItemDef(ItemId.WolfPelt, "Kurt postu", ItemKind.Loot, sell: 6),
+            new ItemDef(ItemId.GuardHelmet, "Muhafız kafalığı", ItemKind.Armor, sell: 12, slot: EquipmentSlot.Head),
+            new ItemDef(ItemId.GuardChest, "Muhafız göğüslüğü", ItemKind.Armor, bonus: 8, sell: 18, slot: EquipmentSlot.Chest),
+            new ItemDef(ItemId.GuardGloves, "Muhafız eldiveni", ItemKind.Armor, sell: 10, slot: EquipmentSlot.Hands),
+            new ItemDef(ItemId.GuardBoots, "Muhafız ayakkabısı", ItemKind.Armor, sell: 10, slot: EquipmentSlot.Feet),
+            new ItemDef(ItemId.GuardLeggings, "Muhafız pantolonu", ItemKind.Armor, sell: 12, slot: EquipmentSlot.Legs),
+            new ItemDef(ItemId.GuardNecklace, "Muhafız kolyesi", ItemKind.Armor, sell: 16, slot: EquipmentSlot.Necklace),
+            new ItemDef(ItemId.GuardSignet, "Mühür yüzüğü", ItemKind.Armor, sell: 14, slot: EquipmentSlot.Ring1),
+            new ItemDef(ItemId.GuardBand, "Hilal yüzüğü", ItemKind.Armor, sell: 14, slot: EquipmentSlot.Ring1),
+            new ItemDef(ItemId.GuardShield, "Muhafız kalkanı", ItemKind.Armor, buy: 110, sell: 16, slot: EquipmentSlot.OffHand, style: WeaponStyle.Shield),
+            new ItemDef(ItemId.GuardGreatsword, "Muhafız büyük kılıcı", ItemKind.Weapon, bonus: 7, buy: 180, style: WeaponStyle.Greatsword),
+            new ItemDef(ItemId.GuardKatana, "Muhafız katanası", ItemKind.Weapon, bonus: 4, buy: 165, style: WeaponStyle.Katana),
+            new ItemDef(ItemId.GuardRapier, "Muhafız raşpiyeri", ItemKind.Weapon, bonus: 4, buy: 155, style: WeaponStyle.Rapier),
+            new ItemDef(ItemId.GuardDagger, "Muhafız hançeri", ItemKind.Weapon, bonus: 2, buy: 95, slot: EquipmentSlot.OffHand, style: WeaponStyle.Dagger),
         };
 
+        internal static bool Knows(ItemId id) => (uint)id < (uint)All.Length;
         public static ItemDef Get(ItemId id) => All[(int)id]; // rows in enum order
+        public static WeaponStyle Style(ItemId? item) => item.HasValue ? Get(item.Value).Style : WeaponStyle.OneHanded;
+        public static bool IsDualSword(ItemId? item) => item is ItemId id &&
+            Get(id).Slot == EquipmentSlot.MainHand && Get(id).Style == WeaponStyle.OneHanded;
     }
 }

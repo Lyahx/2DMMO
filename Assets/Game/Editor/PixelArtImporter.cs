@@ -16,15 +16,17 @@ public class PixelArtImporter : AssetPostprocessor
     const string ArcherArtPath = "Assets/Art/Enemies/archer_";
     const string BossArtPath = "Assets/Art/Boss/boss_";
     const string TownArtPath = "Assets/Art/Town/";
+    const string EquipmentIconPath = "Assets/Game/Resources/Equipment/Icons/";
     const string DigitStrip = "fx_digits.png";
     const int DigitW = 7, DigitH = 9, DigitCount = 10;
 
     // Bump when the settings below change, so Unity reimports existing art.
-    public override uint GetVersion() => 6;
+    public override uint GetVersion() => 8;
 
     void OnPreprocessTexture()
     {
-        if (!assetPath.StartsWith("Assets/Art/") || !assetPath.EndsWith(".png")) return;
+        bool equipmentIcon = assetPath.StartsWith(EquipmentIconPath, System.StringComparison.Ordinal);
+        if ((!assetPath.StartsWith("Assets/Art/") && !equipmentIcon) || !assetPath.EndsWith(".png")) return;
         var ti = (TextureImporter)assetImporter;
         ti.filterMode = FilterMode.Point;
         ti.textureCompression = TextureImporterCompression.Uncompressed;
@@ -41,14 +43,16 @@ public class PixelArtImporter : AssetPostprocessor
         var file = Path.GetFileName(assetPath);
         bool fx = file.StartsWith("fx_");
         ti.spriteImportMode = file == DigitStrip ? SpriteImportMode.Multiple : SpriteImportMode.Single;
-        ti.spritePixelsPerUnit = IsHdSprite(assetPath) ? HdPixelsPerUnit : PixelsPerUnit;
+        ti.spritePixelsPerUnit = equipmentIcon ? 64f : assetPath.StartsWith("Assets/Art/EliteMobs/") ? 36f :
+            IsHdSprite(assetPath) ? HdPixelsPerUnit : PixelsPerUnit;
         ti.alphaIsTransparency = true;
         ti.wrapMode = TextureWrapMode.Clamp;
 
         var settings = new TextureImporterSettings();
         ti.ReadTextureSettings(settings);
-        settings.spriteAlignment = fx ? (int)SpriteAlignment.Center : (int)SpriteAlignment.Custom;
-        settings.spritePivot = new Vector2(0.5f, fx ? 0.5f : 0f);
+        bool centered = fx || equipmentIcon;
+        settings.spriteAlignment = centered ? (int)SpriteAlignment.Center : (int)SpriteAlignment.Custom;
+        settings.spritePivot = new Vector2(0.5f, centered ? 0.5f : 0f);
         settings.spriteMeshType = SpriteMeshType.FullRect;
         ti.SetTextureSettings(settings);
 

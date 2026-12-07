@@ -23,14 +23,15 @@ public class BossTests
     }
 
     [Test]
-    public void TuningMatchesTheSpec()
+    public void TuningMatchesTheExpandedFloor()
     {
-        Assert.AreEqual(800, Tuning.BossHp);
+        Assert.AreEqual(940, Tuning.BossHp);
         Assert.AreEqual(0.8f, Tuning.BossTelegraph);
-        Assert.AreEqual(1.6f, Tuning.BossCooldown);
-        Assert.AreEqual(24, BossBrain.Damage(BossPattern.Cone));
-        Assert.AreEqual(20, BossBrain.Damage(BossPattern.Ring));
-        Assert.AreEqual(18, BossBrain.Damage(BossPattern.Rain));
+        Assert.AreEqual(0.98f, Tuning.BossCooldown);
+        Assert.AreEqual(0.55f, Tuning.BossPhase2Cooldown);
+        Assert.AreEqual(27, BossBrain.Damage(BossPattern.Cone));
+        Assert.AreEqual(23, BossBrain.Damage(BossPattern.Ring));
+        Assert.AreEqual(20, BossBrain.Damage(BossPattern.Rain));
     }
 
     [Test]
@@ -40,7 +41,7 @@ public class BossTests
         b.Tick(10f);
         Assert.AreEqual(BossState.Idle, b.State);
         Assert.AreEqual(0, b.TakeDamage(100));
-        Assert.AreEqual(800, b.Health.Current);
+        Assert.AreEqual(Tuning.BossHp, b.Health.Current);
     }
 
     [Test]
@@ -53,7 +54,7 @@ public class BossTests
         Assert.AreEqual(BossState.Strike, b.State, "the area hits on this tick");
         b.Tick(0.01f);
         Assert.AreEqual(BossState.Cooldown, b.State, "one tick of Strike: one hit");
-        b.Tick(1.58f);
+        b.Tick(Tuning.BossCooldown - 0.01f);
         Assert.AreEqual(BossState.Cooldown, b.State);
         b.Tick(0.02f);
         Assert.AreEqual(BossState.Telegraph, b.State);
@@ -82,12 +83,12 @@ public class BossTests
     public void HalfHealthRoarsOnceAfterTheStrikeAndEntersPhaseTwo()
     {
         var b = Started();
-        b.TakeDamage(399);
+        b.TakeDamage(Tuning.BossHp / 2 - 1);
         b.Tick(0.81f);
         b.Tick(0.01f);
         Assert.AreEqual(BossState.Cooldown, b.State, "above half: no roar");
 
-        b.Tick(1.6f); // telegraph
+        b.Tick(Tuning.BossCooldown); // telegraph
         b.TakeDamage(1); // exactly half
         Assert.AreEqual(BossState.Telegraph, b.State, "the telegraph is not cut");
         Assert.AreEqual(1, b.Phase);
@@ -104,10 +105,10 @@ public class BossTests
         b.Tick(0.81f);
         b.Tick(0.01f);
         Assert.AreEqual(BossState.Cooldown, b.State);
-        b.Tick(1.6f * 0.6f - 0.02f);
+        b.Tick(Tuning.BossCooldown * Tuning.BossPhase2Cooldown - 0.02f);
         Assert.AreEqual(BossState.Cooldown, b.State);
         b.Tick(0.03f);
-        Assert.AreEqual(BossState.Telegraph, b.State, "phase 2 cooldown is x0.6");
+        Assert.AreEqual(BossState.Telegraph, b.State, "phase 2 has the shorter cooldown");
 
         b.TakeDamage(100);
         for (int i = 0; i < 10; i++)
@@ -124,35 +125,36 @@ public class BossTests
         b.Tick(0.81f);
         b.Tick(0.01f);
         Assert.AreEqual(BossState.Cooldown, b.State);
-        b.TakeDamage(400);
+        b.TakeDamage(Tuning.BossHp / 2);
         b.Tick(0.01f);
         Assert.AreEqual(BossState.Roar, b.State);
     }
 
     [Test]
-    public void PhaseTwoRainsMoreOften()
+    public void PhaseTwoAlwaysPairsRainWithEitherConeOrRing()
     {
-        int Rains(BossBrain b)
+        var b = Started(new Random(3).Next);
+        Assert.IsNull(b.SecondaryPattern);
+        b.TakeDamage(Tuning.BossHp / 2);
+        Assert.IsNull(b.SecondaryPattern, "phase one telegraph stays single while it is active");
+        Next(b);
+        Assert.AreEqual(2, b.Phase);
+        var primary = new HashSet<BossPattern>();
+        for (int i = 0; i < 60; i++)
         {
-            int rain = 0;
-            for (int i = 0; i < 600; i++) if (Next(b) == BossPattern.Rain) rain++;
-            return rain;
+            Assert.AreEqual(BossState.Telegraph, b.State);
+            Assert.AreEqual(BossPattern.Rain, b.SecondaryPattern);
+            primary.Add(b.Pattern);
+            Next(b);
         }
-        var one = Started(new Random(3).Next);
-        int before = Rains(one);
-        var two = Started(new Random(3).Next);
-        two.TakeDamage(400);
-        Next(two); // strike, roar
-        Assert.AreEqual(2, two.Phase);
-        int after = Rains(two);
-        Assert.Greater(after, before + 60, $"phase 1 {before}/600, phase 2 {after}/600");
+        CollectionAssert.AreEquivalent(new[] { BossPattern.Cone, BossPattern.Ring }, primary);
     }
 
     [Test]
     public void DeadMakesNoMorePatterns()
     {
         var b = Started();
-        b.TakeDamage(800);
+        b.TakeDamage(Tuning.BossHp);
         Assert.AreEqual(BossState.Dead, b.State);
         for (int i = 0; i < 5; i++) b.Tick(10f);
         Assert.AreEqual(BossState.Dead, b.State);
@@ -194,12 +196,12 @@ public class BossTests
     }
 
     [Test]
-    public void RainHasFivePointsOneOnTheHero()
+    public void RainHasSevenSeparatedPointsOneOnTheHero()
     {
         var b = new BossBrain(new Random(1).Next);
         var hero = new Vector2(3f, -2f);
         var pts = b.RainPoints(hero);
-        Assert.AreEqual(Tuning.BossRainPoints, pts.Length);
+        Assert.AreEqual(7, pts.Length);
         Assert.AreEqual(hero, pts[0]);
         for (int i = 1; i < pts.Length; i++)
         {

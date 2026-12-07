@@ -1,3 +1,4 @@
+using Game.Rules;
 using UnityEngine;
 
 // Picks the hero's sprite frame from its velocity and the camera yaw. HeroMover calls Drive.
@@ -16,6 +17,20 @@ public class HeroAnimator : MonoBehaviour
     float speed;
     string clipName; // null: the move animation plays
     float clipTime, clipDuration;
+    WeaponStyle? clipAttackStyle;
+    int clipAttackVariant;
+    HeroEquipmentVisual equipmentVisual;
+
+    void Awake()
+    {
+        if (GetComponent<HeroCombat>() != null)
+            equipmentVisual = new HeroEquipmentVisual();
+    }
+
+    void OnDestroy() => equipmentVisual?.Dispose();
+
+    void ShowFrame(Sprite frame) => body.sprite = equipmentVisual == null ? frame :
+        equipmentVisual.Resolve(frame, Session.Inventory, clipName == "swing" ? clipAttackStyle : null, clipAttackVariant);
 
     public static Facing ViewFacing(Vector3 worldForward, float cameraYaw)
     {
@@ -52,11 +67,13 @@ public class HeroAnimator : MonoBehaviour
     // A one-shot clip is stretched over its duration and holds its last frame.
     public static int ClipFrame(float time, float duration, int count) => Mathf.Min(count - 1, (int)(time / duration * count));
 
-    public void PlayClip(string name, float duration)
+    public void PlayClip(string name, float duration, WeaponStyle? attackStyle = null, int attackVariant = 0)
     {
         clipName = name;
         clipTime = 0f;
         clipDuration = duration;
+        clipAttackStyle = attackStyle;
+        clipAttackVariant = attackVariant;
     }
 
     public static MoveAnim AnimFor(float speed, float runThreshold) =>
@@ -89,7 +106,7 @@ public class HeroAnimator : MonoBehaviour
             var clipFrames = clip != null ? clips.Get(clipName, facing) : null;
             if (clipFrames != null && clipFrames.Length > 0)
             {
-                body.sprite = clipFrames[EnemyAnimator.FrameOf(clip, clipFrames.Length, clipTime, clipDuration)]; // a loop (a fake player's sit) cycles at its fps
+                ShowFrame(clipFrames[EnemyAnimator.FrameOf(clip, clipFrames.Length, clipTime, clipDuration)]); // a loop (a fake player's sit) cycles at its fps
                 return;
             }
             clipName = null;
@@ -98,6 +115,6 @@ public class HeroAnimator : MonoBehaviour
         var frames = set.Get(facing, anim);
         if (frames == null || frames.Length == 0) return;
         float fps = anim == MoveAnim.Idle ? idleFps : anim == MoveAnim.Walk ? walkFps : runFps;
-        body.sprite = frames[FrameIndex(Time.time, fps, frames.Length)];
+        ShowFrame(frames[FrameIndex(Time.time, fps, frames.Length)]);
     }
 }

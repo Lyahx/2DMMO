@@ -3,7 +3,7 @@ using Game.Rules;
 using NUnit.Framework;
 using UnityEngine;
 
-// The three skills (1 dash, 2 spin, 3 power strike). EditMode: combat then mover are ticked by hand, 60 frames a second,
+// Active skills. EditMode: combat then mover are ticked by hand, 60 frames a second,
 // in the Editor's order (HeroCombat runs first).
 public class SkillTests
 {
@@ -25,7 +25,9 @@ public class SkillTests
     public void MakeHero()
     {
         Session.Reset();
-        Session.Progression.AddXp(1500); // level 6: every skill unlocked (Stage 4b); the hero below keeps 4a's 100 hp
+        Session.Progression.AddXp(1500); // level 6 can train the original techniques
+        foreach (var ability in new[] { Skill.Dash, Skill.Spin, Skill.Power })
+            Assert.IsTrue(Session.Progression.Build.Learn(ability, Session.Progression.Level));
         hero = new GameObject("SkillTestHero") { layer = HeroCombat.HeroLayer };
         hero.transform.position = new Vector3(700f, 0f, 700f); // away from anything an open scene has at the origin
         mover = hero.AddComponent<HeroMover>();
@@ -71,6 +73,113 @@ public class SkillTests
     }
 
     static int Attack => Stats.Attack(Session.Progression, Session.Inventory);
+
+    [TestCase(Skill.GreatCleave, ItemId.GuardGreatsword, WeaponStyle.Greatsword, Tuning.GreatCleaveWindup, Tuning.GreatCleaveMultiplier)]
+    [TestCase(Skill.KatanaDraw, ItemId.GuardKatana, WeaponStyle.Katana, Tuning.KatanaDrawWindup, Tuning.KatanaDrawMultiplier)]
+    public void WeaponTechniqueRequiresItsFamilyAndAdvancesOnlyItsMastery(
+        Skill technique, ItemId weapon, WeaponStyle style, float windup, float multiplier)
+    {
+        var build = Session.Progression.Build;
+        Assert.IsTrue(build.Learn(technique, Session.Progression.Level));
+        combat.UseSkill((int)technique);
+        Assert.IsTrue(combat.SkillCooldown(technique).Ready);
+
+        Assert.IsTrue(Session.Inventory.TryAdd(weapon));
+        Assert.IsTrue(Session.Inventory.Equip(0));
+        var enemy = PlaceTarget(Vector3.back * 1.4f);
+        combat.UseSkill((int)technique);
+        Assert.IsFalse(combat.SkillCooldown(technique).Ready);
+        Run(windup + 0.09f);
+        Assert.AreEqual(1, enemy.hits);
+        Assert.AreEqual(Damage.Of(Attack, multiplier), enemy.last.damage);
+        Assert.AreEqual(style == WeaponStyle.Greatsword ? Tuning.GreatCleaveStun : 0f, enemy.last.stunSeconds);
+        Assert.AreEqual(1, build.MasteryFor(style));
+        Assert.AreEqual(0, build.Mastery);
+    }
+
+    [Test]
+    public void GuardBreakUsesTheFourthSlotAndItsOwnCooldown()
+    {
+        var build = Session.Progression.Build;
+        for (int i = 0; i < CharacterBuild.GuardBreakMastery; i++) build.AwardMastery();
+        Assert.IsTrue(build.Learn(Skill.GuardBreak, Session.Progression.Level));
+        Assert.AreEqual(Skill.GuardBreak, build.ActiveSkill(3));
+        var enemy = PlaceTarget(Vector3.back);
+        combat.UseAssignedSkill(3);
+        Assert.IsFalse(combat.SkillCooldown(Skill.GuardBreak).Ready);
+        Assert.IsTrue(combat.SkillCooldown(Skill.Power).Ready);
+        Run(Tuning.GuardBreakWindup + 0.1f);
+        Assert.AreEqual(1, enemy.hits);
+        Assert.AreEqual(Damage.Of(Attack, Tuning.GuardBreakMultiplier), enemy.last.damage);
+        Assert.AreEqual(CharacterBuild.GuardBreakMastery + 1, build.Mastery);
+    }
+
+    [TestCase(Skill.RapierThrust, ItemId.GuardRapier, WeaponStyle.Rapier, 1)]
+    [TestCase(Skill.DaggerFlurry, ItemId.GuardDagger, WeaponStyle.Dagger, 2)]
+    [TestCase(Skill.ShieldBash, ItemId.GuardShield, WeaponStyle.Shield, 1)]
+    public void RemainingWeaponSkillsNeedTheirHandAndAwardItsMastery(
+        Skill skill, ItemId item, WeaponStyle style, int contacts)
+    {
+        var build = Session.Progression.Build;
+        Assert.IsTrue(build.Learn(skill, Session.Progression.Level));
+        combat.UseSkill((int)skill);
+        Assert.IsTrue(combat.SkillCooldown(skill).Ready);
+        Assert.IsTrue(Session.Inventory.TryAdd(item));
+        Assert.IsTrue(Session.Inventory.Equip(0));
+        var enemy = PlaceTarget(Vector3.back * (style == WeaponStyle.Rapier ? 2.35f : 1.25f));
+        combat.UseSkill((int)skill);
+        Assert.IsFalse(combat.SkillCooldown(skill).Ready);
+        Run(0.7f);
+        Assert.AreEqual(contacts, enemy.hits);
+        Assert.AreEqual(contacts, build.MasteryFor(style));
+        Assert.AreEqual(0, build.Mastery);
+        if (style == WeaponStyle.Shield) Assert.AreEqual(FamilyAttack.For(skill).Stagger, enemy.last.stunSeconds);
+    }
+
+    [TestCase(true)]
+    [TestCase(false)]
+    public void ShieldBashBlocksOnlyAttacksFromTheFront(bool front)
+    {
+        Assert.IsTrue(Session.Inventory.TryAdd(ItemId.GuardShield));
+        Assert.IsTrue(Session.Inventory.Equip(0));
+        Assert.IsTrue(Session.Progression.Build.Learn(Skill.ShieldBash, Session.Progression.Level));
+        int normal = Stats.IncomingDamage(20, Session.Progression, Session.Inventory);
+        combat.UseSkill((int)Skill.ShieldBash);
+        var hit = new HitInfo { damage = 20, from = hero.transform.position + (front ? Vector3.back : Vector3.forward) };
+        Assert.AreEqual(front ? Mathf.CeilToInt(normal * Tuning.ShieldBlockDamage) : normal, combat.TakeHit(hit));
+    }
+
+    [Test]
+    public void DaggerOffhandAddsASecondContactToTheSwordCombo()
+    {
+        Assert.IsTrue(Session.Inventory.TryAdd(ItemId.GuardDagger));
+        Assert.IsTrue(Session.Inventory.Equip(0));
+        var enemy = PlaceTarget(Vector3.back * 1.2f);
+        combat.Attack();
+        Run(0.5f);
+        Assert.AreEqual(2, enemy.hits);
+        Assert.AreEqual(1, Session.Progression.Build.MasteryFor(WeaponStyle.OneHanded));
+        Assert.AreEqual(1, Session.Progression.Build.MasteryFor(WeaponStyle.Dagger));
+    }
+
+    [Test]
+    public void CrossCutRequiresTwoUnlockedSwordsAndContactsTwice()
+    {
+        var build = Session.Progression.Build;
+        for (int i = 0; i < CharacterBuild.FamilyPassiveMastery; i++) build.AwardMastery();
+        Assert.IsTrue(build.Learn(PassiveAbility.DualWield, Session.Progression.Level));
+        Assert.IsTrue(build.Learn(Skill.DualCross, Session.Progression.Level));
+        combat.UseSkill((int)Skill.DualCross);
+        Assert.IsTrue(combat.SkillCooldown(Skill.DualCross).Ready);
+        Assert.IsTrue(Session.Inventory.TryAdd(ItemId.IronSword));
+        Assert.IsTrue(Session.Inventory.Equip(0, EquipmentSlot.OffHand, allowDual: true));
+        var enemy = PlaceTarget(Vector3.back * 1.6f);
+        combat.UseSkill((int)Skill.DualCross);
+        Run(0.7f);
+        Assert.AreEqual(2, enemy.hits);
+        Assert.AreEqual(2, build.MasteryFor(WeaponStyle.DualWield));
+        Assert.AreEqual(CharacterBuild.FamilyPassiveMastery, build.Mastery);
+    }
 
     static float Flat(Vector3 a, Vector3 b) => Vector2.Distance(new Vector2(a.x, a.z), new Vector2(b.x, b.z));
 

@@ -1,7 +1,10 @@
+using System;
 using System.Collections.Generic;
 
 namespace Game.Rules
 {
+    public enum FloorReward { BossSword, ChestSword }
+
     /// <summary>
     /// What carries across scenes for one run. ToSave and Load turn it into a save file's data and back (SaveSlots writes the file).
     /// Static, and domain reload is off on Enter Play Mode, so it survives between Play runs: the game calls Reset() when a run starts.
@@ -9,22 +12,74 @@ namespace Game.Rules
     public static class Session
     {
         // Scene names, the only place they are spelled out.
-        public const string Kasaba = "Kasaba", Kat1 = "Kat1";
-        /// <summary>Where the crystal can take you, in menu order. Stage 5 adds floor 2.</summary>
-        public static readonly IReadOnlyList<string> Places = new[] { Kasaba, Kat1 };
+        public const string Kasaba = "Kasaba", Kat1 = "Kat1", Kat2 = "Kat2", Kat3 = "Kat3";
+        public static readonly IReadOnlyList<string> Places = new[] { Kasaba, Kat1, Kat2, Kat3 };
+        public static bool CanVisit(string place) => place switch
+        {
+            Kasaba or Kat1 => true,
+            Kat2 => BossDefeated,
+            Kat3 => BossDefeated && DesertGuardianDefeated,
+            _ => false,
+        };
 
         public static PotionBag Potions { get; private set; } = new PotionBag();
         // Floor 1: the boss stays dead (its door open), the chest stays open.
         public static bool BossDefeated { get; set; }
+        public static bool DesertGuardianDefeated { get; set; }
+        public static bool FrostGuardianDefeated { get; set; }
         public static bool ChestOpened { get; set; }
+        static ItemInstance? _pendingBossSword, _pendingChestSword;
+
+        public static ItemInstance? PendingReward(FloorReward reward) => RewardSlot(reward);
+
+        /// <summary>Records the exact one-time roll before any reward side effect can save the run.</summary>
+        public static bool RememberReward(FloorReward reward, ItemInstance item)
+        {
+            if (item.Id != RewardItem(reward) || !item.IsValid())
+                throw new ArgumentException("Invalid floor reward.", nameof(item));
+            ref var pending = ref RewardSlot(reward);
+            if (pending.HasValue) return false;
+            pending = item;
+            return true;
+        }
+
+        /// <summary>Moves the pending roll into the bag. A full bag leaves the reward pending.</summary>
+        public static bool TryCollectReward(FloorReward reward, ItemInstance item)
+        {
+            ref var pending = ref RewardSlot(reward);
+            if (pending is not ItemInstance saved || !saved.Equals(item) || !Inventory.TryAdd(saved)) return false;
+            pending = null;
+            return true;
+        }
+
+        internal static ItemId RewardItem(FloorReward reward) => reward switch
+        {
+            FloorReward.BossSword => ItemId.ForestSword,
+            FloorReward.ChestSword => ItemId.SteelSword,
+            _ => throw new ArgumentOutOfRangeException(nameof(reward))
+        };
+
+        static ref ItemInstance? RewardSlot(FloorReward reward)
+        {
+            switch (reward)
+            {
+                case FloorReward.BossSword: return ref _pendingBossSword;
+                case FloorReward.ChestSword: return ref _pendingChestSword;
+                default: throw new ArgumentOutOfRangeException(nameof(reward));
+            }
+        }
 
         public static int Gold { get; private set; }
         public static Inventory Inventory { get; private set; } = new Inventory();
         public static Progression Progression { get; private set; } = new Progression();
         public static Quests Quests { get; private set; } = new Quests();
+        public static MapExploration Exploration { get; private set; } = new MapExploration();
 
         /// <summary>The save slot (1-3) this run writes to; null: an unsaved run (Play started straight in Kat1 or the Diorama).</summary>
         public static int? Slot { get; set; }
+        /// <summary>The town opens on the title screen (with no slot loaded): true as a run starts and when the Esc menu goes
+        /// back to it; any travel clears it, so an unsaved run started in Kat1 never meets the title.</summary>
+        public static bool ShowTitle { get; set; }
         /// <summary>The scene the hero is in, where a loaded save returns to.</summary>
         public static string Scene { get; set; }
         /// <summary>Seconds played, for the slot list.</summary>
@@ -44,13 +99,22 @@ namespace Game.Rules
         {
             var slots = new SlotData[Tuning.InventorySlots];
             for (int i = 0; i < slots.Length; i++)
-                slots[i] = Inventory[i] is ItemStack s ? new SlotData(SaveData.Name(s.Item), s.Count) : new SlotData("", 0);
+                slots[i] = Inventory[i] is ItemStack s ? new SlotData(s) : new SlotData("", 0);
+            var equipment = new List<WornItemData>();
+            foreach (EquipmentSlot slot in System.Enum.GetValues(typeof(EquipmentSlot)))
+                if (Inventory.Equipped(slot) is ItemInstance item) equipment.Add(new WornItemData(slot, item));
             return new SaveData
             {
                 Level = Progression.Level, Xp = Progression.Xp, Gold = Gold, Potions = Potions.Count,
-                Slots = slots, Weapon = SaveData.Name(Inventory.Weapon), Armor = SaveData.Name(Inventory.Armor),
+                Build = Progression.Build.Snapshot(),
+                Exploration = Exploration.Snapshot(),
+                Slots = slots, Weapon = SaveData.Name(Inventory.Weapon), Armor = SaveData.Name(Inventory.Armor), Equipment = equipment.ToArray(),
                 Quest = Quests.Index, QuestAccepted = Quests.Accepted, Slimes = Quests.Slimes,
-                BossDefeated = BossDefeated, ChestOpened = ChestOpened, Scene = Scene, HeroHp = heroHp, PlayTime = PlayTime,
+                BossDefeated = BossDefeated, DesertGuardianDefeated = DesertGuardianDefeated,
+                FrostGuardianDefeated = FrostGuardianDefeated,
+                ChestOpened = ChestOpened, Scene = Scene, HeroHp = heroHp, PlayTime = PlayTime,
+                PendingBossSword = _pendingBossSword is ItemInstance bossSword ? new ItemRollData(bossSword) : null,
+                PendingChestSword = _pendingChestSword is ItemInstance chestSword ? new ItemRollData(chestSword) : null,
             };
         }
 
@@ -59,14 +123,30 @@ namespace Game.Rules
         {
             var stacks = new ItemStack?[Tuning.InventorySlots];
             for (int i = 0; i < stacks.Length; i++)
-                if (SaveData.Item(data.Slots[i].Item) is ItemId id) stacks[i] = new ItemStack(id, data.Slots[i].Count);
-            Inventory = new Inventory(stacks, SaveData.Item(data.Weapon), SaveData.Item(data.Armor));
-            Progression = new Progression(data.Level, data.Xp);
+            {
+                var slot = data.Slots[i];
+                if (SaveData.Item(slot.Item) is not ItemId id) continue;
+                if (slot.Roll == null) stacks[i] = new ItemStack(id, slot.Count);
+                else if (slot.Roll.TryRead(id, out var instance)) stacks[i] = new ItemStack(instance, slot.Count);
+                else throw new System.ArgumentException("Invalid item roll.", nameof(data));
+            }
+            if (!data.TryReadCharacter(out var equipment, out var build))
+                throw new System.ArgumentException("Invalid character build or equipped items.", nameof(data));
+            var exploration = MapExploration.Restore(data.Exploration);
+            if (!data.TryReadFloorRewards(out var bossSword, out var chestSword))
+                throw new ArgumentException("Invalid floor rewards.", nameof(data));
+            Inventory = new Inventory(stacks, equipment);
+            Progression = new Progression(data.Level, data.Xp, build);
             Quests = new Quests(data.Quest, data.QuestAccepted, data.Slimes);
+            Exploration = exploration;
             Potions = new PotionBag(data.Potions);
             Gold = data.Gold;
             BossDefeated = data.BossDefeated;
+            DesertGuardianDefeated = data.DesertGuardianDefeated;
+            FrostGuardianDefeated = data.FrostGuardianDefeated;
             ChestOpened = data.ChestOpened;
+            _pendingBossSword = bossSword;
+            _pendingChestSword = chestSword;
             Scene = data.Scene;
             _pendingHeroHp = data.HeroHp;
             PlayTime = data.PlayTime;
@@ -98,11 +178,13 @@ namespace Game.Rules
         public static void Reset()
         {
             Potions = new PotionBag();
-            BossDefeated = ChestOpened = false;
+            BossDefeated = DesertGuardianDefeated = FrostGuardianDefeated = ChestOpened = false;
+            _pendingBossSword = _pendingChestSword = null;
             Gold = 0;
             Inventory = new Inventory();
             Progression = new Progression();
             Quests = new Quests();
+            Exploration = new MapExploration();
             Slot = null;
             Scene = null;
             PlayTime = 0;

@@ -1,8 +1,10 @@
 using Game.Rules;
 using UnityEngine;
+using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
-// Bottom-left health bar with the XP bar and "Sv N" under it, the taken quest's tracker top right (QuestText), the five cooldown slots (Space roll, 1 dash, 2 spin, 3 power, Q potion with Session's count; a skill below its level dimmed under a lock), the E hint over
+// Bottom-left health bar with the XP bar and "Sv N" under it, the taken quest's tracker top right (QuestText), cooldowns for
+// the roll, four assigned skills and the potion, the E hint over
 // HeroInteract's target, "Seviye N!" and a quest's reward over the hero, a short warning over the slots (Warn), "Kaydedildi" bottom right after a save (Saved), the boss's bar at the top while its fight is on, the death screen (grey, "Yenildin") while HeroRespawn.Lost is set, and the travel's black cover (Travel.Black). Reads HeroCombat every frame, no events. Sizes are art pixels (see Hud.uss); widths and heights are whole pixels so edges stay crisp.
 [DefaultExecutionOrder(-200)] // Awake before the UIDocument enables, so it starts on this Hud's own panel copy
 public class Hud : MonoBehaviour
@@ -10,23 +12,27 @@ public class Hud : MonoBehaviour
     const float FlashTime = 0.15f;
     const int FillWidth = 60, CoverHeight = 16, BossFillWidth = 156; // ui_hp_fill (and ui_xp_fill), the slot's icon area, ui_boss_fill
     const float LevelUpHeight = 1.6f, LevelUpRise = 12f; // world units over the feet (above the head), art pixels it rises
-    static readonly string[] SlotNames = { "slotDodge", "slotDash", "slotSpin", "slotPower", "slotPotion" };
-    const int PotionSlot = 4;
+    static readonly string[] SlotNames = { "slotDodge", "slotDash", "slotSpin", "slotPower", "slotFourth", "slotPotion" };
+    static readonly string[] SkillClasses = { "hud-skill-dash", "hud-skill-spin", "hud-skill-power", "hud-skill-guard",
+        "hud-skill-cleave", "hud-skill-draw", "hud-skill-thrust", "hud-skill-flurry", "hud-skill-bash", "hud-skill-cross" };
+    const int PotionSlot = 5;
 
     [SerializeField] HeroCombat hero;
     [SerializeField] Boss boss;
+    [SerializeField] DesertGuardian desertBoss;
+    [SerializeField] FrostGuardian frostBoss;
 
     VisualElement fill, xpFill, hint, bossBar, bossFill, fade, defeat, potionIcon, tracker;
-    Label potionCount, levelText, levelUp, warning, saved, reward, questName, questGoal, defeatText;
-    // the skill slots' (1-3) icon, lock and level; null for the roll and the potion, which never lock
-    readonly VisualElement[] icons = new VisualElement[5], locks = new VisualElement[5];
-    readonly Label[] lockLevels = new Label[5];
-    readonly bool[] wasLocked = new bool[5];
-    readonly VisualElement[] covers = new VisualElement[5], flashes = new VisualElement[5];
-    readonly bool[] wasReady = { true, true, true, true, true };
-    readonly float[] flashLeft = new float[5];
+    Label potionCount, levelText, levelUp, warning, saved, reward, questName, questGoal, defeatText, bossName;
+    readonly VisualElement[] icons = new VisualElement[SlotNames.Length];
+    readonly Skill?[] shownSkills = new Skill?[PotionSlot - 1];
+    readonly VisualElement[] covers = new VisualElement[SlotNames.Length], flashes = new VisualElement[SlotNames.Length];
+    readonly bool[] wasReady = { true, true, true, true, true, true };
+    readonly float[] flashLeft = new float[SlotNames.Length];
 
     PanelSettings panel; // a runtime copy, so the scale set below never dirties the asset
+    HudMap map;
+    TitleScreen title;
 
     /// <summary>Art pixels are 640 x 360 at most; the scale is a whole number (857 px tall: 2x), so pixels stay square and sharp.</summary>
     public static int ScaleFor(int screenHeight) => Mathf.Max(1, screenHeight / 360);
@@ -49,11 +55,20 @@ public class Hud : MonoBehaviour
         Refresh(Time.unscaledDeltaTime); // unscaled: a hit-stop must not stretch the flash
     }
 
+    void LateUpdate()
+    {
+        if (map == null || hero == null) return;
+        bool inWorld = hero.Alive && !Travel.Busy && (title == null || !title.IsOpen);
+        map.Refresh(hero.transform.position, inWorld, hero.MapPressed && !UiLock.Held,
+            tracker != null && tracker.visible ? tracker.layout.yMax : 0f);
+    }
+
     public void Attach(VisualElement root)
     {
         fill = root.Q("hpFill");
         hint = root.Q("interactHint");
         bossBar = root.Q("bossBar");
+        bossName = root.Q<Label>("bossName");
         bossFill = root.Q("bossFill");
         fade = root.Q("fade");
         defeat = root.Q("defeat");
@@ -69,17 +84,18 @@ public class Hud : MonoBehaviour
         tracker = root.Q("questTracker");
         questName = root.Q<Label>("questName");
         questGoal = root.Q<Label>("questGoal");
+        title = GetComponent<TitleScreen>();
+        var layout = MapLayout.ForScene(SceneManager.GetActiveScene().name);
+        var mapLayer = root.Q("mapLayer");
+        if (layout != null && mapLayer != null) map = new HudMap(mapLayer, layout, SceneManager.GetActiveScene().name);
         for (int i = 0; i < SlotNames.Length; i++)
         {
             var slot = root.Q(SlotNames[i]);
             covers[i] = slot.Q(className: "hud-cover");
             flashes[i] = slot.Q(className: "hud-flash");
-            locks[i] = slot.Q(className: "hud-lock");
-            if (locks[i] == null) continue;
             icons[i] = slot.Q(className: "hud-icon");
-            lockLevels[i] = slot.Q<Label>(className: "hud-lock-level");
-            lockLevels[i].text = "Sv " + Progression.UnlockLevel((Skill)(i - 1));
         }
+        System.Array.Clear(shownSkills, 0, shownSkills.Length);
     }
 
     /// <summary>A short line over the hotbar for WarnSeconds ("Envanter dolu"); a new one replaces it.</summary>
@@ -144,35 +160,56 @@ public class Hud : MonoBehaviour
         var death = hero.GetComponent<HeroRespawn>();
         defeat.visible = death != null && death.Lost != null;
         if (defeat.visible) defeatText.text = DefeatText(death.Lost.Value);
+        var progress = Session.Progression;
         for (int i = 0; i < covers.Length; i++)
         {
-            var cooldown = i == 0 ? hero.DodgeCooldown : i == PotionSlot ? Session.Potions.Cooldown : hero.SkillCooldown(i - 1);
-            bool locked = locks[i] != null && !Session.Progression.IsUnlocked((Skill)(i - 1));
-            covers[i].style.height = Mathf.CeilToInt(cooldown.Fraction01 * CoverHeight);
-            covers[i].visible = !cooldown.Ready && !locked; // its 1 px top edge would still show at height 0
-            flashLeft[i] = Mathf.Max(0f, flashLeft[i] - dt);
-            if ((cooldown.Ready && !wasReady[i]) || (wasLocked[i] && !locked)) flashLeft[i] = FlashTime; // ready again, or just unlocked
-            wasReady[i] = cooldown.Ready;
-            wasLocked[i] = locked;
-            if (locks[i] != null)
+            bool changed = false;
+            Cooldown cooldown = i == 0 ? hero.DodgeCooldown : i == PotionSlot ? Session.Potions.Cooldown : null;
+            if (i > 0 && i < PotionSlot)
             {
-                locks[i].visible = lockLevels[i].visible = locked;
-                icons[i].EnableInClassList("hud-icon--locked", locked);
+                var assigned = progress.Build.ActiveSkill(i - 1);
+                changed = shownSkills[i - 1] != assigned;
+                if (changed)
+                {
+                    foreach (var skillClass in SkillClasses) icons[i].RemoveFromClassList(skillClass);
+                    icons[i].style.backgroundImage = StyleKeyword.Null;
+                    icons[i].tooltip = assigned is Skill named ? BuildSheet.SkillLabel(named) : string.Empty;
+                    if (assigned is Skill skill && (uint)skill < SkillClasses.Length)
+                        icons[i].AddToClassList(SkillClasses[(int)skill]);
+                    else if (assigned is Skill newSkill && BuildSheet.TrySkillIcon(newSkill, out var icon))
+                        icons[i].style.backgroundImage = new StyleBackground(icon);
+                    shownSkills[i - 1] = assigned;
+                }
+                bool usable = assigned is Skill skillId && Session.Inventory.SupportsStyle(CharacterBuild.SkillStyle(skillId));
+                icons[i].EnableInClassList("hud-weapon-inactive", assigned.HasValue && !usable);
+                if (usable) cooldown = hero.SkillCooldown(assigned.Value);
             }
+            bool ready = cooldown?.Ready ?? true;
+            covers[i].style.height = Mathf.CeilToInt((cooldown?.Fraction01 ?? 0f) * CoverHeight);
+            covers[i].visible = !ready; // its 1 px top edge would still show at height 0
+            flashLeft[i] = Mathf.Max(0f, flashLeft[i] - dt);
+            if (changed) flashLeft[i] = 0f;
+            else if (ready && !wasReady[i]) flashLeft[i] = FlashTime;
+            wasReady[i] = ready;
             flashes[i].EnableInClassList("hud-flash--on", flashLeft[i] > 0f);
         }
         int potions = Session.Potions.Count; // every frame: the shop (4b) adds without telling
         potionCount.text = potions.ToString();
         potionIcon.EnableInClassList("hud-icon--empty", potions == 0);
-        var progress = Session.Progression; // every frame: kills and quests add XP without telling
         xpFill.style.width = progress.AtMaxLevel ? FillWidth : Mathf.FloorToInt(FillWidth * (float)progress.Xp / progress.XpToNext);
         levelText.text = "Sv " + progress.Level;
         OverHero(levelUp, hero.LevelUpLeft, "Seviye " + progress.Level + "!"); // several levels at once: the last one
         OverHero(reward, RewardLeft, RewardText);
         ShowHint();
-        bool fight = boss != null && boss.Fighting;
-        bossBar.visible = fight;
-        if (fight) bossFill.style.width = Mathf.CeilToInt(BossFillWidth * (float)boss.Health.Current / boss.Health.Max);
+        var (activeBoss, activeBossName) = boss != null && boss.Fighting ? (boss.Health, "Ağaç Koruyucu") :
+            desertBoss != null && desertBoss.Fighting ? (desertBoss.Health, DesertGuardian.DisplayName) :
+            frostBoss != null && frostBoss.Fighting ? (frostBoss.Health, FrostGuardian.DisplayName) : (null, null);
+        bossBar.visible = activeBoss != null;
+        if (activeBoss != null)
+        {
+            if (bossName != null) bossName.text = activeBossName;
+            bossFill.style.width = Mathf.CeilToInt(BossFillWidth * (float)activeBoss.Current / activeBoss.Max);
+        }
     }
 
     // Like a damage number, but text: rises over the head easing out, opaque for the first half, then fades. left: seconds of

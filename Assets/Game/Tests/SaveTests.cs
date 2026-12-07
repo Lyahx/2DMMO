@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Runtime.Serialization.Json;
 using System.Text;
 using Game.Rules;
 using NUnit.Framework;
@@ -26,6 +27,227 @@ public class SaveTests
     }
 
     string FileOf(int slot) => Path.Combine(_dir, $"slot{slot}.json");
+
+    [TestCase(Session.Kat1, 32, 55, 12)]
+    [TestCase(Session.Kat2, 29, 39, 12)]
+    [TestCase(Session.Kat3, 35, 44, 16)]
+    public void LegacyDiscoveryStaysAtTheSameWorldPosition(string scene, int width, int row, int column)
+    {
+        Session.Scene = scene;
+        Session.BossDefeated = true;
+        Session.DesertGuardianDefeated = true;
+        var save = Session.ToSave(57);
+        save.Exploration = new[]
+        {
+            new MapExplorationData { Scene = scene, Revealed = new[] { (row - 1) * width + column + 1 } }
+        };
+        _slots.Write(1, save);
+        Assert.AreEqual(SlotState.Ok, _slots.Read(1, out var data));
+        Session.Load(data);
+        var map = MapLayout.ForScene(scene);
+        int migrated = (int)map.Row(MapLayout.TileSize) * map.Width + (int)map.Column(MapLayout.TileSize);
+        Assert.IsTrue(Session.Exploration.IsRevealed(scene, migrated));
+
+        _slots.Write(1, Session.ToSave(57));
+        Assert.AreEqual(SlotState.Ok, _slots.Read(1, out data));
+        Session.Load(data);
+        Assert.IsTrue(Session.Exploration.IsRevealed(scene, migrated));
+    }
+
+    [Test]
+    public void IceFloorNeedsBothVictoriesAndStoresItsOwnExploration()
+    {
+        Session.Scene = Session.Kat3;
+        Session.BossDefeated = true;
+        Assert.IsFalse(Session.CanVisit(Session.Kat3));
+        Assert.Throws<ArgumentException>(() => _slots.Write(1, Session.ToSave(57)));
+        Session.DesertGuardianDefeated = true;
+        Session.FrostGuardianDefeated = true;
+        var map = MapLayout.ForScene(Session.Kat3);
+        int spawn = (int)map.Row(0f) * map.Width + (int)map.Column(0f);
+        Assert.IsTrue(Session.Exploration.Reveal(Session.Kat3, spawn));
+        _slots.Write(1, Session.ToSave(57));
+        Session.Reset();
+        Assert.AreEqual(SlotState.Ok, _slots.Read(1, out var data));
+        Session.Load(data);
+        Assert.AreEqual(Session.Kat3, Session.Scene);
+        Assert.AreEqual(57, Session.TakePendingHeroHp());
+        Assert.IsTrue(Session.CanVisit(Session.Kat3));
+        Assert.IsTrue(Session.FrostGuardianDefeated);
+        Assert.IsTrue(Session.Exploration.IsRevealed(Session.Kat3, spawn));
+        Assert.IsFalse(Session.Exploration.IsRevealed(Session.Kat2, spawn));
+    }
+
+    [Test]
+    public void DesertUnlockAndDiscoverySurviveAnIndependentSaveSlot()
+    {
+        Session.Scene = Session.Kat2;
+        Assert.Throws<ArgumentException>(() => _slots.Write(1, Session.ToSave(63)));
+        Session.BossDefeated = true;
+        Session.DesertGuardianDefeated = true;
+        var map = MapLayout.ForScene(Session.Kat2);
+        int index = (int)map.Row(0) * map.Width + (int)map.Column(0);
+        Assert.IsTrue(Session.Exploration.Reveal(Session.Kat2, index));
+        _slots.Write(1, Session.ToSave(63));
+        Session.Reset();
+        Assert.IsFalse(Session.CanVisit(Session.Kat2));
+        Assert.AreEqual(SlotState.Empty, _slots.Read(2, out _));
+        Assert.AreEqual(SlotState.Ok, _slots.Read(1, out var data));
+        Session.Load(data);
+        Assert.IsTrue(Session.CanVisit(Session.Kat2));
+        Assert.IsTrue(Session.DesertGuardianDefeated);
+        Assert.IsTrue(Session.Exploration.IsRevealed(Session.Kat2, index));
+        Assert.AreEqual(63, Session.TakePendingHeroHp());
+    }
+
+    [Test]
+    public void VersionFourKeepsBothWeaponMasteriesAndAllowsOldBuildSaves()
+    {
+        Session.Scene = Session.Kasaba;
+        Session.Progression.AddXp(600);
+        var build = Session.Progression.Build;
+        Assert.IsTrue(build.Learn(Skill.GreatCleave, Session.Progression.Level));
+        Assert.IsTrue(build.Learn(Skill.KatanaDraw, Session.Progression.Level));
+        build.AwardMastery(WeaponStyle.Greatsword);
+        build.AwardMastery(WeaponStyle.Katana);
+        build.AwardMastery(WeaponStyle.Katana);
+        Session.Inventory.TryAdd(ItemId.GuardGreatsword);
+        Assert.IsTrue(Session.Inventory.Equip(0));
+        _slots.Write(1, Session.ToSave(100));
+        Assert.AreEqual(SlotState.Ok, _slots.Read(1, out var data));
+        Session.Load(data);
+        Assert.AreEqual(ItemId.GuardGreatsword, Session.Inventory.Weapon);
+        Assert.AreEqual(1, Session.Progression.Build.MasteryFor(WeaponStyle.Greatsword));
+        Assert.AreEqual(2, Session.Progression.Build.MasteryFor(WeaponStyle.Katana));
+        Assert.IsTrue(Session.Progression.Build.Knows(Skill.KatanaDraw));
+
+        Session.Reset();
+        Session.Scene = Session.Kasaba;
+        Session.Progression.AddXp(100);
+        Assert.IsTrue(Session.Progression.Build.Learn(Skill.Dash, 2));
+        var older = Session.ToSave(90);
+        older.Version = 3;
+        _slots.Write(2, older);
+        Assert.AreEqual(SlotState.Ok, _slots.Read(2, out older));
+        Session.Load(older);
+        Assert.AreEqual(Skill.Dash, Session.Progression.Build.ActiveSkill(0));
+        Assert.AreEqual(0, Session.Progression.Build.MasteryFor(WeaponStyle.Katana));
+    }
+
+    [Test]
+    public void VersionFourKeepsDualWieldNewMasteriesAndExactOffhand()
+    {
+        Session.Scene = Session.Kasaba;
+        Session.Progression.AddXp(Tuning.XpPerLevel * 45);
+        var build = Session.Progression.Build;
+        var families = new[]
+        {
+            (WeaponStyle.Rapier, Skill.RapierThrust, PassiveAbility.RapierPrecision),
+            (WeaponStyle.Dagger, Skill.DaggerFlurry, PassiveAbility.DaggerEdge),
+            (WeaponStyle.Shield, Skill.ShieldBash, PassiveAbility.ShieldGuard),
+            (WeaponStyle.DualWield, Skill.DualCross, PassiveAbility.DualRhythm),
+        };
+        for (int hit = 0; hit < CharacterBuild.FamilyPassiveMastery; hit++) build.AwardMastery();
+        Assert.IsTrue(build.Learn(PassiveAbility.DualWield, Tuning.MaxLevel));
+        foreach (var (style, skill, passive) in families)
+        {
+            Assert.IsTrue(build.Learn(skill, Tuning.MaxLevel));
+            for (int hit = 0; hit < CharacterBuild.FamilyPassiveMastery; hit++) build.AwardMastery(style);
+            Assert.IsTrue(build.Learn(passive, Tuning.MaxLevel));
+        }
+        var second = new ItemInstance(ItemId.IronSword, ItemRarity.Rare, attack: 8, sockets: 1);
+        Assert.IsTrue(Session.Inventory.TryAdd(second));
+        Assert.IsTrue(Session.Inventory.Equip(0, EquipmentSlot.OffHand, allowDual: true));
+
+        SaveResetLoad(100);
+
+        Assert.AreEqual(second, Session.Inventory.Equipped(EquipmentSlot.OffHand));
+        Assert.AreEqual(WeaponStyle.DualWield, Session.Inventory.PrimaryStyle);
+        var restored = Session.Progression.Build;
+        Assert.IsTrue(restored.Knows(PassiveAbility.DualWield));
+        Assert.AreEqual(Skill.DualCross, restored.ActiveSkill(3));
+        foreach (var (style, skill, passive) in families)
+        {
+            Assert.IsTrue(restored.Knows(skill));
+            Assert.IsTrue(restored.Knows(passive));
+            Assert.AreEqual(CharacterBuild.FamilyPassiveMastery, restored.MasteryFor(style));
+        }
+    }
+
+    [Test]
+    public void SaveRejectsSecondSwordWithoutUnlockedStyle()
+    {
+        Session.Scene = Session.Kasaba;
+        Assert.IsTrue(Session.Inventory.TryAdd(ItemId.IronSword));
+        Assert.IsTrue(Session.Inventory.Equip(0, EquipmentSlot.OffHand, allowDual: true));
+        AssertUnreadable(Session.ToSave(100));
+    }
+
+    [Test]
+    public void MapExplorationRoundTripsEachFloorAndKeepsSlotsSeparate()
+    {
+        Session.Scene = Session.Kasaba;
+        Assert.IsTrue(Session.Exploration.Reveal(Session.Kasaba, 12));
+        Assert.IsTrue(Session.Exploration.Reveal(Session.Kasaba, 8));
+        Assert.IsFalse(Session.Exploration.Reveal(Session.Kasaba, 8));
+        Assert.IsFalse(Session.Exploration.IsRevealed(Session.Kat1, 8));
+        Session.Scene = Session.Kat1;
+        Assert.IsTrue(Session.Exploration.Reveal(Session.Kat1, 9));
+        var first = Session.ToSave(100);
+        CollectionAssert.AreEqual(new[] { 8, 12 }, first.Exploration[0].Revealed);
+        _slots.Write(1, first);
+
+        Session.Reset();
+        Assert.IsFalse(Session.Exploration.IsRevealed(Session.Kasaba, 8));
+        Session.Scene = Session.Kat1;
+        Assert.IsTrue(Session.Exploration.Reveal(Session.Kat1, 8));
+        _slots.Write(2, Session.ToSave(100));
+
+        Assert.AreEqual(SlotState.Ok, _slots.Read(1, out var firstData));
+        Session.Load(firstData);
+        Assert.IsTrue(Session.Exploration.IsRevealed(Session.Kasaba, 8));
+        Assert.IsTrue(Session.Exploration.IsRevealed(Session.Kat1, 9));
+        Assert.IsFalse(Session.Exploration.IsRevealed(Session.Kat1, 8));
+        Assert.AreEqual(SlotState.Ok, _slots.Read(2, out var secondData));
+        Session.Load(secondData);
+        Assert.IsFalse(Session.Exploration.IsRevealed(Session.Kasaba, 8));
+        Assert.IsFalse(Session.Exploration.IsRevealed(Session.Kat1, 9));
+        Assert.IsTrue(Session.Exploration.IsRevealed(Session.Kat1, 8));
+    }
+
+    [Test]
+    public void SaveWithoutExplorationLoadsWithBothFloorsUndiscovered()
+    {
+        Session.Scene = Session.Kasaba;
+        var legacy = Session.ToSave(100);
+        Assert.AreEqual(4, legacy.Version);
+        _slots.Write(1, legacy);
+        StringAssert.DoesNotContain("\"Exploration\"", File.ReadAllText(FileOf(1)));
+        Session.Exploration.Reveal(Session.Kasaba, 8);
+        Session.Exploration.Reveal(Session.Kat1, 8);
+
+        Assert.AreEqual(SlotState.Ok, _slots.Read(1, out var data));
+        Session.Load(data);
+        Assert.IsFalse(Session.Exploration.IsRevealed(Session.Kasaba, 8));
+        Assert.IsFalse(Session.Exploration.IsRevealed(Session.Kat1, 8));
+    }
+
+    [Test]
+    public void ExplorationRejectsInvalidFloorAndCellIndices()
+    {
+        var layout = MapLayout.ForScene(Session.Kasaba);
+        int count = layout.Width * layout.Height;
+        Assert.IsFalse(Session.Exploration.Reveal(null, 0));
+        Assert.IsFalse(Session.Exploration.Reveal("Diorama", 0));
+        Assert.IsFalse(Session.Exploration.Reveal(Session.Kasaba, -1));
+        Assert.IsFalse(Session.Exploration.Reveal(Session.Kasaba, count));
+        Assert.IsTrue(Session.Exploration.Reveal(Session.Kasaba, count - 1));
+
+        Session.Scene = Session.Kasaba;
+        var corrupt = Session.ToSave(100);
+        corrupt.Exploration[0].Revealed[0] = count;
+        AssertUnreadable(corrupt);
+    }
 
     // Everything Session holds, as one string, so a round trip compares field by field in one assert.
     static string Describe()
@@ -82,6 +304,137 @@ public class SaveTests
         Session.Quests.OnKill(Foe.Slime);
         Session.Quests.OnKill(Foe.Slime);
         Assert.AreEqual(QuestState.Ready, Session.Quests.State(QuestId.SlimeHunt), "the slime counter came back, not just its display");
+    }
+
+    [Test]
+    public void V1EquipmentKeepsItsOldStatsAndCanBeSavedInTheCurrentVersion()
+    {
+        Session.Scene = Session.Kasaba;
+        var legacy = Session.ToSave(81);
+        legacy.Version = 1;
+        legacy.Level = 2;
+        legacy.Equipment = null;
+        legacy.Build = null;
+        legacy.Weapon = "SteelSword";
+        legacy.Armor = "ChainArmor";
+        legacy.Slots[0] = new SlotData("ForestSword", 1);
+        legacy.Slots[1] = new SlotData("SlimeJelly", 3);
+        _slots.Write(1, legacy);
+
+        Assert.AreEqual(SlotState.Ok, _slots.Read(1, out var data));
+        Session.Load(data);
+        Assert.AreEqual(5, Session.Inventory.Equipped(EquipmentSlot.MainHand)?.Attack);
+        Assert.AreEqual(45, Session.Inventory.Equipped(EquipmentSlot.Chest)?.MaxHp);
+        Assert.AreEqual(9, Session.Inventory[0]?.Instance.Attack);
+        Assert.IsNull(Session.Inventory.Equipped(EquipmentSlot.Head));
+        Assert.AreEqual(81, Session.TakePendingHeroHp());
+        Assert.AreEqual(3, Session.Inventory.Count(ItemId.SlimeJelly));
+        Assert.AreEqual(Skill.Dash, Session.Progression.Build.ActiveSkill(0));
+
+        SaveResetLoad(heroHp: 81);
+        Assert.AreEqual(ItemInstance.Standard(ItemId.ForestSword), Session.Inventory[0]?.Instance);
+        Assert.AreEqual(ItemInstance.Standard(ItemId.ChainArmor), Session.Inventory.Equipped(EquipmentSlot.Chest));
+    }
+
+    [Test]
+    public void RoundTripKeepsDifferentRollsOfTheSameRingInEquipmentAndBag()
+    {
+        Session.Scene = Session.Kat1;
+        var first = new ItemInstance(ItemId.GuardBand, ItemRarity.Epic, attack: 3, maxHp: 5, damageReduction: 1,
+            criticalChance: 5, attackSpeed: 2, healthRegen: 1, sockets: 3);
+        var second = new ItemInstance(ItemId.GuardBand, ItemRarity.Rare, attack: 2, criticalChance: 3, sockets: 1);
+        var bag = new ItemInstance(ItemId.GuardBand, ItemRarity.Uncommon, criticalChance: 2);
+        Assert.IsTrue(Session.Inventory.TryAdd(first));
+        Assert.IsTrue(Session.Inventory.TryAdd(second));
+        Assert.IsTrue(Session.Inventory.TryAdd(bag));
+        Assert.IsTrue(Session.Inventory.Equip(0));
+        Assert.IsTrue(Session.Inventory.Equip(1));
+
+        SaveResetLoad(heroHp: 100);
+
+        Assert.AreEqual(first, Session.Inventory.Equipped(EquipmentSlot.Ring1));
+        Assert.AreEqual(second, Session.Inventory.Equipped(EquipmentSlot.Ring2));
+        Assert.AreEqual(bag, Session.Inventory[2]?.Instance);
+    }
+
+    [Test]
+    public void V2KeepsRolledEquipmentAndOriginalSkillSlots()
+    {
+        Session.Scene = Session.Kat1;
+        Session.Progression.AddXp(Tuning.XpPerLevel * 15); // level 6, all three legacy skills
+        var ring = new ItemInstance(ItemId.GuardBand, ItemRarity.Rare, attack: 2, criticalChance: 3, sockets: 1);
+        Assert.IsTrue(Session.Inventory.TryAdd(ring));
+        Assert.IsTrue(Session.Inventory.Equip(0));
+        var legacy = Session.ToSave(81);
+        legacy.Version = 2;
+        legacy.Build = null;
+        _slots.Write(1, legacy);
+
+        Session.Reset();
+        Assert.AreEqual(SlotState.Ok, _slots.Read(1, out var saved));
+        Assert.IsNull(saved.Build);
+        Session.Load(saved);
+
+        var build = Session.Progression.Build;
+        Assert.AreEqual(6, Session.Progression.Level);
+        Assert.AreEqual(ring, Session.Inventory.Equipped(EquipmentSlot.Ring1));
+        Assert.AreEqual(Skill.Dash, build.ActiveSkill(0));
+        Assert.AreEqual(Skill.Spin, build.ActiveSkill(1));
+        Assert.AreEqual(Skill.Power, build.ActiveSkill(2));
+        Assert.IsNull(build.ActiveSkill(3));
+        var snapshot = build.Snapshot();
+        Assert.AreEqual((0, 0, 0), (snapshot.Strength, snapshot.Agility, snapshot.Vitality));
+    }
+
+    [Test]
+    public void V3RoundTripKeepsAllocationsMasteryTrainingAndCustomSlots()
+    {
+        Session.Scene = Session.Kasaba;
+        var progress = Session.Progression;
+        progress.AddXp(Tuning.XpPerLevel * 15);
+        var build = progress.Build;
+        Assert.IsTrue(build.Spend(HeroAttribute.Strength, progress.Level));
+        Assert.IsTrue(build.Spend(HeroAttribute.Agility, progress.Level));
+        Assert.IsTrue(build.Spend(HeroAttribute.Vitality, progress.Level));
+        Assert.IsTrue(build.Learn(Skill.Dash, progress.Level));
+        Assert.IsTrue(build.Learn(Skill.Spin, progress.Level));
+        Assert.IsTrue(build.Learn(PassiveAbility.Focus, progress.Level));
+        for (int hit = 0; hit < 23; hit++) build.AwardMastery();
+        Assert.IsTrue(build.Learn(Skill.GuardBreak, progress.Level));
+        Assert.IsTrue(build.Assign(2, null));
+        Assert.IsTrue(build.Assign(3, Skill.GuardBreak));
+        var before = build.Snapshot();
+
+        SaveResetLoad(heroHp: 100);
+
+        var restored = Session.Progression.Build;
+        var after = restored.Snapshot();
+        Assert.AreEqual((before.Strength, before.Agility, before.Vitality, before.Mastery, before.Learned, before.Passives),
+            (after.Strength, after.Agility, after.Vitality, after.Mastery, after.Learned, after.Passives));
+        CollectionAssert.AreEqual(before.Active, after.Active);
+        Assert.IsTrue(restored.Knows(PassiveAbility.Focus));
+        Assert.IsNull(restored.ActiveSkill(2));
+        Assert.AreEqual(Skill.GuardBreak, restored.ActiveSkill(3));
+    }
+
+    [Test]
+    public void V3RejectsMissingBuildAndOverspentAttributes()
+    {
+        Session.Scene = Session.Kasaba;
+        var corrupt = Session.ToSave(100);
+        corrupt.Build.Strength = 1; // a level-one hero has earned no points
+        AssertUnreadable(corrupt);
+
+        corrupt.Build = null;
+        AssertUnreadable(corrupt);
+    }
+
+    void AssertUnreadable(SaveData corrupt)
+    {
+        Directory.CreateDirectory(_dir);
+        var serializer = new DataContractJsonSerializer(typeof(SaveData));
+        using (var file = File.Create(FileOf(1))) serializer.WriteObject(file, corrupt);
+        Assert.AreEqual(SlotState.Unreadable, _slots.Read(1, out _));
     }
 
     // Each step leaves the quests in a different state: Available, Active, Ready, Done then Active, Ready, all Done.
@@ -163,7 +516,21 @@ public class SaveTests
 
     [Test]
     public void ANewerVersionIsUnreadable() =>
-        Assert.AreEqual(SlotState.Unreadable, ReadEdited(j => j.Replace("\"Version\":1", "\"Version\":2")));
+        Assert.AreEqual(SlotState.Unreadable, ReadEdited(j => j.Replace($"\"Version\":{SaveData.CurrentVersion}", $"\"Version\":{SaveData.CurrentVersion + 1}")));
+
+    [Test]
+    public void DuplicateEquippedSlotsAreUnreadable()
+    {
+        Assert.IsTrue(Session.Inventory.TryAdd(ItemId.GuardSignet));
+        Assert.IsTrue(Session.Inventory.TryAdd(ItemId.GuardBand));
+        Assert.IsTrue(Session.Inventory.Equip(0));
+        Assert.IsTrue(Session.Inventory.Equip(1));
+        Assert.AreEqual(SlotState.Unreadable, ReadEdited(j => j.Replace("\"Slot\":\"Ring2\"", "\"Slot\":\"Ring1\"")));
+    }
+
+    [Test]
+    public void AnUnrecognizedRarityIsUnreadable() =>
+        Assert.AreEqual(SlotState.Unreadable, ReadEdited(j => j.Replace("\"Rarity\":\"Common\"", "\"Rarity\":\"0\"")));
 
     [Test]
     public void AnUnknownItemIsUnreadable() =>

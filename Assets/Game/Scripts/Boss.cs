@@ -26,6 +26,7 @@ public class Boss : MonoBehaviour, IHittable
     public BossBrain Brain { get; set; } = new BossBrain(); // tests swap in fixed dice
     public BossState State => Brain.State;
     public BossPattern Pattern => Brain.Pattern;
+    public BossPattern? SecondaryPattern => Brain.SecondaryPattern;
     public float StateTime => Brain.StateTime;
     public Health Health => Brain.Health;
     public bool Alive => !Health.Dead;
@@ -41,8 +42,12 @@ public class Boss : MonoBehaviour, IHittable
 
     void Start()
     {
-        if (Session.BossDefeated) StayDead();
+        if (!Session.BossDefeated) return;
+        StayDead();
+        Pickup.RestoreReward(FloorReward.BossSword, RewardPosition, hero);
     }
+
+    Vector3 RewardPosition => transform.position + Vector3.back * DropAhead;
 
     void Update() => Tick(Time.deltaTime);
 
@@ -100,7 +105,14 @@ public class Boss : MonoBehaviour, IHittable
     {
         var at = transform.position;
         var target = hero != null ? hero.transform.position : at + ConeFacing;
-        switch (Pattern)
+        MarkPattern(Pattern, at, target);
+        if (SecondaryPattern is BossPattern secondary)
+            MarkPattern(secondary, at, target);
+    }
+
+    void MarkPattern(BossPattern pattern, Vector3 at, Vector3 target)
+    {
+        switch (pattern)
         {
             case BossPattern.Cone:
                 var aim = target - at;
@@ -120,7 +132,7 @@ public class Boss : MonoBehaviour, IHittable
 
         void Add(Vector3 center, Vector3 facing, float radius, bool grow, Sprite drop)
         {
-            int k = (int)Pattern;
+            int k = (int)pattern;
             markers.Add(GroundMarker.Spawn(transform, fx.markLine[k], fx.markFill[k], center, facing, radius, grow, drop));
         }
     }
@@ -128,10 +140,22 @@ public class Boss : MonoBehaviour, IHittable
     void Strike()
     {
         ClearMarkers();
-        SfxPlayer.Play(Pattern switch { BossPattern.Cone => SfxId.RootStrike, BossPattern.Ring => SfxId.Quake, _ => SfxId.Rain });
-        if (Pattern == BossPattern.Ring) CameraShake.Request(Tuning.ShakeQuake, Tuning.ShakeQuakeTime);
-        if (hero == null || !hero.Alive || !InArea(Flat(hero.transform.position))) return;
-        hero.TakeHit(new HitInfo { damage = BossBrain.Damage(Pattern), from = transform.position }); // 0 while rolling
+        StrikeCue(Pattern);
+        if (SecondaryPattern is BossPattern secondary) StrikeCue(secondary);
+        if (hero == null || !hero.Alive) return;
+
+        var point = Flat(hero.transform.position);
+        int damage = InArea(Pattern, point) ? BossBrain.Damage(Pattern) : 0;
+        // Simultaneous overlapping areas take the strongest hit, preserving the old damage per blow.
+        if (SecondaryPattern is BossPattern other && InArea(other, point))
+            damage = Mathf.Max(damage, BossBrain.Damage(other));
+        if (damage > 0) hero.TakeHit(new HitInfo { damage = damage, from = transform.position });
+    }
+
+    static void StrikeCue(BossPattern pattern)
+    {
+        SfxPlayer.Play(pattern switch { BossPattern.Cone => SfxId.RootStrike, BossPattern.Ring => SfxId.Quake, _ => SfxId.Rain });
+        if (pattern == BossPattern.Ring) CameraShake.Request(Tuning.ShakeQuake, Tuning.ShakeQuakeTime);
     }
 
     void Roar()
@@ -140,10 +164,10 @@ public class Boss : MonoBehaviour, IHittable
         CameraShake.Request(Tuning.ShakeRoar, Tuning.ShakeRoarTime); // spec: the screen shakes briefly
     }
 
-    bool InArea(N.Vector2 p)
+    bool InArea(BossPattern pattern, N.Vector2 p)
     {
         var origin = Flat(transform.position);
-        switch (Pattern)
+        switch (pattern)
         {
             case BossPattern.Cone: return BossBrain.InCone(origin, Flat(ConeFacing), p);
             case BossPattern.Ring: return BossBrain.InRing(origin, p);
@@ -159,7 +183,7 @@ public class Boss : MonoBehaviour, IHittable
         DropColliders();
         Session.BossDefeated = true;
         SfxPlayer.Play(SfxId.BossDeath);
-        Pickup.Reward(Loot.Roll(Foe.Boss, Pickup.Dice), transform.position + Vector3.back * DropAhead, hero); // once: StayDead never falls
+        Pickup.Reward(Loot.Roll(Foe.Boss, Pickup.Dice), RewardPosition, hero, Foe.Boss, oneTime: FloorReward.BossSword);
         SaveGame.Save();
     }
 

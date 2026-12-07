@@ -1,5 +1,5 @@
 using System;
-using System.Linq;
+using System.Collections.Generic;
 using Game.Rules;
 using UnityEngine;
 using UnityEngine.InputSystem;
@@ -11,7 +11,7 @@ public sealed class ItemGrid
 {
     readonly VisualElement owner, tip;
     readonly Label tipName, tipText;
-    readonly FxSprites sprites; // items: the icons by ItemId
+    readonly FxSprites sprites; // fallback icons for the existing items
     readonly VisualElement[] slots = new VisualElement[Tuning.InventorySlots];
     VisualElement hovered;
 
@@ -34,13 +34,13 @@ public sealed class ItemGrid
             el.Add(new Label { pickingMode = PickingMode.Ignore });
             el[1].AddToClassList("hud-key");
             grid.Add(el);
-            Bind(el, () => Session.Inventory[slot]?.Item, shift => click(slot, shift));
+            Bind(el, () => Session.Inventory[slot]?.Instance, shift => click(slot, shift));
         }
         tip.style.display = DisplayStyle.None;
     }
 
     /// <summary>Any slot-like element (a worn slot, a shop row): its item's tooltip on hover, click on a click.</summary>
-    public void Bind(VisualElement slot, Func<ItemId?> item, Action<bool> click)
+    public void Bind(VisualElement slot, Func<ItemInstance?> item, Action<bool> click)
     {
         slot.userData = item; // what the tooltip shows
         // Shift as the game's Input System sees it too: the UI event's modifiers come from OS key events only
@@ -56,13 +56,27 @@ public sealed class ItemGrid
         ShowTip();
     }
 
-    /// <summary>Under the name: the weapon's attack or the armour's health, then the price the shop pays (none if it pays nothing).</summary>
-    public static string TipText(ItemId id)
+    public static string TipText(ItemId id) => TipText(ItemInstance.Standard(id));
+
+    /// <summary>Shows the values on this copy of the item and its sell price.</summary>
+    public static string TipText(ItemInstance item)
     {
-        var item = Items.Get(id);
-        var stat = item.Kind == ItemKind.Weapon ? $"+{item.Bonus} saldırı" : item.Kind == ItemKind.Armor ? $"+{item.Bonus} can" : null;
-        var price = item.Sell > 0 ? $"Satış: {item.Sell} altın" : null;
-        return string.Join("\n", new[] { stat, price }.Where(s => s != null));
+        var definition = Items.Get(item.Id);
+        var lines = new List<string>();
+        if (item.Attack > 0 || definition.Slot == EquipmentSlot.MainHand) lines.Add($"+{item.Attack} saldırı");
+        if (item.MaxHp > 0 || item.Id == ItemId.ClothArmor) lines.Add($"+{item.MaxHp} can");
+        if (item.DamageReduction > 0) lines.Add($"{item.DamageReduction} hasar azaltma");
+        if (item.CriticalChance > 0) lines.Add($"+%{item.CriticalChance} kritik şansı");
+        if (item.AttackSpeed > 0) lines.Add($"+%{item.AttackSpeed} saldırı hızı");
+        if (item.HealthRegen > 0) lines.Add($"+{item.HealthRegen} can/sn");
+        if (item.Sockets > 0) lines.Add($"Taş yuvası: {item.Sockets}");
+        if (definition.Sell > 0) lines.Add($"Satış: {definition.Sell} altın");
+        int strength = Stats.RequiredStrength(item.Id);
+        if (strength > 0) lines.Add($"Gerekli Güç: {strength}");
+        int agility = Stats.RequiredAgility(item.Id);
+        if (agility > 0) lines.Add($"Gerekli Çeviklik: {agility}");
+        if (definition.TwoHanded) lines.Add("İki eli kaplar");
+        return string.Join("\n", lines);
     }
 
     /// <summary>The bag as Session has it now, and the tooltip.</summary>
@@ -72,22 +86,35 @@ public sealed class ItemGrid
         for (int i = 0; i < slots.Length; i++)
         {
             var stack = bag[i];
-            Show(slots[i], stack?.Item);
+            Show(slots[i], stack?.Instance);
             ((Label)slots[i][1]).text = stack?.Count > 1 ? stack.Value.Count.ToString() : "";
         }
         ShowTip();
     }
 
-    public void Show(VisualElement slot, ItemId? item) =>
-        slot.Q(className: "inv-icon").style.backgroundImage = item is ItemId id ? new StyleBackground(sprites.items[(int)id]) : StyleKeyword.None;
+    public void Show(VisualElement slot, ItemInstance? item)
+    {
+        var icon = item is ItemInstance instance ? EquipmentArt.Icon(instance, sprites) : null;
+        slot.Q(className: "inv-icon").style.backgroundImage = icon != null ? new StyleBackground(icon) : StyleKeyword.None;
+
+        bool equipment = item is ItemInstance gear && Items.Get(gear.Id).Slot.HasValue;
+        var border = equipment ? new StyleColor(EquipmentArt.RarityColor(item.Value.Rarity)) : StyleKeyword.Null;
+        slot.EnableInClassList("inv-rarity-frame", equipment);
+        slot.style.borderTopColor = border;
+        slot.style.borderRightColor = border;
+        slot.style.borderBottomColor = border;
+        slot.style.borderLeftColor = border;
+    }
 
     void ShowTip()
     {
-        var item = (hovered?.userData as Func<ItemId?>)?.Invoke();
+        var item = (hovered?.userData as Func<ItemInstance?>)?.Invoke();
         tip.style.display = item != null ? DisplayStyle.Flex : DisplayStyle.None;
-        if (item is not ItemId id) return;
-        tipName.text = Items.Get(id).Name;
-        tipText.text = TipText(id);
+        if (item is not ItemInstance instance) return;
+        var definition = Items.Get(instance.Id);
+        tipName.text = definition.Name;
+        tipName.style.color = definition.Slot.HasValue ? new StyleColor(EquipmentArt.RarityColor(instance.Rarity)) : StyleKeyword.Null;
+        tipText.text = TipText(instance);
         if (tip.panel == null) return; // a test's detached tree
         var bound = hovered.worldBound;
         var at = owner.WorldToLocal(new Vector2(bound.xMax + 2f, bound.yMin)); // right of the slot, whole art pixels

@@ -2,8 +2,14 @@ using System;
 
 namespace Game.Rules
 {
-    /// <summary>Who drops what. Slime..AlphaWolf in Enemy.Species order, so (Foe)species maps straight across.</summary>
-    public enum Foe { Slime, Wolf, Boar, Archer, AlphaWolf, Boss }
+    /// <summary>Enemy species share the numeric values used here. Boss is reserved for the first guardian.</summary>
+    public enum Foe
+    {
+        Slime, Wolf, Boar, Archer, AlphaWolf, Boss, Scorpion, MirageWeaver, Frostfang, Shardkin,
+        Rootbreaker, SporeMother, ThornSpider, GroveSentinel, BlackVulture,
+        Glasshorn, Sandmaw, SealKeeper, Ashwing, UrnSpirit,
+        Glaciermaw, FrostWraith, RimeWidow, PolarGolem, SnowReaper
+    }
 
     /// <summary>What a kill or the chest gives: XP (straight to the hero), gold, and at most one item.</summary>
     public readonly struct Drop
@@ -34,6 +40,24 @@ namespace Game.Rules
             new Row(24, 5, 8),
             new Row(60, 15, 25, ItemId.WolfPelt, 0.35),
             new Row(300, 150, 150, ItemId.ForestSword, 1),
+            new Row(34, 9, 15),
+            new Row(42, 12, 18),
+            new Row(52, 14, 21),
+            new Row(62, 17, 24),
+        };
+
+        static readonly (double Chance, ItemId[] Items)[] EquipmentDrops =
+        {
+            (0.14, new[] { ItemId.IronSword, ItemId.GuardGloves, ItemId.GuardBoots }),
+            (0.18, new[] { ItemId.GuardHelmet, ItemId.GuardLeggings, ItemId.GuardBand, ItemId.GuardDagger }),
+            (0.25, new[] { ItemId.GuardChest, ItemId.GuardShield, ItemId.GuardBoots, ItemId.GuardGreatsword }),
+            (0.25, new[] { ItemId.GuardNecklace, ItemId.GuardSignet, ItemId.GuardGloves, ItemId.GuardKatana, ItemId.GuardRapier }),
+            (0.50, new[] { ItemId.GuardHelmet, ItemId.GuardShield, ItemId.GuardChest, ItemId.GuardSignet, ItemId.GuardGreatsword }),
+            (1.00, new[] { ItemId.GuardChest, ItemId.GuardShield, ItemId.GuardNecklace, ItemId.GuardKatana }),
+            (0.32, new[] { ItemId.GuardBoots, ItemId.GuardLeggings, ItemId.GuardDagger, ItemId.GuardShield }),
+            (0.36, new[] { ItemId.GuardRapier, ItemId.GuardNecklace, ItemId.GuardSignet, ItemId.GuardKatana }),
+            (0.40, new[] { ItemId.GuardGreatsword, ItemId.GuardGloves, ItemId.GuardBoots, ItemId.GuardShield }),
+            (0.43, new[] { ItemId.GuardChest, ItemId.GuardRapier, ItemId.GuardBand, ItemId.GuardNecklace }),
         };
 
         /// <summary>The floor 1 chest, first opening only.</summary>
@@ -42,9 +66,41 @@ namespace Game.Rules
         /// <summary>Gold is rolled first, then the item. Pass a seeded or fake Random to fix the outcome.</summary>
         public static Drop Roll(Foe foe, Random dice)
         {
+            if (EliteRoster.Find(foe) is { } elite)
+                return new Drop(elite.Xp, dice.Next(elite.Gold, elite.Gold + 8), null);
             var r = Rows[(int)foe];
             int gold = dice.Next(r.GoldMin, r.GoldMax + 1);
             return new Drop(r.Xp, gold, dice.NextDouble() < r.Chance ? r.Item : null);
         }
+
+        /// <summary>Additional equipment is independent of the legacy materials and quest drops.</summary>
+        public static ItemInstance? RollEquipment(Foe foe, Random dice)
+        {
+            var elite = EliteRoster.Find(foe);
+            var row = EquipmentDrops[(int)(elite?.EquipmentPool ?? foe)];
+            if (dice.NextDouble() >= (elite == null ? row.Chance : .65)) return null;
+            return RollEquipment(row.Items[dice.Next(row.Items.Length)], foe, dice);
+        }
+
+        /// <summary>Rolls the rarity and stats of a known equipment reward once, at its source.</summary>
+        public static ItemInstance RollEquipment(ItemId item, Foe? foe, Random dice)
+        {
+            double quality = dice.NextDouble();
+            var elite = foe.HasValue ? EliteRoster.Find(foe.Value) : null;
+            var rarity = elite != null ? Tier(quality, .24, .66, .92) : foe switch
+            {
+                Foe.Boss => Tier(quality, 0.10, 0.42, 0.88),
+                Foe.AlphaWolf => Tier(quality, 0.35, 0.76, 0.96),
+                Foe.Scorpion or Foe.MirageWeaver => Tier(quality, 0.45, 0.82, 0.975),
+                Foe.Frostfang or Foe.Shardkin => Tier(quality, 0.33, 0.75, 0.96),
+                Foe.Boar or Foe.Archer or null => Tier(quality, 0.55, 0.87, 0.985),
+                _ => Tier(quality, 0.72, 0.95, 0.995),
+            };
+            return EquipmentRoll.Roll(item, rarity, dice);
+        }
+
+        static ItemRarity Tier(double quality, double common, double uncommon, double rare) =>
+            quality < common ? ItemRarity.Common : quality < uncommon ? ItemRarity.Uncommon :
+            quality < rare ? ItemRarity.Rare : ItemRarity.Epic;
     }
 }

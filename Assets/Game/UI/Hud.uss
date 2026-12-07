@@ -83,13 +83,17 @@
 }
 
 #iconDodge { background-image: url("project://database/Assets/Art/Ui/ui_icon_dodge.png"); }
-#iconDash { background-image: url("project://database/Assets/Art/Ui/ui_icon_dash.png"); }
-#iconSpin { background-image: url("project://database/Assets/Art/Ui/ui_icon_spin.png"); }
-#iconPower { background-image: url("project://database/Assets/Art/Ui/ui_icon_power.png"); }
+.hud-skill-dash { background-image: url("project://database/Assets/Art/Ui/ui_icon_dash.png"); }
+.hud-skill-spin { background-image: url("project://database/Assets/Art/Ui/ui_icon_spin.png"); }
+.hud-skill-power { background-image: url("project://database/Assets/Art/Ui/ui_icon_power.png"); }
+.hud-skill-guard {
+    background-image: url("project://database/Assets/Art/Ui/ui_icon_power.png");
+    -unity-background-image-tint-color: rgb(255, 181, 102);
+}
 #iconPotion { background-image: url("project://database/Assets/Art/Ui/ui_icon_potion.png"); }
 
-/* the potion slot: none left, the icon fades; a skill below its level too */
-.hud-icon--empty, .hud-icon--locked {
+/* The potion icon fades when none are left. */
+.hud-icon--empty {
     opacity: 0.35;
 }
 
@@ -144,24 +148,6 @@
     left: 75px;
     right: auto;
     bottom: 6px;
-}
-
-/* A locked skill: a small lock on the slot's bottom right corner (over the key), the level it opens at on top. */
-.hud-lock {
-    position: absolute;
-    right: -3px;
-    bottom: -3px;
-    width: 12px;
-    height: 14px;
-    background-image: url("project://database/Assets/Art/Ui/ui_lock.png");
-    visibility: hidden;
-}
-
-.hud-lock-level {
-    bottom: auto;
-    top: -3px;
-    color: rgb(255, 214, 120);
-    visibility: hidden;
 }
 
 /* "Seviye N!" over the hero's head as it levels up; Hud places its bottom centre, lifts and fades it. */
@@ -393,13 +379,184 @@
     display: none;
 }
 
-/* The inventory on I (InventoryPanel), in the travel menu's frame: worn gear, stats and gold left, the 5 x 4 bag right. */
+/* The inventory on I: ten worn slots beside the bag and character stats. */
 .inv-body {
     flex-direction: row;
 }
 
+.inv-tabs {
+    flex-direction: row;
+    margin-bottom: 5px;
+}
+
+.inv-tab {
+    flex-grow: 1;
+    border-bottom-width: 1px;
+    border-bottom-color: rgb(67, 77, 111);
+    color: rgb(170, 200, 255);
+}
+
+.build-sheet {
+    width: 262px;
+    display: none;
+}
+
+.build-columns {
+    flex-direction: row;
+}
+
+.build-column {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+}
+
+.build-weapon {
+    margin-left: 8px;
+    padding-left: 6px;
+    border-left-width: 1px;
+    border-left-color: rgb(67, 77, 111);
+}
+
+.build-weapon-tabs {
+    display: none;
+    flex-direction: row;
+    margin-bottom: 2px;
+}
+
+.build-weapon-tab {
+    flex-grow: 1;
+    padding: 1px 2px;
+    font-size: 8px;
+}
+
+.build-heading,
+.build-note {
+    margin: 0;
+    padding: 0;
+    color: rgb(194, 201, 215);
+    font-size: 8px;
+}
+
+.build-heading {
+    margin-bottom: 1px;
+    color: rgb(170, 200, 255);
+    -unity-font-style: bold;
+}
+
+.build-section {
+    margin-top: 4px;
+}
+
+.build-item {
+    align-items: flex-start;
+    -unity-text-align: middle-left;
+    padding: 1px 3px;
+    font-size: 9px;
+}
+
+.build-dependent {
+    margin-left: 8px;
+    border-left-width: 1px;
+    border-left-color: rgb(91, 105, 149);
+}
+
+.build-item-title,
+.build-item .build-note {
+    align-self: stretch;
+    white-space: normal;
+}
+
+.build-item .build-note {
+    color: rgb(201, 210, 225);
+}
+
+.build-item:disabled .build-note {
+    color: rgb(130, 140, 158);
+}
+
+.build-assignment-hint {
+    margin-top: 5px;
+    margin-bottom: 2px;
+}
+
+.build-assignments,
+.build-slot {
+    flex-direction: row;
+}
+
+.build-slot {
+    flex-grow: 1;
+    flex-basis: 0;
+    min-width: 0;
+    margin-right: 2px;
+    background-color: rgb(39, 46, 66);
+}
+
+.build-key,
+.build-clear {
+    padding: 1px 2px;
+    font-size: 8px;
+}
+
+.build-key {
+    flex-grow: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
 .inv-left {
-    width: 66px;
+    width: 100px;
+    margin-right: 10px;
+}
+
+.inv-equipment {
+    flex-direction: row;
+    flex-wrap: wrap;
+}
+
+.inv-equipment-cell {
+    width: 50px;
+    align-items: center;
+    margin-bottom: 2px;
+}
+
+.inv-equipment-label,
+.inv-equipment-help {
+    margin: 0;
+    padding: 0;
+    font-size: 8px;
+    color: rgb(194, 201, 215);
+    -unity-text-align: middle-center;
+}
+
+.inv-offhand-button {
+    display: none;
+    margin-top: 3px;
+    font-size: 8px;
+    padding: 2px 3px;
+    -unity-text-align: middle-center;
+}
+
+.inv-equipment-help {
+    margin-top: 2px;
+    font-size: 7px;
+}
+
+.inv-right {
+    min-width: 152px;
+    align-items: center;
+}
+
+.inv-stats {
+    flex-direction: row;
+    align-self: stretch;
+    margin-top: 5px;
+}
+
+.inv-stat-column {
+    min-width: 66px;
     margin-right: 6px;
 }
 
@@ -444,6 +601,15 @@
     background-image: url("project://database/Assets/Art/Ui/ui_inv_slot_sel.png");
 }
 
+.inv-slot.inv-rarity-frame {
+    border-width: 1px;
+}
+
+.inv-slot.inv-rarity-frame .inv-icon {
+    left: 1px;
+    top: 1px;
+}
+
 .inv-stat {
     padding: 0;
     margin: 0;
@@ -455,6 +621,10 @@
 .inv-gold-row {
     margin-top: 3px;
     align-items: center;
+}
+
+.inv-right > .inv-gold-row {
+    align-self: flex-start;
 }
 
 .inv-gold {
@@ -495,7 +665,7 @@
 
 /* Bora's shop (ShopPanel), in the inventory's frame: the stock left (icon, name, price; hover like a menu item), the bag right. */
 .shop-stock {
-    width: 104px;
+    width: 132px;
     margin-right: 6px;
 }
 
@@ -511,6 +681,7 @@
 
 .shop-name {
     flex-grow: 1;
+    white-space: normal;
     padding: 0;
     margin: 0 0 0 2px;
     font-size: 9px;
@@ -552,10 +723,90 @@
     font-size: 9px;
 }
 
+.hud-map-layer {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: none;
+}
+
+.hud-minimap {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    width: 100px;
+    height: 100px;
+    overflow: hidden;
+    background-color: rgba(12, 23, 33, 0.84);
+    border-color: rgba(148, 185, 193, 0.66);
+    border-width: 1px;
+}
+
+.hud-map-overlay {
+    position: absolute;
+    top: 12px;
+    right: 14%;
+    bottom: 40px;
+    left: 14%;
+    padding: 5px;
+    overflow: hidden;
+    background-color: rgba(12, 23, 33, 0.23);
+    border-color: rgba(148, 185, 193, 0.23);
+    border-width: 1px;
+}
+
+.hud-map-graphic {
+    flex-grow: 1;
+    overflow: hidden;
+}
+
+.hud-map-legend {
+    flex-direction: row;
+    flex-wrap: wrap;
+    justify-content: center;
+    padding: 1px 3px;
+    align-self: center;
+    background-color: rgba(12, 23, 33, 0.78);
+    color: rgb(231, 242, 244);
+    font-size: 9px;
+}
+
+.hud-map-legend-item {
+    flex-direction: row;
+    align-items: center;
+    margin: 0 3px;
+}
+
+.hud-map-swatch {
+    width: 4px;
+    height: 4px;
+    margin-right: 2px;
+}
+
+.hud-map-swatch--hero { background-color: rgb(255, 226, 142); }
+.hud-map-swatch--crystal { background-color: rgb(115, 225, 244); }
+.hud-map-swatch--exit { background-color: rgb(156, 228, 168); }
+.hud-map-swatch--gate { background-color: rgb(242, 165, 126); }
+
 /* a quest's reward, one line above where "Seviye N!" rises */
 .hud-reward {
     translate: -50% -200%;
     font-size: 9px;
+}
+
+/* Stage 5a: the town's title screen (TitleScreen): the game's name large at the top, its menu in the middle. */
+.title-name {
+    position: absolute;
+    top: 48px;
+    left: 0;
+    right: 0;
+    font-size: 40px;
+    -unity-font-style: bold;
+    -unity-text-align: middle-center;
+    color: rgb(170, 200, 255);
+    text-shadow: 2px 2px 0 rgb(24, 16, 30);
 }
 
 /* Travel's black cover over everything; Hud sets its opacity. */
@@ -589,4 +840,58 @@
     bottom: 0;
     background-color: rgb(0, 0, 0);
     opacity: 0;
+}
+
+.hud-skill-cleave {
+    background-image: url("project://database/Assets/Art/Ui/ui_icon_spin.png");
+    -unity-background-image-tint-color: rgb(232, 175, 110);
+}
+
+.hud-skill-draw {
+    background-image: url("project://database/Assets/Art/Ui/ui_icon_dash.png");
+    -unity-background-image-tint-color: rgb(164, 232, 245);
+}
+
+.hud-skill-thrust {
+    background-image: url("project://database/Assets/Art/Ui/ui_icon_dash.png");
+    -unity-background-image-tint-color: rgb(244, 203, 131);
+}
+
+.hud-skill-flurry {
+    background-image: url("project://database/Assets/Art/Ui/ui_icon_spin.png");
+    -unity-background-image-tint-color: rgb(218, 148, 246);
+}
+
+.hud-skill-bash {
+    background-image: url("project://database/Assets/Game/Resources/Equipment/Icons/GuardShield_Common.png");
+    -unity-background-image-tint-color: rgb(131, 178, 244);
+}
+
+.hud-skill-cross {
+    background-image: url("project://database/Assets/Art/Ui/ui_icon_spin.png");
+    -unity-background-image-tint-color: rgb(157, 242, 179);
+}
+
+.hud-weapon-inactive { opacity: 0.38; }
+
+.build-weapon-list {
+    max-height: 210px;
+    min-height: 0;
+    margin-top: 2px;
+}
+
+.build-weapon-list .unity-scroll-view__content-container {
+    padding-right: 3px;
+}
+
+.build-item--skill-glyph {
+    padding-left: 17px;
+}
+
+.build-skill-glyph {
+    position: absolute;
+    left: 2px;
+    top: 3px;
+    width: 12px;
+    height: 12px;
 }

@@ -7,4 +7,5 @@ public struct HitInfo
     public Vector3 from;
     public float knockback;
     public float launch;
+    public float stunSeconds;
 }

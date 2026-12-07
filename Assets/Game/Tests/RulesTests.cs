@@ -115,6 +115,22 @@ public class RulesTests
         Assert.AreEqual(200, h.Max);
     }
 
+    [TestCase(17, 52)]
+    [TestCase(1, 10)]
+    public void ResizingHealthBackAndForthDoesNotCreateHealing(int hp, int smallerMax)
+    {
+        var h = new Health(100);
+        h.Restore(hp);
+        h.SetMax(smallerMax);
+        Assert.GreaterOrEqual(h.Current, 1);
+        h.SetMax(100);
+        Assert.AreEqual(hp, h.Current);
+        h.Heal(1);
+        h.SetMax(smallerMax);
+        h.SetMax(100);
+        Assert.AreEqual(hp + 1, h.Current);
+    }
+
     // ---- Cooldown ----
     [Test]
     public void CooldownStartsReadyThenCountsDown()

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using NUnit.Framework;
@@ -97,19 +98,50 @@ public class Kat1SceneTests
         int Count(char ch) => map.Sum(r => r.Count(c => c == ch));
         foreach (var single in "HdDKGPCAX") Assert.AreEqual(1, Count(single), $"one '{single}'");
         Assert.AreEqual(3, Count('E'), "three elite wolves");
-        Assert.GreaterOrEqual(Count('B'), 3, "boars");
-        Assert.GreaterOrEqual(Count('R'), 3, "archers");
-        Assert.GreaterOrEqual(Count('L'), 4, "light shafts");
+        Assert.GreaterOrEqual(Count('L'), 8, "light shafts");
+        Assert.GreaterOrEqual(map.Sum(r => r.Count(ch => ch != '#')), 2200, "expanded walkable footprint");
     }
 
     [Test]
-    public void NavMeshPathFromStartToBossIs120To180Units()
+    public void NavMeshPathFromStartToBossFitsTheExpandedRoute()
     {
         var start = Root("HeroStart").transform.position;
         Assert.AreEqual(Vector3.zero, start);
         float length = PathLength(start, Find("Spawn_Boss").position, out _);
         Debug.Log($"Kat1 HeroStart -> Spawn_Boss NavMesh path: {length:F1} units");
-        Assert.That(length, Is.InRange(120f, 180f), "about 8-10 minutes with enemies and side paths");
+        Assert.That(length, Is.InRange(108f, 160f), "the main route is continuous through both combat zones");
+    }
+
+    [Test]
+    public void EachWoodlandWingCanBeBypassed()
+    {
+        var map = Kat1SceneBuilder.Map;
+        var start = Marker('H');
+        var boss = Marker('K');
+        var directions = new[] { (-1, 0), (1, 0), (0, -1), (0, 1) };
+        foreach (var (left, right) in new[] { (0, 19), (19, 36), (37, 57) })
+        {
+            var seen = new HashSet<(int, int)> { start };
+            var pending = new Queue<(int r, int c)>();
+            pending.Enqueue(start);
+            while (pending.Count > 0)
+            {
+                var (r, c) = pending.Dequeue();
+                foreach (var (dr, dc) in directions)
+                {
+                    var (row, col) = (r + dr, c + dc);
+                    if (row is >= 23 and <= 37 && col >= left && col <= right) continue;
+                    if (map[row][col] != '#' && seen.Add((row, col))) pending.Enqueue((row, col));
+                }
+            }
+            Assert.IsTrue(seen.Contains(boss), $"columns {left} through {right} have an alternate route");
+        }
+
+        (int, int) Marker(char marker)
+        {
+            int row = System.Array.FindIndex(map, s => s.Contains(marker));
+            return (row, map[row].IndexOf(marker));
+        }
     }
 
     [Test]
@@ -117,11 +149,17 @@ public class Kat1SceneTests
     {
         var start = Root("HeroStart").transform.position;
         var spawns = Root("Enemies").GetComponentsInChildren<EnemySpawn>(true);
-        var slimes = spawns.Where(s => s.enemy.Profile == Game.Rules.EnemyProfile.Slime).ToArray();
-        var wolves = spawns.Where(s => s.enemy.Profile == Game.Rules.EnemyProfile.Wolf).ToArray();
-        Assert.AreEqual(3, slimes.Select(s => s.group).Distinct().Count(), "3 slime groups");
-        Assert.IsTrue(slimes.GroupBy(s => s.group).All(g => g.Count() >= 2), "each slime group has 2+");
-        CollectionAssert.AreEquivalent(new[] { 2, 2 }, wolves.GroupBy(s => s.group).Select(g => g.Count()), "2 wolf pairs");
+        var woods = Root("Spawns").GetComponentsInChildren<EnemySpawn>(true);
+        var packs = spawns.Concat(woods).GroupBy(s => s.group).ToArray();
+        Assert.GreaterOrEqual(packs.Length, 21, "meadow, woodland and chest-guard packs");
+        Assert.IsTrue(packs.All(p => !string.IsNullOrEmpty(p.Key) && p.Count() is >= 3 and <= 4));
+        Assert.GreaterOrEqual(spawns.Length + woods.Length, 75);
+        Assert.GreaterOrEqual(spawns.Concat(woods).Select(s => s.enemy.Variant).Distinct().Count(), 5);
+        Assert.GreaterOrEqual(packs.Count(p => p.Select(s => s.enemy.Profile).Distinct().Count() > 1), 15, "mixed roles");
+        foreach (var pack in packs)
+            foreach (var member in pack)
+                foreach (var other in pack)
+                    Assert.LessOrEqual(Flat(member.transform.position, other.transform.position), member.alertRadius);
 
         var boars = Named("Spawn_Boar_");
         var archers = Named("Spawn_Archer_");
@@ -136,9 +174,9 @@ public class Kat1SceneTests
             PathLength(start, t.position, out _);
         }
 
-        foreach (var s in spawns)
+        foreach (var s in spawns.Concat(woods))
         {
-            Assert.GreaterOrEqual(Flat(s.transform.position, start), wolves.Contains(s) ? 8f : 6f, $"{s.name} outside notice range of the start");
+            Assert.Greater(Flat(s.transform.position, start), s.enemy.Profile.Notice, $"{s.name} outside notice range of the start");
             PathLength(start, s.transform.position, out _);
         }
     }
@@ -240,7 +278,10 @@ public class Kat1SceneTests
         Assert.Greater(trees.Length, 60, "trees dress the walls");
         Assert.IsTrue(trees.All(t => t.GetComponent<Billboard>() != null));
         int sprites = scene.GetRootGameObjects().Sum(r => r.GetComponentsInChildren<SpriteRenderer>(true).Length);
-        Assert.Less(sprites, 700, "billboards stay in the hundreds");
+        Assert.Less(sprites, 1500, "billboards stay bounded for the larger floor");
+        Assert.GreaterOrEqual(Named("TrailLantern_").Length, 10);
+        Assert.GreaterOrEqual(Named("MossyRuin_").Length, 10);
+        Assert.GreaterOrEqual(Named("OldBoundary_").Length, 10);
     }
 
     [Test]
@@ -333,6 +374,7 @@ public class Kat1SceneTests
         Assert.IsNotNull(Root("Hud").GetComponent<InventoryPanel>(), "and the inventory panel");
         Assert.IsNotNull(Root("Hud").GetComponent<PauseMenu>(), "and the Esc menu");
         Assert.IsNotNull(Root("Hud").GetComponent<SettingsPanel>(), "with its settings");
+        Assert.IsNull(Root("Hud").GetComponent<TitleScreen>(), "the title is the town's");
         Assert.IsNotNull(Root("Sfx").GetComponent<SfxPlayer>());
         Assert.IsTrue(Root("Global Volume").GetComponent<Volume>().isGlobal);
         Assert.AreEqual(LightType.Directional, Root("Sun").GetComponent<Light>().type);

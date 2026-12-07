@@ -52,13 +52,13 @@ public class HudTests
     }
 
     [Test]
-    public void UxmlHasHealthBarAndFiveSlots()
+    public void UxmlHasHealthBarAndSixSlots()
     {
         Assert.IsNotNull(root.Q("hpFrame"));
         Assert.IsNotNull(root.Q("hpFill"));
         var slots = root.Query(className: "hud-slot").ToList();
-        CollectionAssert.AreEqual(new[] { "slotDodge", "slotDash", "slotSpin", "slotPower", "slotPotion" }, slots.Select(s => s.name));
-        CollectionAssert.AreEqual(new[] { "Space", "1", "2", "3", "Q" }, slots.Select(s => s.Q<Label>(className: "hud-key").text));
+        CollectionAssert.AreEqual(new[] { "slotDodge", "slotDash", "slotSpin", "slotPower", "slotFourth", "slotPotion" }, slots.Select(s => s.name));
+        CollectionAssert.AreEqual(new[] { "Space", "1", "2", "3", "4", "Q" }, slots.Select(s => s.Q<Label>(className: "hud-key").text));
         foreach (var s in slots)
         {
             Assert.IsNotNull(s.Q(className: "hud-icon"), s.name);
@@ -104,7 +104,9 @@ public class HudTests
     [Test]
     public void CooldownCoversItsShareOfTheSlot()
     {
-        Session.Progression.AddXp(1500); // level 6: no slot locked
+        Session.Progression.AddXp(1500);
+        Assert.IsTrue(Session.Progression.Build.Learn(Skill.Spin, Session.Progression.Level));
+        Assert.IsTrue(Session.Progression.Build.Assign(1, Skill.Spin));
         var spin = combat.SkillCooldown(1);
         spin.Start(2f);
         spin.Tick(1f); // Fraction01 0.5
@@ -187,36 +189,34 @@ public class HudTests
         Assert.AreEqual("Sv 10", level.text);
     }
 
-    // review focus 4 on screen: a locked skill's icon is dimmed under a small lock with its level; no cooldown shows; it flashes open.
     [Test]
-    public void LockedSlotsDimTheirIconAndShowTheLevelUntilUnlocked()
+    public void SkillIconAndCooldownFollowAssignment()
     {
-        var names = new[] { "slotDash", "slotSpin", "slotPower" };
-        var levels = new[] { "Sv 2", "Sv 4", "Sv 6" };
-        combat.SkillCooldown(0).Start(2f); // cooling: still no cover while locked
         hud.Bind(combat);
-        for (int i = 0; i < 3; i++)
-        {
-            var slot = root.Q(names[i]);
-            Assert.IsTrue(slot.Q(className: "hud-icon").ClassListContains("hud-icon--locked"), names[i]);
-            Assert.IsTrue(slot.Q(className: "hud-lock").visible, names[i]);
-            Assert.AreEqual(levels[i], slot.Q<Label>(className: "hud-lock-level").text);
-            Assert.IsTrue(slot.Q<Label>(className: "hud-lock-level").visible, names[i]);
-        }
-        Assert.IsFalse(Cover("slotDash").visible, "no cooldown on a locked slot");
-        Assert.IsNull(root.Q("slotDodge").Q(className: "hud-lock"), "the roll is never locked");
+        var fourth = root.Q("slotFourth");
+        Assert.IsFalse(fourth.Q(className: "hud-icon").ClassListContains("hud-skill-dash"));
+        Assert.IsFalse(Cover("slotFourth").visible);
 
-        combat.SkillCooldown(0).Start(0f);
-        HeroCombat.GainXp(100); // level 2: the dash opens
+        HeroCombat.GainXp(100);
+        var build = Session.Progression.Build;
+        Assert.IsTrue(build.Learn(Skill.Dash, Session.Progression.Level));
+        var dash = combat.SkillCooldown(Skill.Dash);
+        dash.Start(2f);
+        hud.Refresh(0f);
+        Assert.IsTrue(root.Q("iconDash").ClassListContains("hud-skill-dash"));
+        Assert.IsTrue(Cover("slotDash").visible);
+
+        Assert.IsTrue(build.Assign(3, Skill.Dash));
+        hud.Refresh(0f);
+        Assert.IsFalse(root.Q("iconDash").ClassListContains("hud-skill-dash"));
+        Assert.IsFalse(Cover("slotDash").visible);
+        Assert.IsTrue(fourth.Q(className: "hud-icon").ClassListContains("hud-skill-dash"));
+        Assert.IsTrue(Cover("slotFourth").visible);
+
+        dash.Tick(2f);
         hud.Refresh(0.02f);
-        var dash = root.Q("slotDash");
-        Assert.IsFalse(dash.Q(className: "hud-icon").ClassListContains("hud-icon--locked"));
-        Assert.IsFalse(dash.Q(className: "hud-lock").visible);
-        Assert.IsFalse(dash.Q<Label>(className: "hud-lock-level").visible);
-        Assert.IsTrue(dash.Q(className: "hud-flash").ClassListContains("hud-flash--on"), "a short flash as it opens");
-        Assert.IsTrue(root.Q("slotSpin").Q(className: "hud-lock").visible, "the spin waits for 4");
-        Run(0.2f);
-        Assert.IsFalse(dash.Q(className: "hud-flash").ClassListContains("hud-flash--on"));
+        Assert.IsTrue(fourth.Q(className: "hud-flash").ClassListContains("hud-flash--on"));
+        Assert.IsFalse(Cover("slotFourth").visible);
     }
 
     [Test]

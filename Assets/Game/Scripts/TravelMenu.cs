@@ -15,13 +15,25 @@ public class TravelMenu : MonoBehaviour
     ChoiceList choices;
     VisualElement menu;
     string here;
+    readonly List<string> destinations = new();
     int openedFrame = -1;
 
     public bool IsOpen { get; private set; }
-    public string Highlighted => choices.Highlighted >= 0 ? Session.Places[choices.Highlighted] : null;
+    public string Highlighted => choices.Highlighted >= 0 && choices.Highlighted < destinations.Count
+        ? destinations[choices.Highlighted] : null;
 
     /// <summary>The name shown for a place (scene names stay in Session).</summary>
-    public static string Label(string place) => place == Session.Kat1 ? "1. Kat" : place;
+    public static string Label(string place) => place switch
+    {
+        Session.Kat1 => "1. Kat",
+        Session.Kat2 => "2. Kat · Kızıl Sarnıç",
+        Session.Kat3 => "3. Kat · Ayaz Yarığı",
+        _ => place
+    };
+
+    public static bool DesertAvailable => SceneAvailable(Session.Kat2);
+
+    public static bool SceneAvailable(string scene) => Application.CanStreamedLevelBeLoaded(scene);
 
     IEnumerable<InputActionReference> Actions => new[] { move, interact, close };
 
@@ -42,7 +54,6 @@ public class TravelMenu : MonoBehaviour
     {
         menu = root.Q("travelMenu");
         choices = new ChoiceList(root.Q("travelList"));
-        choices.Fill(Session.Places.Select(Label).ToList(), i => Pick(Session.Places[i]));
         menu.style.display = DisplayStyle.None;
     }
 
@@ -54,8 +65,16 @@ public class TravelMenu : MonoBehaviour
         openedFrame = Time.frameCount;
         choices.HoldSteer(move);
         this.here = here;
+        destinations.Clear();
+        destinations.AddRange(Session.Places.Where(CanPick));
+        var labels = destinations.Select(Label).ToList();
+        if (Session.BossDefeated && !DesertAvailable) labels.Add(FloorGate.Upcoming);
+        choices.Fill(labels, i =>
+        {
+            if (i < destinations.Count) Pick(destinations[i]);
+        });
         var items = choices.Items;
-        for (int i = 0; i < items.Count; i++) items[i].SetEnabled(Session.Places[i] != here);
+        for (int i = 0; i < items.Count; i++) items[i].SetEnabled(i < destinations.Count && destinations[i] != here);
         choices.Highlight(items.ToList().FindIndex(b => b.enabledSelf));
         menu.style.display = DisplayStyle.Flex;
         UiLock.Take(this, Close);
@@ -81,10 +100,13 @@ public class TravelMenu : MonoBehaviour
 
     public void Pick(string place)
     {
-        if (!IsOpen || place == here) return;
+        if (!IsOpen || place == here || !CanPick(place)) return;
         Close();
         Travel.Go(place);
     }
+
+    static bool CanPick(string place) => Session.CanVisit(place) &&
+        (place is not (Session.Kat2 or Session.Kat3) || SceneAvailable(place));
 
     void Update()
     {

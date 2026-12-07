@@ -29,7 +29,7 @@ public class SessionTests
         Assert.AreEqual(Tuning.StartPotions, Session.Potions.Count);
         Assert.IsFalse(Session.BossDefeated);
         Assert.IsFalse(Session.ChestOpened);
-        CollectionAssert.AreEqual(new[] { "Kasaba", "Kat1" }, Session.Places);
+        CollectionAssert.AreEqual(new[] { "Kasaba", "Kat1", "Kat2", "Kat3" }, Session.Places);
         Assert.AreEqual("Kasaba", Session.Kasaba);
         Assert.AreEqual("Kat1", Session.Kat1);
     }

@@ -32,6 +32,8 @@ public static class QuestText
         if (quests.Current is not QuestId q) return (new[] { AllDone }, new[] { Bye });
         return quests.State(q) switch
         {
+            QuestState.Available when q == QuestId.Guardian && Session.BossDefeated =>
+                (new[] { "Ağaç Koruyucu'yu yendiğini duydum.", "Kasaba sana borçlu. Gel, ödülünü al." }, new[] { Take, Bye }),
             QuestState.Available => (Offer[(int)q], new[] { Take, Bye }),
             QuestState.Ready => (new[] { Thanks[(int)q] }, new[] { HandIn, Bye }),
             _ => (new[] { string.Format(Reminder[(int)q], Track(quests)) }, new[] { Bye }),

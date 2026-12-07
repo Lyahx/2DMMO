@@ -31,7 +31,7 @@ public class DropTests
     readonly List<GameObject> made = new List<GameObject>();
     GameObject heroGo;
     HeroCombat hero;
-    Random dice;
+    Random dice, equipmentDice;
     SfxEar ear;
 
     [SetUp]
@@ -39,7 +39,9 @@ public class DropTests
     {
         Session.Reset();
         dice = Pickup.Dice;
+        equipmentDice = Pickup.EquipmentDice;
         Pickup.Dice = new FixedDice(0);
+        Pickup.EquipmentDice = new FixedDice(0.999);
         heroGo = new GameObject("DropTestHero") { layer = HeroCombat.HeroLayer };
         made.Add(heroGo);
         heroGo.AddComponent<HeroMover>().GetComponent<CharacterController>().radius = 0.25f;
@@ -67,6 +69,7 @@ public class DropTests
         Time.timeScale = 1f;
         Physics.IgnoreLayerCollision(HeroCombat.HeroLayer, HeroCombat.EnemyLayer, false);
         Pickup.Dice = dice;
+        Pickup.EquipmentDice = equipmentDice;
         Session.Reset();
     }
 
@@ -352,7 +355,7 @@ public class DropTests
     }
 
     [Test]
-    public void TheChestGivesThirtyGoldAndTheSteelSwordOnlyOnItsFirstOpening()
+    public void TheChestGivesGoldOnceAndRestoresItsUnclaimedSword()
     {
         var chest = MakeChest();
         chest.Interact(hero);
@@ -361,13 +364,15 @@ public class DropTests
         Assert.AreEqual(0, Session.Progression.Xp);
         chest.Interact(hero);
         Assert.AreEqual(2, Pickups.Length, "opened: nothing more");
+        var sword = Pickups.Single(p => p.Item == ItemId.SteelSword).Instance;
 
         foreach (var p in Pickups) Object.DestroyImmediate(p.gameObject);
         var again = MakeChest(); // Kat1 loaded again in the same run
         typeof(Chest).GetMethod("Start", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(again, null);
         Assert.IsTrue(again.Opened);
         again.Interact(hero);
-        Assert.AreEqual(0, Pickups.Length, "loaded open: gives nothing");
+        Assert.AreEqual(0, GoldOnFloor);
+        Assert.AreEqual(sword, Pickups.Single().Instance);
     }
 
     Boss MakeBoss()
@@ -388,7 +393,7 @@ public class DropTests
     }
 
     [Test]
-    public void TheBossGivesItsRewardOnceAndAFallenOneNothing()
+    public void TheBossGivesXpAndGoldOnceAndRestoresItsUnclaimedSword()
     {
         var boss = MakeBoss();
         boss.Begin();
@@ -396,10 +401,13 @@ public class DropTests
         Assert.IsFalse(boss.Alive);
         Assert.AreEqual((3, 0), (Session.Progression.Level, Session.Progression.Xp), "300 XP: 100 to Sv 2, 200 more to Sv 3");
         Assert.AreEqual(150, GoldOnFloor);
-        CollectionAssert.AreEqual(new ItemId?[] { ItemId.ForestSword }, ItemsOnFloor);
+        Assert.AreEqual(2, ItemsOnFloor.Length);
+        CollectionAssert.Contains(ItemsOnFloor, ItemId.ForestSword);
+        var sword = Pickups.Single(p => p.Item == ItemId.ForestSword).Instance;
+        Assert.AreEqual(ItemRarity.Epic, sword.Value.Rarity);
         for (int i = 0; i < 120; i++) boss.Tick(Dt);
         boss.TakeHit(new HitInfo { damage = Tuning.BossHp });
-        Assert.AreEqual(2, Pickups.Length, "once");
+        Assert.AreEqual(3, Pickups.Length, "once");
 
         foreach (var p in Pickups) Object.DestroyImmediate(p.gameObject);
         int xp = Session.Progression.Xp, level = Session.Progression.Level;
@@ -407,7 +415,8 @@ public class DropTests
         typeof(Boss).GetMethod("Start", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(fallen, null);
         Assert.AreEqual(BossState.Dead, fallen.State);
         for (int i = 0; i < 60; i++) fallen.Tick(Dt);
-        Assert.AreEqual(0, Pickups.Length, "StayDead gives nothing");
+        Assert.AreEqual(0, GoldOnFloor);
+        Assert.AreEqual(sword, Pickups.Single().Instance);
         Assert.AreEqual((level, xp), (Session.Progression.Level, Session.Progression.Xp));
     }
 
@@ -417,6 +426,7 @@ public class DropTests
     public void EveryDroppedItemIsInTheBagOrOnTheFloor()
     {
         Pickup.Dice = new Random(11);
+        Pickup.EquipmentDice = new Random(42);
         for (int i = 0; i < Tuning.InventorySlots - 1; i++) Assert.IsTrue(Session.Inventory.TryAdd(ItemId.SteelSword)); // one free slot
         var slime = MakeEnemy(Enemy.Species.Slime);
         var wolf = MakeEnemy(Enemy.Species.Wolf);
@@ -433,7 +443,7 @@ public class DropTests
             foreach (var p in Pickups)
             {
                 if (!seen.Add(p)) continue;
-                if (p.Item is ItemId item) dropped[item]++;
+                if (p.Item is ItemId item) dropped[item] = dropped.TryGetValue(item, out int n) ? n + 1 : 1;
                 else goldDropped += p.Gold;
             }
             foreach (var p in Pickups) // the hero walks over every drop

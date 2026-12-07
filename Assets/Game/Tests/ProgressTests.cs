@@ -8,17 +8,17 @@ public class ProgressTests
     [SetUp]
     public void ResetSession() => Session.Reset();
 
-    // Every slot plus both equipment slots: an item never vanishes nor appears out of nothing.
+    // Every bag and equipment slot: an item never vanishes or appears out of nothing.
     static int Total(Inventory inv)
     {
-        int n = (inv.Weapon.HasValue ? 1 : 0) + (inv.Armor.HasValue ? 1 : 0);
+        int n = ((EquipmentSlot[])Enum.GetValues(typeof(EquipmentSlot))).Count(slot => inv.Equipped(slot).HasValue);
         for (int i = 0; i < Tuning.InventorySlots; i++) n += inv[i]?.Count ?? 0;
         return n;
     }
 
     static string Snapshot(Inventory inv) =>
         string.Join(",", Enumerable.Range(0, Tuning.InventorySlots).Select(i => inv[i] is ItemStack s ? $"{s.Item}x{s.Count}" : "-"))
-        + $"|{inv.Weapon}|{inv.Armor}";
+        + "|" + string.Join(",", ((EquipmentSlot[])Enum.GetValues(typeof(EquipmentSlot))).Select(slot => inv.Equipped(slot)?.Id));
 
     static Inventory FullOfSwords(int swords = Tuning.InventorySlots)
     {
@@ -236,6 +236,42 @@ public class ProgressTests
             Assert.That(inv.Weapon == null || Items.Get(inv.Weapon.Value).Kind == ItemKind.Weapon);
             Assert.That(inv.Armor == null || Items.Get(inv.Armor.Value).Kind == ItemKind.Armor);
         }
+    }
+
+    [Test]
+    public void RingsPreserveTheirRollsAndFillBothSlots()
+    {
+        var inv = new Inventory();
+        var first = new ItemInstance(ItemId.GuardSignet, ItemRarity.Rare, attack: 3, criticalChance: 7, sockets: 1);
+        var second = new ItemInstance(ItemId.GuardSignet, ItemRarity.Epic, maxHp: 4, criticalChance: 9, sockets: 2);
+        var third = new ItemInstance(ItemId.GuardBand, ItemRarity.Uncommon, criticalChance: 3);
+        Assert.IsTrue(inv.TryAdd(first));
+        Assert.IsTrue(inv.TryAdd(second));
+        Assert.IsTrue(inv.TryAdd(third));
+        Assert.AreEqual(1, inv[0]?.Count, "same name does not stack equipment");
+        Assert.IsFalse(inv.Equip(0, EquipmentSlot.Head), "a ring cannot replace a helmet");
+        Assert.IsTrue(inv.Equip(0));
+        Assert.IsTrue(inv.Equip(1));
+        Assert.AreEqual(first, inv.Equipped(EquipmentSlot.Ring1));
+        Assert.AreEqual(second, inv.Equipped(EquipmentSlot.Ring2));
+        Assert.IsTrue(inv.Equip(2, EquipmentSlot.Ring2));
+        Assert.AreEqual(third, inv.Equipped(EquipmentSlot.Ring2));
+        Assert.AreEqual(second, inv[2]?.Instance, "the displaced roll comes back whole");
+        Assert.IsTrue(inv.Unequip(EquipmentSlot.Ring1));
+        Assert.AreEqual(first, inv[0]?.Instance);
+    }
+
+    [Test]
+    public void DroppedEquipmentRollsItsPrimaryAndAddsDistinctBonusesAtHigherRarity()
+    {
+        var low = EquipmentRoll.Roll(ItemId.GuardSignet, ItemRarity.Common, new FixedDice(0));
+        var high = EquipmentRoll.Roll(ItemId.GuardSignet, ItemRarity.Common, new FixedDice(0.999));
+        Assert.Less(low.CriticalChance, high.CriticalChance);
+        Assert.AreEqual(0, low.Sockets);
+        var epic = EquipmentRoll.Roll(ItemId.GuardSignet, ItemRarity.Epic, new FixedDice(0.999));
+        Assert.Greater(epic.CriticalChance, high.CriticalChance);
+        Assert.AreEqual(3, epic.Sockets);
+        Assert.AreEqual(4, new[] { epic.Attack, epic.MaxHp, epic.DamageReduction, epic.CriticalChance, epic.AttackSpeed, epic.HealthRegen }.Count(value => value > 0));
     }
 
     // ---- Progression ----

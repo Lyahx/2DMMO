@@ -10,7 +10,7 @@ namespace Game.Rules
 
     /// <summary>
     /// Tree guardian: Telegraph (Pattern) → Strike → Cooldown, over and over. At half health it roars once
-    /// (after a running telegraph and strike) and enters phase 2. No movement or areas here: the body reads State/Pattern.
+    /// (after a running telegraph and strike) and enters phase 2, where rain accompanies each cone or ring.
     /// </summary>
     public sealed class BossBrain
     {
@@ -25,6 +25,7 @@ namespace Game.Rules
         public BossState State { get; private set; }
         public float StateTime { get; private set; }
         public BossPattern Pattern { get; private set; }
+        public BossPattern? SecondaryPattern { get; private set; }
         public int Phase { get; private set; } = 1;
         /// <summary>For the health bar. Damage goes through TakeDamage so the roar can trigger.</summary>
         public Health Health { get; } = new Health(Tuning.BossHp, 0f);
@@ -128,6 +129,7 @@ namespace Game.Rules
             int r = _roll(total), p = 0;
             while (r >= w[p]) r -= w[p++];
             Pattern = (BossPattern)p;
+            SecondaryPattern = Phase == 2 ? BossPattern.Rain : null;
             _repeat = _repeat > 0 && Pattern == _last ? _repeat + 1 : 1;
             _last = Pattern;
             Go(BossState.Telegraph);

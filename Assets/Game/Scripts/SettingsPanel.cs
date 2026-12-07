@@ -7,7 +7,7 @@ using UnityEngine.UIElements;
 // 0..100, kept in PlayerPrefs apart from the slots and applied as the game starts (Load). Genel is AudioListener.volume, Efekt
 // SfxPlayer.Volume, Müzik is only kept (nothing plays music yet). The mouse drags a slider, or W/S (stick) picks one and A/D
 // moves it a Step. It reads the sliders every frame it is open (a drag and a key both land there), no events. Its opener
-// holds the hero and closes it on Esc.
+// holds the hero and sends Esc to Back; the Geri button (a mouse click) is Back too, which returns to the opener's menu.
 public class SettingsPanel : MonoBehaviour
 {
     public const string MasterKey = "vol.master", SfxKey = "vol.sfx", MusicKey = "vol.music";
@@ -20,6 +20,7 @@ public class SettingsPanel : MonoBehaviour
     SliderInt[] sliders;
     int highlighted;
     Vector2Int lastSteer;
+    System.Action back;
 
     public bool IsOpen { get; private set; }
 
@@ -64,12 +65,15 @@ public class SettingsPanel : MonoBehaviour
         panel = root.Q("settings");
         sliders = new[] { root.Q<SliderInt>("volMaster"), root.Q<SliderInt>("volSfx"), root.Q<SliderInt>("volMusic") };
         panel.style.display = DisplayStyle.None;
+        root.Q<Button>("settingsBack").clicked += Back;
     }
 
-    public void Open()
+    /// <summary>back: how the opener shows its menu again when the settings go back (Geri, or its Esc through Back).</summary>
+    public void Open(System.Action back = null)
     {
         if (IsOpen) return;
         IsOpen = true;
+        this.back = back;
         for (int i = 0; i < Keys.Length; i++) sliders[i].SetValueWithoutNotify(Get(Keys[i]));
         Highlight(0);
         lastSteer = Read(); // a key held as it opens is not a push
@@ -82,6 +86,14 @@ public class SettingsPanel : MonoBehaviour
         IsOpen = false;
         if (panel != null) panel.style.display = DisplayStyle.None;
         PlayerPrefs.Save(); // once, not on every step of a drag
+    }
+
+    /// <summary>Geri, or the opener's Esc: closes and returns to the opener's menu.</summary>
+    public void Back()
+    {
+        if (!IsOpen) return;
+        Close();
+        back?.Invoke();
     }
 
     void Highlight(int i)

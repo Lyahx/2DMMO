@@ -75,6 +75,7 @@ public static class SaveGame
     public static bool Continue(int slot)
     {
         if (Travel.Busy || Slots.Read(slot, out var data) != SlotState.Ok) return false;
+        if (data.Scene is Session.Kat2 or Session.Kat3 && !TravelMenu.SceneAvailable(data.Scene)) return false;
         Session.Load(data);
         Session.Slot = slot;
         Travel.Go(data.Scene);

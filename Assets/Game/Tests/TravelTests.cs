@@ -203,6 +203,42 @@ public class TravelTests
         Assert.IsFalse(Item(Session.Kasaba).ClassListContains("menu-item--on"));
     }
 
+    [Test]
+    public void DefeatedGuardianUnlocksTheDesertWhenItsSceneShips()
+    {
+        Session.BossDefeated = true;
+        menu.Open(Session.Kat1);
+        var upcoming = root.Q("travelList").Query<Button>().ToList().Last();
+        Assert.AreEqual(TravelMenu.DesertAvailable ? TravelMenu.Label(Session.Kat2) : FloorGate.Upcoming, upcoming.text);
+        Assert.AreEqual(TravelMenu.DesertAvailable, upcoming.enabledSelf);
+        menu.Step(1);
+        Assert.AreEqual(TravelMenu.DesertAvailable ? Session.Kat2 : Session.Kasaba, menu.Highlighted);
+        menu.Pick(FloorGate.Upcoming);
+        Assert.IsTrue(menu.IsOpen);
+        Assert.IsFalse(Travel.Busy);
+    }
+
+    [Test]
+    public void SavedOpenGateTurnsItsStoneColliderIntoATravelTrigger()
+    {
+        var gateObject = new GameObject("Test gate", typeof(SpriteRenderer), typeof(BoxCollider));
+        try
+        {
+            var gate = gateObject.AddComponent<FloorGate>();
+            var glowObject = new GameObject("Glow", typeof(Light));
+            glowObject.transform.SetParent(gateObject.transform);
+            gate.glow = glowObject.GetComponent<Light>();
+            gate.shaft = new GameObject("Shaft");
+            gate.shaft.transform.SetParent(gateObject.transform);
+            Session.BossDefeated = true;
+            typeof(FloorGate).GetMethod("Start", BindingFlags.Instance | BindingFlags.NonPublic).Invoke(gate, null);
+            Assert.IsTrue(gate.Opened);
+            Assert.IsTrue(gateObject.GetComponent<BoxCollider>().isTrigger);
+            Assert.IsTrue(gateObject.GetComponent<Rigidbody>().isKinematic);
+        }
+        finally { Object.DestroyImmediate(gateObject); }
+    }
+
     // final review finding 2: W held while walking up to the crystal is not a push once the menu opens; a new push still steps
     [Test]
     public void AKeyHeldWhenTheMenuOpensDoesNotMoveTheHighlight()

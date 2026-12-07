@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using Game.Rules;
 using Unity.AI.Navigation;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -128,7 +129,8 @@ public static class DioramaSceneBuilder
     }
 
     // The game's scenes in build order: the game starts in Kasaba. Any other scene comes after them.
-    static readonly string[] BuildOrder = { KasabaSceneBuilder.ScenePath, Kat1SceneBuilder.ScenePath, ScenePath };
+    static readonly string[] BuildOrder = { KasabaSceneBuilder.ScenePath, Kat1SceneBuilder.ScenePath, ScenePath,
+        Kat2SceneBuilder.ScenePath, Kat3SceneBuilder.ScenePath };
 
     /// <summary>Adds (or re-enables) scenePath in Build Settings and keeps BuildOrder; every scene builder calls this.</summary>
     public static void AddToBuildSettings(string scenePath)
@@ -460,18 +462,24 @@ public static class DioramaSceneBuilder
 // The alpha wolf is the wolf with the whole object scaled by AlphaScale (body, shadow and controller grow together) and
 // its sprite tinted through SpriteRenderer.color (SpriteFlash only touches the alpha and its own property block).
     public const float SmallBodyRadius = 0.35f, BigBodyRadius = 0.45f; // slime and archer; wolf, boar and (scaled) alpha
-    internal static Enemy BuildEnemy(Inputs inputs, Transform spawn, HeroCombat hero, Enemy.Species species)
+    internal static Enemy BuildEnemy(Inputs inputs, Transform spawn, HeroCombat hero, Enemy.Species species,
+        DirectionalClips customClips = null, Sprite customProjectile = null,
+        EnemyVariant variant = EnemyVariant.Standard, string displayName = null)
     {
-        bool slime = species == Enemy.Species.Slime, archer = species == Enemy.Species.Archer, small = slime || archer;
-        var clips = species switch
+        bool slime = species == Enemy.Species.Slime;
+        var profile = Enemy.BaseProfile(species);
+        bool archer = profile.Kind == EnemyKind.Ranged;
+        bool small = slime || archer;
+        var clips = customClips ?? (species switch
         {
             Enemy.Species.Wolf or Enemy.Species.AlphaWolf => inputs.WolfClips, Enemy.Species.Boar => inputs.BoarClips, Enemy.Species.Archer => inputs.ArcherClips,
             _ => inputs.SlimeClips,
-        };
-        var go = new GameObject(species.ToString());
+        });
+        var go = new GameObject(displayName ?? species.ToString());
         go.transform.SetParent(spawn, false);
         var controller = go.AddComponent<CharacterController>();
-        controller.radius = small ? SmallBodyRadius : BigBodyRadius;
+        controller.radius = profile.Pattern != ElitePattern.None ? (small ? .44f : .52f) :
+            small ? SmallBodyRadius : BigBodyRadius;
         controller.height = controller.radius * 2f;
         controller.center = new Vector3(0f, controller.radius + controller.skinWidth, 0f);
         controller.stepOffset = 0f; // never step up onto a mate or the hero
@@ -487,11 +495,17 @@ public static class DioramaSceneBuilder
         SetRef(go.AddComponent<SpriteFlash>(), "body", renderer);
         var animator = go.AddComponent<EnemyAnimator>();
         SetRef(animator, "clips", clips);
+        if (variant != EnemyVariant.Standard)
+        {
+            var config = new SerializedObject(enemy);
+            config.FindProperty("variant").intValue = (int)variant;
+            config.ApplyModifiedPropertiesWithoutUndo();
+        }
         if (!slime)
         {
             var so = new SerializedObject(enemy);
-            so.FindProperty("species").enumValueIndex = (int)species;
-            if (archer) so.FindProperty("arrow").objectReferenceValue = inputs.Arrow;
+            so.FindProperty("species").intValue = (int)species;
+            if (archer) so.FindProperty("arrow").objectReferenceValue = customProjectile ?? inputs.Arrow;
             so.ApplyModifiedPropertiesWithoutUndo();
             bool boar = species == Enemy.Species.Boar;
             so = new SerializedObject(animator); // idle, hurt and stun keep their names
@@ -499,6 +513,14 @@ public static class DioramaSceneBuilder
             so.FindProperty("windup").stringValue = boar ? "paw" : archer ? "draw" : "crouch";
             so.FindProperty("lunge").stringValue = boar ? "charge" : archer ? "shoot" : "bite";
             if (archer) so.FindProperty("recover").stringValue = "shoot";
+            if (customClips != null)
+            {
+                so.FindProperty("move").stringValue = "walk";
+                so.FindProperty("windup").stringValue = "windup";
+                so.FindProperty("lunge").stringValue = "strike";
+                so.FindProperty("recover").stringValue = archer ? "strike" : "idle";
+                so.FindProperty("death").stringValue = "dead";
+            }
             if (boar)
             {
                 so.FindProperty("stun").stringValue = "stun";
@@ -516,16 +538,39 @@ public static class DioramaSceneBuilder
             }
             so.ApplyModifiedPropertiesWithoutUndo();
         }
+        if (profile.Pattern != ElitePattern.None)
+        {
+            var attack = go.AddComponent<EliteAttack>();
+            SetRef(attack, "fx", inputs.Fx);
+            SetRef(enemy, "eliteAttack", attack);
+        }
+        float variantScale = variant switch
+        {
+            EnemyVariant.Skirmisher => .87f,
+            EnemyVariant.Bulwark => 1.18f,
+            EnemyVariant.Captain => 1.15f,
+            _ => 1f,
+        };
+        var variantTint = variant switch
+        {
+            EnemyVariant.Skirmisher => new Color(.65f, 1f, .83f),
+            EnemyVariant.Bulwark => new Color(.87f, .74f, .60f),
+            EnemyVariant.Captain => new Color(1f, .66f, .57f),
+            EnemyVariant.Volley => new Color(.83f, .73f, 1f),
+            _ => Color.white,
+        };
         if (species == Enemy.Species.AlphaWolf)
         {
-            go.transform.localScale = Vector3.one * AlphaScale;
-            renderer.color = AlphaTint;
+            variantScale *= AlphaScale;
+            variantTint *= AlphaTint;
         }
+        go.transform.localScale = Vector3.one * variantScale;
+        renderer.color = variantTint;
         foreach (var t in go.GetComponentsInChildren<Transform>(true)) t.gameObject.layer = HeroCombat.EnemyLayer;
         return enemy;
     }
 
-    internal static void BuildCameraRig(Inputs inputs, GameObject hero)
+    internal static CameraRig BuildCameraRig(Inputs inputs, GameObject hero)
     {
         // Rig root starts at the hero so the first frame does not glide; HeroMover steers by this root's yaw.
         var rigGo = new GameObject("CameraRig");
@@ -546,9 +591,10 @@ public static class DioramaSceneBuilder
         SetRef(mover, "move", inputs.Move);
         SetRef(mover, "run", inputs.Run);
         SetRef(mover, "cameraPivot", rigGo.transform);
+        return rig;
     }
 
-    internal static void BuildHud(Inputs inputs, HeroCombat hero)
+    internal static GameObject BuildHud(Inputs inputs, HeroCombat hero)
     {
         var go = new GameObject("Hud");
         var doc = go.AddComponent<UIDocument>(); // before Hud: its OnEnable makes the tree Hud.OnEnable queries
@@ -577,6 +623,7 @@ public static class DioramaSceneBuilder
         SetRef(pause, "move", inputs.Move);
         SetRef(pause, "interact", inputs.Interact);
         SetRef(pause, "close", inputs.Pause);
+        return go;
     }
 
     // The travel crystal (town square, Kat1's start): its shimmer frames and the E that opens the travel menu. The caller

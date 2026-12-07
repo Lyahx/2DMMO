@@ -210,6 +210,46 @@ public class BossFightTests
         Assert.Less(drops[0].position.y, Home.y + 0.5f, "about to touch the ground as the blow lands");
     }
 
+    void MarkPhaseTwo(BossPattern pattern, Vector3 target)
+    {
+        Wake(pattern, Away);
+        PlaceHero(Away + new Vector3(0f, 0f, 10f));
+        boss.TakeHit(new HitInfo { damage = Tuning.BossHp / 2 });
+        boss.Tick(Tuning.BossTelegraph);
+        boss.Tick(Dt);
+        Assert.AreEqual(BossState.Roar, boss.State);
+
+        PlaceHero(target);
+        boss.Tick(Tuning.BossRoar);
+        Assert.AreEqual(BossState.Telegraph, boss.State);
+        Assert.AreEqual(pattern, boss.Pattern);
+        Assert.AreEqual(BossPattern.Rain, boss.SecondaryPattern);
+        Assert.AreEqual(Tuning.BossRainPoints + 1, boss.Markers.Count);
+        Assert.IsNull(boss.Markers[0].transform.Find("Drop"), "the main mark has no falling projectile");
+        Assert.IsTrue(boss.Markers.Skip(1).All(mark => mark.transform.Find("Drop") != null));
+    }
+
+    [TestCase(BossPattern.Cone)]
+    [TestCase(BossPattern.Ring)]
+    public void BothPhaseTwoMarksFillAndOverlappingDamageUsesTheStrongerHit(BossPattern pattern)
+    {
+        MarkPhaseTwo(pattern, Front);
+        boss.Tick(Tuning.BossTelegraph * 0.5f);
+        Assert.IsTrue(boss.Markers.All(mark => Mathf.Approximately(mark.Progress, 0.5f)));
+        Assert.AreEqual(Tuning.HeroMaxHp, HeroHp);
+        boss.Tick(Tuning.BossTelegraph * 0.5f);
+        Assert.AreEqual(Tuning.HeroMaxHp - BossBrain.Damage(pattern), HeroHp);
+        Assert.AreEqual(0, boss.Markers.Count);
+    }
+
+    [Test]
+    public void TheSecondaryRainCanHitOutsideTheRing()
+    {
+        MarkPhaseTwo(BossPattern.Ring, Away);
+        boss.Tick(Tuning.BossTelegraph);
+        Assert.AreEqual(Tuning.HeroMaxHp - Tuning.BossRainDamage, HeroHp);
+    }
+
     [Test]
     public void RoarsOnceAtHalfHealth()
     {
@@ -290,7 +330,7 @@ public class BossFightTests
         Assert.AreEqual("Ağaç Koruyucu", root.Q<Label>("bossName").text);
         boss.TakeHit(new HitInfo { damage = 300 });
         hud.Refresh(0f);
-        Assert.AreEqual(Mathf.CeilToInt(BossFillWidth * 500f / 800f), root.Q("bossFill").style.width.value.value);
+        Assert.AreEqual(Mathf.CeilToInt(BossFillWidth * (Tuning.BossHp - 300f) / Tuning.BossHp), root.Q("bossFill").style.width.value.value);
 
         boss.TakeHit(new HitInfo { damage = Tuning.BossHp });
         hud.Refresh(0f);

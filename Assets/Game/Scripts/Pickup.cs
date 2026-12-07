@@ -5,8 +5,8 @@ using UnityEngine.AI;
 // Gold or one item on the floor, from a kill, the boss or the chest. It hops out of where it fell along a short arc (kept on
 // the NavMesh, so never into a wall), then lies there, gold glinting, an item bobbing. Once landed, the living hero picks it
 // up by walking within PickupReach: gold always (Session.AddGold), an item only if Session.Inventory takes it. A full bag
-// leaves the item there and the HUD says "Envanter dolu" once, until the hero steps away and comes back. It lasts PickupLife
-// seconds, blinking for the last PickupBlink, then goes; a scene change drops it too (accepted). Scaled time.
+// leaves the item there and the HUD says "Envanter dolu" once, until the hero steps away and comes back. Ordinary drops
+// expire after PickupLife. One-time floor swords stay on the ground and return on scene load until collected. Scaled time.
 // Sprites come from the hero's HitFx (FxSprites); with none (a test hero) it is invisible but works the same.
 public class Pickup : MonoBehaviour
 {
@@ -16,34 +16,55 @@ public class Pickup : MonoBehaviour
 
     /// <summary>Rolls the loot and the hop. Tests swap in fixed dice.</summary>
     public static System.Random Dice = new System.Random();
+    public static System.Random EquipmentDice = new System.Random();
 
     HeroCombat hero;
     Sprite[] glint; // gold only
     Vector3 from, to;
     bool warned;
+    FloorReward? oneTime;
 
     public int Gold { get; private set; }
-    public ItemId? Item { get; private set; }
+    public ItemId? Item => Instance?.Id;
+    public ItemInstance? Instance { get; private set; }
     public SpriteRenderer Body { get; private set; }
     public float Age { get; private set; }
 
     /// <summary>What a kill, the boss or the chest gives: XP straight to the hero, the gold and the item hop out of at.</summary>
-    public static void Reward(Drop drop, Vector3 at, HeroCombat hero)
+    public static void Reward(Drop drop, Vector3 at, HeroCombat hero, Foe? foe = null, FloorReward? oneTime = null)
     {
+        ItemInstance? reward = null;
+        if (drop.Item is ItemId item)
+        {
+            var instance = Items.Get(item).Kind == ItemKind.Loot ? ItemInstance.Standard(item) :
+                Loot.RollEquipment(item, foe, EquipmentDice);
+            if (oneTime is not FloorReward source || Session.RememberReward(source, instance)) reward = instance;
+        }
         if (drop.Xp > 0) HeroCombat.GainXp(drop.Xp);
         if (drop.Gold > 0) Spawn(at, drop.Gold, null, hero);
-        if (drop.Item is ItemId item) Spawn(at, 0, item, hero);
+        if (reward is ItemInstance rolled) SpawnInstance(at, 0, rolled, hero).oneTime = oneTime;
+        if (foe is Foe defeated && Loot.RollEquipment(defeated, EquipmentDice) is ItemInstance gear)
+            SpawnInstance(at, 0, gear, hero);
+    }
+
+    public static void RestoreReward(FloorReward source, Vector3 at, HeroCombat hero)
+    {
+        if (Session.PendingReward(source) is ItemInstance reward)
+            SpawnInstance(at, 0, reward, hero).oneTime = source;
     }
 
     /// <summary>Gold (item null) or one item, hopping out of at in a random direction.</summary>
-    public static Pickup Spawn(Vector3 at, int gold, ItemId? item, HeroCombat hero)
+    public static Pickup Spawn(Vector3 at, int gold, ItemId? item, HeroCombat hero) =>
+        SpawnInstance(at, gold, item is ItemId id ? ItemInstance.Standard(id) : null, hero);
+
+    public static Pickup SpawnInstance(Vector3 at, int gold, ItemInstance? item, HeroCombat hero)
     {
-        var go = new GameObject(item?.ToString() ?? "Gold");
+        var go = new GameObject(item?.Id.ToString() ?? "Gold");
         go.transform.position = at;
         var p = go.AddComponent<Pickup>();
         p.hero = hero;
         p.Gold = gold;
-        p.Item = item;
+        p.Instance = item;
         p.from = at;
         float turn = (float)Dice.NextDouble() * 360f, reach = Mathf.Lerp(Tuning.PickupHopMin, Tuning.PickupHopMax, (float)Dice.NextDouble());
         p.to = Land(at, Quaternion.Euler(0f, turn, 0f) * Vector3.forward * reach);
@@ -56,7 +77,7 @@ public class Pickup : MonoBehaviour
         p.Body.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
         if (sprites == null) return p;
         p.glint = item != null ? null : gold <= CoinMax ? sprites.coin : sprites.pile;
-        p.Body.sprite = item is ItemId id ? sprites.items[(int)id] : p.glint[0];
+        p.Body.sprite = item is ItemInstance instance ? EquipmentArt.Icon(instance, sprites) : p.glint[0];
 
         // the contact shadow, as the scene builders lay it (DioramaSceneBuilder.AddContactShadow)
         var shadow = new GameObject("Shadow");
@@ -87,7 +108,7 @@ public class Pickup : MonoBehaviour
     public void Tick(float dt)
     {
         Age += dt;
-        if (Age >= Tuning.PickupLife)
+        if (!oneTime.HasValue && Age >= Tuning.PickupLife)
         {
             Remove();
             return;
@@ -101,7 +122,7 @@ public class Pickup : MonoBehaviour
             int f = (int)(Age * GlintFps) % (glint.Length * 2); // a run of glints, then as long without
             Body.sprite = glint[f < glint.Length ? f : 0];
         }
-        Body.enabled = Age < Tuning.PickupLife - Tuning.PickupBlink || (int)(Age * BlinkFps) % 2 == 0;
+        Body.enabled = oneTime.HasValue || Age < Tuning.PickupLife - Tuning.PickupBlink || (int)(Age * BlinkFps) % 2 == 0;
         if (hop >= 1f) TryCollect();
     }
 
@@ -114,7 +135,13 @@ public class Pickup : MonoBehaviour
             warned = false; // stepped away: warn again on the way back
             return;
         }
-        if (Item is ItemId item && !Session.Inventory.TryAdd(item))
+        if (oneTime is FloorReward source && !Session.PendingReward(source).HasValue)
+        {
+            Remove();
+            return;
+        }
+        if (Instance is ItemInstance item &&
+            !(oneTime is FloorReward floorReward ? Session.TryCollectReward(floorReward, item) : Session.Inventory.TryAdd(item)))
         {
             if (warned) return;
             warned = true;
@@ -126,6 +153,7 @@ public class Pickup : MonoBehaviour
         SfxPlayer.Play(Item == null ? SfxId.GoldPickup : SfxId.ItemPickup);
         if (hero.TryGetComponent(out HitFx fx) && fx.Sprites != null) fx.Pickup(Body.bounds.center);
         Remove();
+        if (oneTime.HasValue) SaveGame.Save();
     }
 
     void Remove()

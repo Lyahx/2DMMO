@@ -3,6 +3,10 @@ namespace Game.Rules
     /// <summary>Every balance number from the spec's "Varsayılan sayılar" table and the stage-2 interview, in one place.</summary>
     public static class Tuning
     {
+        public const int MaxGearPercent = 60; // crit chance and attack speed bonus caps
+        public const float GearCritMultiplier = 1.5f, GearRegenDelay = 4f;
+        public const int RespecPrice = 100;
+        public const float FootworkCooldownMultiplier = 0.85f;
         // Hero (level 1)
         public const int HeroMaxHp = 100;
         public const int HeroAttack = 10;
@@ -70,6 +74,15 @@ namespace Game.Rules
         public const float PowerMultiplier = 3f;
         public const float PowerCooldown = 10f;
         public const float PowerKnockback = 6f;     // units the power strike launches its target
+        public const float GuardBreakWindup = 0.25f, GuardBreakMultiplier = 2.2f, GuardBreakCooldown = 8f;
+        public const float GuardBreakReach = 1.25f, GuardBreakLaunch = 2f;
+        public const float GreatCleaveWindup = 0.46f, GreatCleaveMultiplier = 2.6f, GreatCleaveCooldown = 9f;
+        public const float GreatCleaveReach = 2.10f, GreatCleaveArc = 210f, GreatCleaveStun = 0.65f;
+        public const float KatanaDrawWindup = 0.11f, KatanaDrawMultiplier = 1.75f, KatanaDrawCooldown = 5f;
+        public const float KatanaDrawReach = 1.65f, KatanaDrawArc = 88f, KatanaDrawStep = 0.8f;
+        public const float RapierThrustCooldown = 4.5f, DaggerFlurryCooldown = 4f, ShieldBashCooldown = 7f, DualCrossCooldown = 5.5f;
+        public const float DaggerFollowReach = 1.10f, DaggerFollowArc = 78f, DaggerFollowDamage = 0.38f, DaggerPassiveMultiplier = 1.25f;
+        public const float ShieldBlockArc = 110f, ShieldBlockDamage = 0.35f;
         public const float SkillSwingTime = 0.3f;  // the spin, and the power strike's blow, play the swing this long
         public const float SpinFxSeconds = 0.25f;  // the spin ring stays on the ground this long
 
@@ -132,24 +145,24 @@ namespace Game.Rules
         public const float ArrowRange = 12f;        // flies this far when it hits nothing
 
         // Boss: tree guardian
-        public const int BossHp = 800;
+        public const int BossHp = 940;
         public const float BossTelegraph = 0.8f;    // red ground marker before every strike
-        public const float BossCooldown = 1.6f;     // between patterns
-        public const float BossPhase2Cooldown = 0.6f; // cooldown multiplier after the roar
+        public const float BossCooldown = 0.98f;    // between patterns
+        public const float BossPhase2Cooldown = 0.55f; // cooldown multiplier after the roar
         public const float BossRoar = 1.2f;
         public const float BossConeDegrees = 90f;   // root strike: full angle ahead...
         public const float BossConeRange = 4f;      // ...this far
-        public const int BossConeDamage = 24;
+        public const int BossConeDamage = 27;
         public const float BossRingInner = 1.5f;    // ground slam hits between these distances
         public const float BossRingOuter = 4f;
-        public const int BossRingDamage = 20;
-        public const int BossRainPoints = 5;        // one right on the hero, the rest round it
+        public const int BossRingDamage = 23;
+        public const int BossRainPoints = 7;        // one right on the hero, the rest round it
         public const float BossRainRadius = 1f;
-        public const float BossRainSpread = 2.5f;   // distance of the other drops from the hero
-        public const int BossRainDamage = 18;
+        public const float BossRainSpread = 3.2f;   // leaves space between adjacent drops
+        public const int BossRainDamage = 20;
         public const int BossMaxRepeat = 2;         // same pattern at most this many times in a row
         public static readonly int[] BossWeights = { 1, 1, 1 };       // by BossPattern: cone, ring, rain
-        public static readonly int[] BossWeightsPhase2 = { 1, 1, 2 };
+        public static readonly int[] BossWeightsPhase2 = { 1, 1, 0 }; // rain accompanies either main pattern
 
         // Travel (Stage 4a)
         public const float TravelFade = 0.3f;         // real seconds to black, and as long back from it
@@ -172,5 +185,7 @@ namespace Game.Rules
 
         // Settings (Stage 5a): the volumes' defaults, 0..100, before the player moves a slider (SettingsPanel)
         public const int MasterVolume = 100, SfxVolume = 70, MusicVolume = 70;
+        public const float TitleSway = 6f;            // the title camera slides this far either side of the square...
+        public const float TitleSwaySeconds = 40f;    // ...and back, once in this long
     }
 }

@@ -13,6 +13,7 @@ namespace Game.Rules
     {
         readonly EnemyProfile _p;
         float _renotice; // after NoPath: no noticing (or waking by a mate) until this runs out, so an unreachable hero doesn't flicker it
+        float _stunLength;
 
         public EnemyBrain(EnemyProfile profile) => _p = profile;
 
@@ -45,7 +46,7 @@ namespace Game.Rules
                     if (StateTime >= _p.LungeTime) Go(EnemyState.Recover);
                     break;
                 case EnemyState.Stunned:
-                    if (StateTime >= _p.StunTime) Go(EnemyState.Chase);
+                    if (StateTime >= _stunLength) Go(EnemyState.Chase);
                     break;
                 case EnemyState.Retreat:
                     if (distFromHome > Tuning.GiveUpDistance) Go(EnemyState.Return);
@@ -86,7 +87,15 @@ namespace Game.Rules
         /// <summary>The charge ran into a wall or tree: stunned.</summary>
         public void HitWall()
         {
-            if (State == EnemyState.Charge) Go(EnemyState.Stunned);
+            if (State == EnemyState.Charge) StunFor(_p.StunTime);
+        }
+
+        public void StunFor(float seconds)
+        {
+            if (State == EnemyState.Dead || seconds <= 0f) return;
+            if (State != EnemyState.Stunned) Go(EnemyState.Stunned);
+            else if (StateTime + seconds <= _stunLength) return;
+            _stunLength = StateTime + seconds;
         }
 
         /// <summary>The charge ran into the hero (the body deals the damage): it ends without a stun.</summary>

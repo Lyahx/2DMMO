@@ -80,23 +80,30 @@ public class PauseMenu : MonoBehaviour
                 break;
             case Settings:
                 menu.style.display = DisplayStyle.None;
-                settings.Open();
+                settings.Open(() => ShowMenu(Settings)); // back where it was
                 break;
             case SaveAndLeave:
                 SaveGame.Save();
-                Session.Slot = null; // the title screen (Task 5) opens in town when no slot is loaded
+                Session.Slot = null;
                 Close();
                 Travel.Go(Session.Kasaba);
+                Session.ShowTitle = true; // after Go, which clears it: the town opens on the title
                 break;
             case Quit:
                 Close(); // Application.quitting saves (SaveGame): one save
-#if UNITY_EDITOR
-                UnityEditor.EditorApplication.isPlaying = false;
-#else
-                Application.Quit();
-#endif
+                QuitGame();
                 break;
         }
+    }
+
+    /// <summary>Ends the game; in the Editor, Play stops. The Esc menu's and the title's Çıkış.</summary>
+    public static void QuitGame()
+    {
+#if UNITY_EDITOR
+        UnityEditor.EditorApplication.isPlaying = false;
+#else
+        Application.Quit();
+#endif
     }
 
     void Update()
@@ -108,9 +115,7 @@ public class PauseMenu : MonoBehaviour
         }
         else if (settings != null && settings.IsOpen)
         {
-            if (!esc) return;
-            settings.Close();
-            ShowMenu(Settings); // back where it was
+            if (esc) settings.Back();
         }
         else if (esc) Close();
         else if (interact != null && interact.action.WasPressedThisFrame()) Pick(choices.Highlighted);

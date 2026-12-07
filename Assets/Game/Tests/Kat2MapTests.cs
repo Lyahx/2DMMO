@@ -1,0 +1,102 @@
+using System.Collections.Generic;
+using System.Linq;
+using Game.Rules;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+public class Kat2MapTests
+{
+    [Test]
+    public void RouteConnectsCampDungeonAndArena()
+    {
+        var map = MapLayout.ForScene(Session.Kat2);
+        var rows = map.CopyRows();
+        Assert.That(map.Width, Is.EqualTo(49));
+        Assert.That(map.Height, Is.EqualTo(57));
+        Assert.That(rows.All(row => row.Length == map.Width), Is.True);
+        var start = ((int)map.Row(0), (int)map.Column(0));
+        var open = new Queue<(int row, int col)>();
+        var visited = new HashSet<(int, int)> { start };
+        open.Enqueue(start);
+        while (open.Count > 0)
+        {
+            var (r, c) = open.Dequeue();
+            Try(r + 1, c);
+            Try(r - 1, c);
+            Try(r, c + 1);
+            Try(r, c - 1);
+        }
+        Assert.AreEqual(rows.Sum(row => row.Count(c => c != '#')), visited.Count);
+        Assert.That(visited.Count, Is.EqualTo(1402));
+        string cells = string.Concat(rows);
+        CollectionAssert.AreEqual(new[] { 9, 5, 4, 3, 3 }, "SWFAV".Select(pack => cells.Count(cell => cell == pack)));
+        Assert.AreEqual(1, rows.Sum(row => row.Count(c => c == 'K')));
+        Assert.That(rows[(int)map.Row(2f)][(int)map.Column(-4f)], Is.EqualTo('X'));
+        Assert.That(rows[(int)map.Row(70f)][(int)map.Column(2f)], Is.EqualTo('K'));
+        Assert.That(rows[(int)map.Row(74f)][(int)map.Column(10f)], Is.EqualTo('U'));
+        CollectionAssert.AreEquivalent(new[] { MapMarkerKind.Crystal, MapMarkerKind.Exit, MapMarkerKind.Exit, MapMarkerKind.BossGate },
+            map.Markers.Select(marker => marker.Kind));
+        Assert.IsNotNull(AssetDatabase.LoadAssetAtPath<SceneAsset>(Kat2SceneBuilder.ScenePath));
+
+        void Try(int row, int col)
+        {
+            if (map.Tile(row, col) is MapTile.Outside or MapTile.Wall || !visited.Add((row, col))) return;
+            open.Enqueue((row, col));
+        }
+    }
+}
+
+public sealed class DesertGuardianPatternTests
+{
+    [TestCase(0f, true)]
+    [TestCase(2f, false)]
+    public void EnragedCrossChecksBothAxesThenTelegraphsTheEcho(float depthDodge, bool takesDamage)
+    {
+        Session.Reset();
+        var heroObject = new GameObject("Desert pattern test hero");
+        var bossObject = new GameObject("Desert pattern test boss");
+        try
+        {
+            var home = new Vector3(620f, 0f, 610f);
+            var target = home + new Vector3(-4f, 0f, -1f);
+            heroObject.AddComponent<HeroMover>();
+            var hero = heroObject.AddComponent<HeroCombat>();
+            var boss = bossObject.AddComponent<DesertGuardian>();
+            heroObject.transform.position = target;
+            bossObject.transform.position = home;
+            var fields = new SerializedObject(boss);
+            fields.FindProperty("hero").objectReferenceValue = hero;
+            fields.FindProperty("fx").objectReferenceValue = AssetDatabase.LoadAssetAtPath<FxSprites>("Assets/Game/Data/FxSprites.asset");
+            fields.ApplyModifiedPropertiesWithoutUndo();
+
+            boss.Tick(.02f);
+            boss.TakeHit(new HitInfo { damage = DesertGuardian.MaximumHp / 2 });
+            for (int i = 0; i < 2; i++)
+            {
+                boss.Tick(.6f);
+                heroObject.transform.position = target + new Vector3(6f, 0f, 2f);
+                boss.Tick(1f);
+                boss.Tick(.5f);
+                heroObject.transform.position = target;
+            }
+            Assert.That(hero.Health.Current, Is.EqualTo(hero.Health.Max));
+            boss.Tick(.6f);
+            Assert.That(boss.WarningCount, Is.EqualTo(2));
+            heroObject.transform.position = target + new Vector3(3f, 0f, depthDodge);
+            boss.Tick(1f);
+            Assert.That(hero.Health.Current < hero.Health.Max, Is.EqualTo(takesDamage));
+
+            boss.Tick(.5f);
+            Assert.That(boss.WarningCount, Is.EqualTo(4));
+            var firstWell = boss.GetComponentsInChildren<GroundMarker>()[0];
+            Assert.That(firstWell.transform.position, Is.EqualTo(heroObject.transform.position));
+        }
+        finally
+        {
+            Object.DestroyImmediate(bossObject);
+            Object.DestroyImmediate(heroObject);
+            Session.Reset();
+        }
+    }
+}

@@ -15,14 +15,25 @@ using UnityEngine.AI;
 [RequireComponent(typeof(CharacterController))]
 public class Enemy : MonoBehaviour, IHittable
 {
-    public enum Species { Slime, Wolf, Boar, Archer, AlphaWolf }
+    public enum Species
+    {
+        Slime, Wolf, Boar, Archer, AlphaWolf,
+        Scorpion = (int)Foe.Scorpion, MirageWeaver = (int)Foe.MirageWeaver,
+        Frostfang = (int)Foe.Frostfang, Shardkin = (int)Foe.Shardkin,
+        Rootbreaker = (int)Foe.Rootbreaker, SporeMother, ThornSpider, GroveSentinel, BlackVulture,
+        Glasshorn, Sandmaw, SealKeeper, Ashwing, UrnSpirit,
+        Glaciermaw, FrostWraith, RimeWidow, PolarGolem, SnowReaper
+    }
 
     [SerializeField] Species species;
+    [SerializeField] EnemyVariant variant;
     [SerializeField] SpriteRenderer body;
     [SerializeField] Sprite arrow; // the archer's
+    [SerializeField] EliteAttack eliteAttack;
     public HeroCombat hero;
 
     EnemyBrain brain;
+    EnemyProfile profile;
     Health health;
     Vector3 lungeDir, pushVelocity;
     float pushLeft, pushTotal, launchHeight, deadFor, healCarry;
@@ -41,7 +52,22 @@ public class Enemy : MonoBehaviour, IHittable
     EnemyState pathFor = EnemyState.Dead; // the state the corners were found for; a new state finds new ones
     EnemyState heard;                     // the last state its entry sound was played for
 
-    public EnemyProfile Profile => species switch { Species.Wolf => EnemyProfile.Wolf, Species.Boar => EnemyProfile.Boar, Species.Archer => EnemyProfile.Archer, Species.AlphaWolf => EnemyProfile.AlphaWolf, _ => EnemyProfile.Slime };
+    public EnemyVariant Variant => variant;
+    public Foe FoeType => (Foe)(int)species;
+    public EnemyProfile Profile => profile ??= BaseProfile(species).WithVariant(variant);
+
+    public static EnemyProfile BaseProfile(Species species) => species switch
+    {
+        Species.Wolf => EnemyProfile.Wolf,
+        Species.Boar => EnemyProfile.Boar,
+        Species.Archer => EnemyProfile.Archer,
+        Species.AlphaWolf => EnemyProfile.AlphaWolf,
+        Species.Scorpion => EnemyProfile.Scorpion,
+        Species.MirageWeaver => EnemyProfile.MirageWeaver,
+        Species.Frostfang => EnemyProfile.Frostfang,
+        Species.Shardkin => EnemyProfile.Shardkin,
+        _ => EliteRoster.Find((Foe)(int)species)?.Profile ?? EnemyProfile.Slime
+    };
     EnemyBrain Brain => brain ??= new EnemyBrain(Profile);
     public Health Health => health ??= new Health(Profile.MaxHp, 0f); // no invulnerability: every combo hit lands
     public EnemyState State => Brain.State;
@@ -72,18 +98,23 @@ public class Enemy : MonoBehaviour, IHittable
 
         var toHero = ToHero();
         var before = State;
-        bool clear = State != EnemyState.Chase || Profile.Kind == EnemyKind.Melee || toHero.magnitude > Profile.AttackRange || LineClear(toHero);
+        bool clear = State != EnemyState.Chase || (Profile.Kind == EnemyKind.Melee && eliteAttack == null) ||
+            toHero.magnitude > Profile.AttackRange || LineClear(toHero);
         Brain.Tick(dt, toHero.magnitude, Flat(Home - transform.position).magnitude, clear);
+        UpdateEliteWarning(before);
         if (before == EnemyState.Idle && State == EnemyState.Chase) AlertGroup();
         Cue(); // before the switch: a charge into a wall ends on the tick it begins
         if ((State is EnemyState.Lunge or EnemyState.Charge) && before != State)
         {
-            lungeDir = toHero.sqrMagnitude > 0f && !float.IsInfinity(toHero.x) ? toHero.normalized : Facing;
+            lungeDir = eliteAttack != null ? eliteAttack.Direction :
+                toHero.sqrMagnitude > 0f && !float.IsInfinity(toHero.x) ? toHero.normalized : Facing;
             lungeLanded = false;
         }
 
         var toHome = Flat(Home - transform.position);
         Vector3 velocity = Vector3.zero;
+        var movingState = State;
+        bool stationaryStrike = Profile.Pattern is ElitePattern.Stomp or ElitePattern.Cleave;
         switch (State)
         {
             case EnemyState.Chase:
@@ -92,18 +123,34 @@ public class Enemy : MonoBehaviour, IHittable
                 else Brain.NoPath();
                 break;
             case EnemyState.Windup:
-            case EnemyState.Draw: Face(toHero); break;
+            case EnemyState.Draw: Face(eliteAttack != null ? eliteAttack.Direction : toHero); break;
             case EnemyState.Retreat:
                 if (BackOff(toHero, out var away)) velocity = away * Profile.ChaseSpeed;
                 else if (LineClear(toHero)) Brain.Cornered(); // no line: it stands where it is
                 break;
             case EnemyState.Shoot:
-                Face(toHero);
-                SfxPlayer.Play(SfxId.ArrowLoose);
-                Projectile.Spawn(arrow, body != null ? body.sharedMaterial : null, transform.position + Vector3.up * BowHeight, Facing,
-                    Tuning.ArrowSpeed, Tuning.ArrowRange, new HitInfo { damage = Profile.Damage, from = transform.position });
+                if (Profile.Pattern == ElitePattern.GroundBurst) eliteAttack.Strike(Profile, hero);
+                else if (Profile.Pattern == ElitePattern.Fan)
+                {
+                    SfxPlayer.Play(SfxId.ArrowLoose);
+                    for (int i = 0; i < Profile.AttackCount; i++) Fire(eliteAttack.ShotDirection(Profile, i));
+                }
+                else
+                {
+                    Face(toHero);
+                    SfxPlayer.Play(SfxId.ArrowLoose);
+                    Fire(Facing);
+                    if (Profile.FanAngle > 0f)
+                    {
+                        Fire(Quaternion.Euler(0f, -Profile.FanAngle, 0f) * Facing);
+                        Fire(Quaternion.Euler(0f, Profile.FanAngle, 0f) * Facing);
+                    }
+                }
                 break;
-            case EnemyState.Lunge: velocity = lungeDir * Profile.LungeSpeed; break;
+            case EnemyState.Lunge:
+                if (!stationaryStrike) velocity = lungeDir * Profile.LungeSpeed;
+                else if (before != State) eliteAttack.Strike(Profile, hero);
+                break;
             case EnemyState.Charge:
                 velocity = lungeDir * Profile.LungeSpeed;
                 if (WallAhead(velocity * dt))
@@ -118,11 +165,13 @@ public class Enemy : MonoBehaviour, IHittable
                 Refill(dt);
                 break;
         }
+        if (movingState != State) UpdateEliteWarning(movingState);
         Face(velocity);
-        Move(dt, velocity + Separation());
+        bool lockedWindup = eliteAttack != null && (State is EnemyState.Windup or EnemyState.Draw);
+        Move(dt, velocity + (lockedWindup ? Vector3.zero : Separation()));
         Cue();
 
-        if ((State is EnemyState.Lunge or EnemyState.Charge) && !lungeLanded && hero != null && hero.Alive)
+        if (!stationaryStrike && (State is EnemyState.Lunge or EnemyState.Charge) && !lungeLanded && hero != null && hero.Alive)
         {
             float reach = Controller.radius * transform.lossyScale.x + hero.GetComponent<CharacterController>().radius + Tuning.LungeContactSlack;
             if (ToHero().magnitude <= reach)
@@ -134,13 +183,34 @@ public class Enemy : MonoBehaviour, IHittable
         }
     }
 
+    void UpdateEliteWarning(EnemyState before)
+    {
+        if (eliteAttack == null) return;
+        if (State is EnemyState.Windup or EnemyState.Draw)
+        {
+            if (before != State && hero != null)
+            {
+                float reach = Controller.radius * transform.lossyScale.x +
+                    hero.GetComponent<CharacterController>().radius + Tuning.LungeContactSlack;
+                eliteAttack.Begin(Profile, hero.transform.position, Facing, reach);
+            }
+            eliteAttack.Progress(StateTime / Profile.Windup);
+        }
+        else if (before is EnemyState.Windup or EnemyState.Draw) eliteAttack.Clear();
+    }
+
+    void Fire(Vector3 direction) =>
+        Projectile.Spawn(arrow, body != null ? body.sharedMaterial : null, transform.position + Vector3.up * BowHeight, direction,
+            Tuning.ArrowSpeed, Tuning.ArrowRange, new HitInfo { damage = Profile.Damage, from = transform.position });
+
     // The boar's paw and charge and the archer's draw sound once as each starts. Called after the brain ticks and again at the
     // end of Tick (a cornered archer's draw starts in the switch).
     void Cue()
     {
         if (State == heard) return;
         heard = State;
-        if (State == EnemyState.Windup && Profile.Kind == EnemyKind.Charger) SfxPlayer.Play(SfxId.BoarPaw);
+        if (eliteAttack != null && (State is EnemyState.Windup or EnemyState.Draw)) SfxPlayer.Play(SfxId.PowerCharge, .92f);
+        else if (State == EnemyState.Windup && Profile.Kind == EnemyKind.Charger) SfxPlayer.Play(SfxId.BoarPaw);
         else if (State == EnemyState.Charge) SfxPlayer.Play(SfxId.BoarCharge);
         else if (State == EnemyState.Draw) SfxPlayer.Play(SfxId.BowDraw);
     }
@@ -149,17 +219,26 @@ public class Enemy : MonoBehaviour, IHittable
     {
         int dealt = Health.TakeDamage(hit.damage);
         if (dealt == 0) return 0;
+        // Basic attacks still deal damage during an elite's tell. Skills with an explicit stun can interrupt it.
+        bool poised = eliteAttack != null && (State is EnemyState.Windup or EnemyState.Draw) && hit.stunSeconds <= 0f;
         if (Health.Dead)
         {
             Brain.Die();
+            eliteAttack?.Clear();
             SfxPlayer.Play(SfxId.EnemyDeath);
             Controller.enabled = false; // nothing bumps into or swings at a melting body
             deadFor = 0f;
-            var foe = (Foe)(int)species; // the dead take no hits (dealt is 0), so this runs once per death
+            var foe = FoeType; // the dead take no hits (dealt is 0), so this runs once per death
             Session.Quests.OnKill(foe);
-            Pickup.Reward(Loot.Roll(foe, Pickup.Dice), transform.position, hero);
+            Pickup.Reward(Loot.Roll(foe, Pickup.Dice), transform.position, hero, foe);
         }
-        else Brain.Hit(); // cuts a windup or lunge
+        else if (poised) return dealt;
+        else
+        {
+            if (hit.stunSeconds > 0f) Brain.StunFor(hit.stunSeconds);
+            else Brain.Hit(); // cuts a normal enemy's windup or lunge
+            eliteAttack?.Clear();
+        }
 
         var away = Flat(transform.position - hit.from);
         away = away != Vector3.zero ? away.normalized : -Facing;
@@ -175,6 +254,7 @@ public class Enemy : MonoBehaviour, IHittable
     public void Respawn()
     {
         gameObject.SetActive(true);
+        eliteAttack?.Clear();
         Health.Refill();
         Brain.Respawn();
         pushLeft = deadFor = healCarry = 0f;

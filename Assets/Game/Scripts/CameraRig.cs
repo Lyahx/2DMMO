@@ -10,6 +10,8 @@ public class CameraRig : MonoBehaviour
 {
     public Transform target;
     public Boss boss;
+    public DesertGuardian desertBoss;
+    public FrostGuardian frostBoss;
     [SerializeField] float pitch = 35f, distance = 18f, fov = 25f, followSharpness = 10f;
     [SerializeField] float bossLead = 0.35f, bossLift = 2.6f, bossShiftMax = 3.8f, bossDistance = 20f;
 
@@ -34,13 +36,16 @@ public class CameraRig : MonoBehaviour
     public void Tick(float dt)
     {
         float follow = 1f - Mathf.Exp(-followSharpness * dt);
-        bool fight = boss != null && boss.Fighting;
+        Transform opponent = boss != null && boss.Fighting ? boss.transform :
+            desertBoss != null && desertBoss.Fighting ? desertBoss.transform :
+            frostBoss != null && frostBoss.Fighting ? frostBoss.transform : null;
+        bool fight = opponent != null;
         if (target != null)
         {
             var goal = target.position;
             if (fight)
             {
-                var lean = (boss.transform.position - goal) * bossLead + Vector3.forward * bossLift;
+                var lean = (opponent.position - goal) * bossLead + Vector3.forward * bossLift;
                 lean.y = 0f;
                 goal += Vector3.ClampMagnitude(lean, bossShiftMax); // the hero stays on screen however far south
             }

@@ -77,6 +77,16 @@
                     "priority": 0
                 },
                 {
+                    "name": "Skill4",
+                    "type": "Button",
+                    "id": "6602b2ec-4b8c-49b7-8670-7ae8e0466737",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
                     "name": "Potion",
                     "type": "Button",
                     "id": "a3125966-dcba-4156-826b-6d843ec012f6",
@@ -110,6 +120,16 @@
                     "name": "Inventory",
                     "type": "Button",
                     "id": "0cbf77a5-8148-4b2a-aa2c-0063291ae224",
+                    "expectedControlType": "Button",
+                    "processors": "",
+                    "interactions": "",
+                    "initialStateCheck": false,
+                    "priority": 0
+                },
+                {
+                    "name": "Map",
+                    "type": "Button",
+                    "id": "c4b0a444-82cf-4b4c-8e52-5e903a133725",
                     "expectedControlType": "Button",
                     "processors": "",
                     "interactions": "",
@@ -318,6 +338,28 @@
                 },
                 {
                     "name": "",
+                    "id": "4dfa4ec2-cfa1-40bf-8361-8f99fd4122a3",
+                    "path": "<Keyboard>/4",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Skill4",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "1a73ca46-0b71-4900-a46a-b9a788cece29",
+                    "path": "<Gamepad>/dpad/right",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Skill4",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
                     "id": "df5a8deb-3fc0-400c-ad1d-a573cc89ce5b",
                     "path": "<Keyboard>/q",
                     "interactions": "",
@@ -401,6 +443,28 @@
                     "processors": "",
                     "groups": "",
                     "action": "Inventory",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "21cd113d-1d40-47a0-8c9c-5a34ab01cc53",
+                    "path": "<Keyboard>/tab",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Map",
+                    "isComposite": false,
+                    "isPartOfComposite": false
+                },
+                {
+                    "name": "",
+                    "id": "046564b9-b1ea-472f-854f-8bb1a1540a51",
+                    "path": "<Gamepad>/select",
+                    "interactions": "",
+                    "processors": "",
+                    "groups": "",
+                    "action": "Map",
                     "isComposite": false,
                     "isPartOfComposite": false
                 }

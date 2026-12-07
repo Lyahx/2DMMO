@@ -7,12 +7,12 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using Game.Rules;
 
-// Rebuilds Assets/Scenes/Kasaba.unity (the walled town) from the ASCII Map below: edit the map, run Tools/HD2D/Build Kasaba Scene.
+// Rebuilds Assets/Scenes/Kasaba.unity (the walled town) from the shared ASCII MapLayout: edit the map, run Tools/HD2D/Build Kasaba Scene.
 // Built like Kat1 (Kat1SceneBuilder): shares the scene plumbing, hero, camera and HUD with DioramaSceneBuilder. Safe to rerun.
 public static class KasabaSceneBuilder
 {
     public const string ScenePath = "Assets/Scenes/" + Session.Kasaba + ".unity";
-    public const float Cell = 2f;                  // one map character is Cell x Cell units
+    public const float Cell = MapLayout.TileSize;  // one map character is Cell x Cell units
     const float WallHeight = 64f / 24f;            // two stone tiles; the crenel strip sits on top
     const float BlockHeight = 3f;                  // the towers' solid cell
     const int Margin = 8;                          // wall-top fill around the map: the camera sees ~11 u sideways
@@ -20,40 +20,14 @@ public static class KasabaSceneBuilder
     static readonly Color TopColor = new(0.5f, 0.47f, 0.53f);   // the wall tops and the fill beyond: shaded stone
     static readonly Color SunColor = new(1f, 0.88f, 0.7f);      // warmer than the shared (1, 0.95, 0.85)
 
-    // North is row zero. A–F are the south-west cells of two-by-two building footprints.
-    // x is solid building ground, : is residential paving. All other markers retain their town roles.
-    public static readonly string[] Map =
-    {
-        "#######################",
-        "##########TGT##########",
-        "#.xx.xx.xx.w.xx.xx.xx.#",
-        "#.Ax.Bx.Fx...Fx.Cx.Dx.#",
-        "#:::l.b....w.....l::::#",
-        "#::w:.............:w::#",
-        "#:xx:..xx..f..xx..:xx:#",
-        "#:Ex:..Cx..qQ.Dx..:Ex:#",
-        "#:::wtc..........W::w:#",
-        "#::::...Ss.X..f...::::#",
-        "#::pp......H....w.pp::#",
-        "#::pp.w...l..l....pp::#",
-        "#::xx.b.n.....n.c.xx::#",
-        "#::Ax.w.........w.Bx::#",
-        "#:::l::::w::::::::l:::#",
-        "#::::::>:::::::<::::::#",
-        "#::::::::::w::::::::::#",
-        "#:::::::::::::::::::::#",
-        "#---------------------#",
-        "_______________________",
-        "_______________________",
-        "_______________________",
-    };
+    static readonly MapLayout Layout = MapLayout.ForScene(Session.Kasaba);
+    public static readonly string[] Map = Layout.CopyRows();
 
     static readonly int Rows = Map.Length, Cols = Map[0].Length;
-    static readonly int StartRow = Array.FindIndex(Map, r => r.Contains('H')), StartCol = Map[StartRow].IndexOf('H');
     static readonly int RailRow = Array.FindIndex(Map, r => r.Contains('-'));
 
     /// <summary>World centre of a map cell; HeroStart is the origin.</summary>
-    public static Vector3 CellCenter(int row, int col) => new((col - StartCol) * Cell, 0f, (StartRow - row) * Cell);
+    public static Vector3 CellCenter(int row, int col) => new(Layout.WorldX(col), 0f, Layout.WorldZ(row));
 
     static char At(int r, int c) => r < 0 || c < 0 || r >= Rows || c >= Cols ? '#' : Map[r][c];
     static bool Open(int r, int c) => At(r, c) != '#';
@@ -125,8 +99,14 @@ public static class KasabaSceneBuilder
         BuildFakePlayers(a);
         DioramaSceneBuilder.BuildLighting(a.Shared);
         RenderSettings.sun.color = SunColor;
-        DioramaSceneBuilder.BuildCameraRig(a.Shared, hero);
-        DioramaSceneBuilder.BuildHud(a.Shared, hero.GetComponent<HeroCombat>());
+        var rig = DioramaSceneBuilder.BuildCameraRig(a.Shared, hero);
+        var hud = DioramaSceneBuilder.BuildHud(a.Shared, hero.GetComponent<HeroCombat>());
+        var title = hud.AddComponent<TitleScreen>(); // the town opens on the title when no slot is loaded
+        DioramaSceneBuilder.SetRef(title, "move", a.Shared.Move);
+        DioramaSceneBuilder.SetRef(title, "interact", a.Shared.Interact);
+        DioramaSceneBuilder.SetRef(title, "close", a.Shared.Pause);
+        DioramaSceneBuilder.SetRef(title, "hero", hero.GetComponent<HeroCombat>());
+        DioramaSceneBuilder.SetRef(title, "rig", rig);
         DioramaSceneBuilder.BakeNavMesh(new GameObject("NavMesh"), CollectObjects.All); // after every collider
         DioramaSceneBuilder.BuildSfx();
     }

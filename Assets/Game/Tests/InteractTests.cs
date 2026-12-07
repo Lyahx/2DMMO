@@ -11,6 +11,7 @@ public class InteractTests
     static readonly Vector3 Home = new Vector3(-600f, 0f, 600f); // away from anything an open scene has at the origin
 
     readonly List<GameObject> made = new List<GameObject>();
+    readonly HashSet<Pickup> priorPickups = new();
     GameObject hero;
     HeroCombat combat;
     HeroInteract interact;
@@ -18,6 +19,8 @@ public class InteractTests
     [SetUp]
     public void MakeHero()
     {
+        Session.Reset();
+        priorPickups.UnionWith(Object.FindObjectsByType<Pickup>());
         hero = new GameObject("InteractTestHero") { layer = HeroCombat.HeroLayer };
         made.Add(hero);
         hero.AddComponent<HeroMover>().GetComponent<CharacterController>().radius = 0.25f;
@@ -33,6 +36,10 @@ public class InteractTests
     {
         foreach (var go in made) if (go != null) Object.DestroyImmediate(go);
         made.Clear();
+        foreach (var pickup in Object.FindObjectsByType<Pickup>())
+            if (!priorPickups.Contains(pickup)) Object.DestroyImmediate(pickup.gameObject);
+        priorPickups.Clear();
+        Session.Reset();
         Physics.IgnoreLayerCollision(HeroCombat.HeroLayer, HeroCombat.EnemyLayer, false);
     }
 

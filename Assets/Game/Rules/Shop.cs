@@ -16,12 +16,19 @@ namespace Game.Rules
     /// <summary>Bora's shop, on Session's gold, inventory and potions. A refused call changes nothing.</summary>
     public static class Shop
     {
+        public const int PotionIndex = 3;
+
         public static readonly IReadOnlyList<ShopEntry> Stock = new[]
         {
             new ShopEntry(ItemId.SteelSword, Items.Get(ItemId.SteelSword).Buy.Value),
             new ShopEntry(ItemId.LeatherArmor, Items.Get(ItemId.LeatherArmor).Buy.Value),
             new ShopEntry(ItemId.ChainArmor, Items.Get(ItemId.ChainArmor).Buy.Value),
             new ShopEntry(null, Tuning.PotionPrice),
+            new ShopEntry(ItemId.GuardGreatsword, Items.Get(ItemId.GuardGreatsword).Buy.Value),
+            new ShopEntry(ItemId.GuardKatana, Items.Get(ItemId.GuardKatana).Buy.Value),
+            new ShopEntry(ItemId.GuardRapier, Items.Get(ItemId.GuardRapier).Buy.Value),
+            new ShopEntry(ItemId.GuardDagger, Items.Get(ItemId.GuardDagger).Buy.Value),
+            new ShopEntry(ItemId.GuardShield, Items.Get(ItemId.GuardShield).Buy.Value),
         };
 
         /// <summary>Gold is checked first; a potion needs no inventory room.</summary>

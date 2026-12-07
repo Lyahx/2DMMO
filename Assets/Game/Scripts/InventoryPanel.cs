@@ -4,20 +4,37 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
-// The inventory on I (on the HUD, like TravelMenu): the worn weapon and armour (a silhouette when none), the stats and gold on the
-// left, the 20 bag slots on the right with a stack's count in the corner (ItemGrid, shared with the shop). Click a weapon or
-// armour in the bag to wear it (the worn one takes its slot), click a worn one to take it off; loot does nothing. Hovering an
+// The inventory on I: worn gear on the left, the bag and stats on the right. Click a bag item to wear it, Shift-click a ring
+// to target the second ring slot, or click a worn item to take it off. Hovering an
 // item shows its tooltip. It opens only when the hero can act, holds him (UiLock) while open, I or Esc closes it, a hit closes
 // it. It reads Session every frame it is open: Reset makes new objects, and a pickup can land in the bag meanwhile.
 public class InventoryPanel : MonoBehaviour
 {
     [SerializeField] InputActionReference toggle, close;
     [SerializeField] HeroCombat hero;
-    [SerializeField] FxSprites sprites; // items: the icons by ItemId
+    [SerializeField] FxSprites sprites; // fallback icons for existing items
 
-    VisualElement panel, weapon, armor;
+    static readonly (EquipmentSlot slot, string name, string label, string silhouette)[] Equipment =
+    {
+        (EquipmentSlot.MainHand, "invWeapon", "Ana el", "inv-weapon"),
+        (EquipmentSlot.OffHand, "invOffHand", "İkinci el", null),
+        (EquipmentSlot.Head, "invHead", "Kafalık", null),
+        (EquipmentSlot.Chest, "invArmor", "Göğüslük", "inv-armor"),
+        (EquipmentSlot.Hands, "invHands", "Eldiven", null),
+        (EquipmentSlot.Feet, "invFeet", "Ayakkabı", null),
+        (EquipmentSlot.Legs, "invLegs", "Pantolon", null),
+        (EquipmentSlot.Necklace, "invNecklace", "Kolye", null),
+        (EquipmentSlot.Ring1, "invRing1", "Yüzük 1", null),
+        (EquipmentSlot.Ring2, "invRing2", "Yüzük 2", null),
+    };
+
+    readonly VisualElement[] worn = new VisualElement[Equipment.Length];
+    VisualElement panel, bagContent, buildContent;
+    Button bagTab, buildTab, offHandSword;
     ItemGrid grid;
-    Label level, xp, hp, attack, gold;
+    BuildSheet buildSheet;
+    bool showingBuild, choosingOffHand;
+    Label level, xp, hp, attack, damageReduction, criticalChance, attackSpeed, healthRegen, gold;
 
     public bool IsOpen { get; private set; }
 
@@ -39,17 +56,72 @@ public class InventoryPanel : MonoBehaviour
     public void Attach(VisualElement root)
     {
         panel = root.Q("inventory");
-        weapon = root.Q("invWeapon");
-        armor = root.Q("invArmor");
+        bagContent = root.Q("invBag");
+        buildContent = root.Q("invBuild");
+        bagTab = root.Q<Button>("invBagTab");
+        buildTab = root.Q<Button>("invBuildTab");
+        offHandSword = root.Q<Button>("invOffHandSword");
+        offHandSword.clicked += () =>
+        {
+            choosingOffHand = !choosingOffHand;
+            Refresh();
+        };
+        bagTab.clicked += () => ShowBuild(false);
+        buildTab.clicked += () => ShowBuild(true);
+        buildSheet = new BuildSheet(buildContent, () =>
+        {
+            hero.RefreshStats();
+            SaveGame.Save();
+            Refresh();
+        });
         level = root.Q<Label>("invLevel");
         xp = root.Q<Label>("invXp");
         hp = root.Q<Label>("invHp");
         attack = root.Q<Label>("invAttack");
+        damageReduction = root.Q<Label>("invDamageReduction");
+        criticalChance = root.Q<Label>("invCriticalChance");
+        attackSpeed = root.Q<Label>("invAttackSpeed");
+        healthRegen = root.Q<Label>("invHealthRegen");
         gold = root.Q<Label>("invGold");
-        grid = new ItemGrid(panel, root.Q("invSlots"), root.Q("invTip"), sprites, "invSlot", (slot, _) => ClickSlot(slot));
-        grid.Bind(weapon, () => Session.Inventory.Weapon, _ => ClickWorn(ItemKind.Weapon));
-        grid.Bind(armor, () => Session.Inventory.Armor, _ => ClickWorn(ItemKind.Armor));
+        grid = new ItemGrid(panel, root.Q("invSlots"), root.Q("invTip"), sprites, "invSlot", ClickSlot);
+        BuildEquipment(root.Q("invEquipment"));
         panel.style.display = DisplayStyle.None;
+    }
+
+    void ShowBuild(bool visible)
+    {
+        showingBuild = visible;
+        choosingOffHand = false;
+        bagContent.style.display = visible ? DisplayStyle.None : DisplayStyle.Flex;
+        buildContent.style.display = visible ? DisplayStyle.Flex : DisplayStyle.None;
+        bagTab.EnableInClassList("menu-item--on", !visible);
+        buildTab.EnableInClassList("menu-item--on", visible);
+        if (visible) grid.Hover(null);
+        else buildSheet.Deselect();
+        Refresh();
+    }
+
+    void BuildEquipment(VisualElement container)
+    {
+        container.Clear();
+        for (int i = 0; i < Equipment.Length; i++)
+        {
+            var (slot, name, label, silhouette) = Equipment[i];
+            var cell = new VisualElement { pickingMode = PickingMode.Ignore };
+            cell.AddToClassList("inv-equipment-cell");
+            var frame = worn[i] = new VisualElement { name = name };
+            frame.AddToClassList("inv-slot");
+            if (silhouette != null) frame.AddToClassList(silhouette);
+            var icon = new VisualElement { pickingMode = PickingMode.Ignore };
+            icon.AddToClassList("inv-icon");
+            frame.Add(icon);
+            cell.Add(frame);
+            var caption = new Label(label) { pickingMode = PickingMode.Ignore };
+            caption.AddToClassList("inv-equipment-label");
+            cell.Add(caption);
+            container.Add(cell);
+            grid.Bind(frame, () => Session.Inventory.Equipped(slot), _ => ClickWorn(slot));
+        }
     }
 
     public void Open()
@@ -58,7 +130,7 @@ public class InventoryPanel : MonoBehaviour
         IsOpen = true;
         panel.style.display = DisplayStyle.Flex;
         UiLock.Take(this, Close);
-        Refresh();
+        ShowBuild(false);
     }
 
     public void Close()
@@ -73,18 +145,64 @@ public class InventoryPanel : MonoBehaviour
         UiLock.Release(this);
     }
 
-    /// <summary>A weapon or armour in this bag slot goes on, the worn one takes the slot. Loot or an empty slot: nothing.</summary>
-    public void ClickSlot(int slot)
-    {
-        if (Session.Inventory.Equip(slot)) Changed();
-    }
+    /// <summary>Wears a bag item, preferring an empty ring slot. Shift can target the second ring or hand.</summary>
+    public void ClickSlot(int slot) => ClickSlot(slot, false);
 
-    /// <summary>The worn one goes to the first free slot; a full bag keeps it on and warns.</summary>
-    public void ClickWorn(ItemKind kind)
+    public void ClickSlot(int slot, bool secondary)
     {
         var bag = Session.Inventory;
-        if ((kind == ItemKind.Weapon ? bag.Weapon : bag.Armor) == null) return; // an empty hand
-        if (bag.Unequip(kind)) Changed();
+        if (bag[slot] is not ItemStack stack) return;
+        var progress = Session.Progression;
+        bool allowDual = progress.Build.Knows(PassiveAbility.DualWield);
+        bool dualSword = Items.IsDualSword(stack.Item);
+        if (choosingOffHand && !dualSword)
+        {
+            GetComponent<Hud>().Warn("Çantadan tek elli bir kılıç seç");
+            return;
+        }
+        if (!Stats.MeetsWeaponRequirements(progress, stack.Item))
+        {
+            int agility = Stats.RequiredAgility(stack.Item);
+            GetComponent<Hud>().Warn(agility > 0 ? $"{agility} Çeviklik gerekiyor" : $"{Stats.RequiredStrength(stack.Item)} Güç gerekiyor");
+            return;
+        }
+        var target = choosingOffHand || (secondary && allowDual && dualSword)
+            ? EquipmentSlot.OffHand : Items.Get(stack.Item).Slot;
+        if (target is EquipmentSlot hand && !bag.CanEquipHands(stack.Item, hand, allowDual: allowDual))
+        {
+            string warning = hand == EquipmentSlot.MainHand ? "Önce ikinci eli boşalt" :
+                dualSword ? "Ana ele tek elli bir kılıç tak" : "Büyük kılıç iki eli kaplıyor";
+            GetComponent<Hud>().Warn(warning);
+            return;
+        }
+        bool equipped = target switch
+        {
+            EquipmentSlot.MainHand or EquipmentSlot.OffHand => bag.Equip(slot, target.Value, allowDual: allowDual),
+            EquipmentSlot.Ring1 when secondary => bag.Equip(slot, EquipmentSlot.Ring2),
+            _ => bag.Equip(slot),
+        };
+        if (!equipped) return;
+        choosingOffHand = false;
+        Changed();
+    }
+
+    public void ClickWorn(ItemKind kind)
+    {
+        if (kind == ItemKind.Weapon) ClickWorn(EquipmentSlot.MainHand);
+        else if (kind == ItemKind.Armor) ClickWorn(EquipmentSlot.Chest);
+    }
+
+    /// <summary>The worn item goes to the first free bag slot. A full bag keeps it equipped.</summary>
+    public void ClickWorn(EquipmentSlot slot)
+    {
+        var bag = Session.Inventory;
+        if (bag.Equipped(slot) == null) return;
+        if (slot == EquipmentSlot.MainHand && bag.PrimaryStyle == WeaponStyle.DualWield)
+        {
+            GetComponent<Hud>().Warn("Önce ikinci eli boşalt");
+            return;
+        }
+        if (bag.Unequip(slot)) Changed();
         else GetComponent<Hud>().Warn("Envanter dolu");
     }
 
@@ -111,16 +229,34 @@ public class InventoryPanel : MonoBehaviour
 
     void Refresh()
     {
+        if (showingBuild)
+        {
+            buildSheet.Refresh();
+            return;
+        }
         var bag = Session.Inventory;
         var progress = Session.Progression;
-        grid.Show(weapon, bag.Weapon);
-        grid.Show(armor, bag.Armor);
-        weapon.EnableInClassList("inv-empty", bag.Weapon == null);
-        armor.EnableInClassList("inv-empty", bag.Armor == null);
+        bool allowDual = progress.Build.Knows(PassiveAbility.DualWield);
+        bool canChooseOffHand = allowDual && bag.CanEquipHands(ItemId.IronSword, EquipmentSlot.OffHand, allowDual: true);
+        if (!canChooseOffHand) choosingOffHand = false;
+        offHandSword.style.display = allowDual ? DisplayStyle.Flex : DisplayStyle.None;
+        offHandSword.SetEnabled(canChooseOffHand);
+        offHandSword.text = choosingOffHand ? "Çantadan kılıç seç" : "İkinci ele kılıç tak";
+        offHandSword.EnableInClassList("menu-item--on", choosingOffHand);
+        for (int i = 0; i < Equipment.Length; i++)
+        {
+            var item = bag.Equipped(Equipment[i].slot);
+            grid.Show(worn[i], item);
+            worn[i].EnableInClassList("inv-empty", item == null);
+        }
         level.text = "Sv " + progress.Level;
         xp.text = progress.AtMaxLevel ? "XP max" : $"XP {progress.Xp}/{progress.XpToNext}";
         hp.text = $"Can {hero.Health.Current}/{hero.Health.Max}";
         attack.text = "Saldırı " + Stats.Attack(progress, bag);
+        damageReduction.text = "Hasar azaltma " + Stats.DamageReduction(progress, bag);
+        criticalChance.text = $"Kritik %{Stats.CriticalChance(progress, bag)}";
+        attackSpeed.text = $"Saldırı hızı +%{Stats.AttackSpeed(progress, bag)}";
+        healthRegen.text = $"Can yenileme {Stats.HealthRegen(bag)}/sn";
         gold.text = Session.Gold.ToString();
         grid.Refresh(); // last: the tooltip reads the worn slots too
     }

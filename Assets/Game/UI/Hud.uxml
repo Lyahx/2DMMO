@@ -24,24 +24,24 @@
                 <ui:VisualElement class="hud-cover" picking-mode="Ignore" />
                 <ui:VisualElement class="hud-flash" picking-mode="Ignore" />
                 <ui:Label text="1" class="hud-key" picking-mode="Ignore" />
-                <ui:VisualElement class="hud-lock" picking-mode="Ignore" />
-                <ui:Label class="hud-key hud-lock-level" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="slotSpin" class="hud-slot" picking-mode="Ignore">
                 <ui:VisualElement name="iconSpin" class="hud-icon" picking-mode="Ignore" />
                 <ui:VisualElement class="hud-cover" picking-mode="Ignore" />
                 <ui:VisualElement class="hud-flash" picking-mode="Ignore" />
                 <ui:Label text="2" class="hud-key" picking-mode="Ignore" />
-                <ui:VisualElement class="hud-lock" picking-mode="Ignore" />
-                <ui:Label class="hud-key hud-lock-level" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="slotPower" class="hud-slot" picking-mode="Ignore">
                 <ui:VisualElement name="iconPower" class="hud-icon" picking-mode="Ignore" />
                 <ui:VisualElement class="hud-cover" picking-mode="Ignore" />
                 <ui:VisualElement class="hud-flash" picking-mode="Ignore" />
                 <ui:Label text="3" class="hud-key" picking-mode="Ignore" />
-                <ui:VisualElement class="hud-lock" picking-mode="Ignore" />
-                <ui:Label class="hud-key hud-lock-level" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement name="slotFourth" class="hud-slot" picking-mode="Ignore">
+                <ui:VisualElement name="iconFourth" class="hud-icon" picking-mode="Ignore" />
+                <ui:VisualElement class="hud-cover" picking-mode="Ignore" />
+                <ui:VisualElement class="hud-flash" picking-mode="Ignore" />
+                <ui:Label text="4" class="hud-key" picking-mode="Ignore" />
             </ui:VisualElement>
             <ui:VisualElement name="slotPotion" class="hud-slot" picking-mode="Ignore">
                 <ui:VisualElement name="iconPotion" class="hud-icon" picking-mode="Ignore" />
@@ -67,6 +67,7 @@
             <ui:Label name="questName" class="inv-tip-name" picking-mode="Ignore" />
             <ui:Label name="questGoal" class="inv-tip-text hud-quest-goal" picking-mode="Ignore" />
         </ui:VisualElement>
+        <ui:VisualElement name="mapLayer" class="hud-map-layer" picking-mode="Ignore" />
         <ui:Label name="interactHint" text="E" class="hud-key hud-hint" picking-mode="Ignore" />
         <ui:VisualElement name="travelMenu" class="menu" picking-mode="Ignore">
             <ui:VisualElement class="menu-panel">
@@ -83,27 +84,64 @@
         </ui:VisualElement>
         <ui:VisualElement name="inventory" class="menu" picking-mode="Ignore">
             <ui:VisualElement class="menu-panel">
-                <ui:Label text="Envanter" class="menu-title" picking-mode="Ignore" />
-                <ui:VisualElement class="inv-body" picking-mode="Ignore">
+                <ui:VisualElement class="inv-tabs">
+                    <ui:Button name="invBagTab" text="Envanter" focusable="false" class="menu-item inv-tab" />
+                    <ui:Button name="invBuildTab" text="Karakter" focusable="false" class="menu-item inv-tab" />
+                </ui:VisualElement>
+                <ui:VisualElement name="invBag" class="inv-body" picking-mode="Ignore">
                     <ui:VisualElement class="inv-left" picking-mode="Ignore">
-                        <ui:VisualElement class="inv-row" picking-mode="Ignore">
-                            <ui:VisualElement name="invWeapon" class="inv-slot inv-weapon">
-                                <ui:VisualElement class="inv-icon" picking-mode="Ignore" />
+                        <ui:VisualElement name="invEquipment" class="inv-equipment" picking-mode="Ignore" />
+                        <ui:Label text="Shift + tık → Yüzük 2" class="inv-equipment-help" picking-mode="Ignore" />
+                        <ui:Button name="invOffHandSword" text="İkinci ele kılıç tak" focusable="false" class="menu-item inv-offhand-button" />
+                    </ui:VisualElement>
+                    <ui:VisualElement class="inv-right" picking-mode="Ignore">
+                        <ui:VisualElement name="invSlots" class="inv-grid" picking-mode="Ignore" />
+                        <ui:VisualElement class="inv-stats" picking-mode="Ignore">
+                            <ui:VisualElement class="inv-stat-column" picking-mode="Ignore">
+                                <ui:Label name="invLevel" class="inv-stat" picking-mode="Ignore" />
+                                <ui:Label name="invXp" class="inv-stat" picking-mode="Ignore" />
+                                <ui:Label name="invHp" class="inv-stat" picking-mode="Ignore" />
+                                <ui:Label name="invAttack" class="inv-stat" picking-mode="Ignore" />
                             </ui:VisualElement>
-                            <ui:VisualElement name="invArmor" class="inv-slot inv-armor">
-                                <ui:VisualElement class="inv-icon" picking-mode="Ignore" />
+                            <ui:VisualElement class="inv-stat-column" picking-mode="Ignore">
+                                <ui:Label name="invDamageReduction" class="inv-stat" picking-mode="Ignore" />
+                                <ui:Label name="invCriticalChance" class="inv-stat" picking-mode="Ignore" />
+                                <ui:Label name="invAttackSpeed" class="inv-stat" picking-mode="Ignore" />
+                                <ui:Label name="invHealthRegen" class="inv-stat" picking-mode="Ignore" />
                             </ui:VisualElement>
                         </ui:VisualElement>
-                        <ui:Label name="invLevel" class="inv-stat" picking-mode="Ignore" />
-                        <ui:Label name="invXp" class="inv-stat" picking-mode="Ignore" />
-                        <ui:Label name="invHp" class="inv-stat" picking-mode="Ignore" />
-                        <ui:Label name="invAttack" class="inv-stat" picking-mode="Ignore" />
                         <ui:VisualElement class="inv-row inv-gold-row" picking-mode="Ignore">
                             <ui:VisualElement class="inv-gold" picking-mode="Ignore" />
                             <ui:Label name="invGold" class="inv-stat" picking-mode="Ignore" />
                         </ui:VisualElement>
                     </ui:VisualElement>
-                    <ui:VisualElement name="invSlots" class="inv-grid" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="invBuild" class="build-sheet" picking-mode="Ignore">
+                    <ui:VisualElement class="build-columns" picking-mode="Ignore">
+                        <ui:VisualElement class="build-column" picking-mode="Ignore">
+                            <ui:Label name="buildStatPoints" class="build-heading" picking-mode="Ignore" />
+                            <ui:VisualElement name="buildStats" picking-mode="Ignore" />
+                            <ui:Label text="Genel ağaç" class="build-heading build-section" picking-mode="Ignore" />
+                            <ui:VisualElement name="buildPassive" picking-mode="Ignore" />
+                        </ui:VisualElement>
+                        <ui:VisualElement class="build-column build-weapon" picking-mode="Ignore">
+                            <ui:Label name="buildSkillPoints" class="build-heading" picking-mode="Ignore" />
+                            <ui:VisualElement name="buildWeaponTabs" class="build-weapon-tabs" picking-mode="Ignore">
+                                <ui:Button name="buildMainTree" text="Ana el" focusable="false" class="menu-item build-weapon-tab" />
+                                <ui:Button name="buildSecondaryTree" text="İkinci el" focusable="false" class="menu-item build-weapon-tab" />
+                            </ui:VisualElement>
+                            <ui:Label name="buildWeaponTitle" class="build-heading" picking-mode="Ignore" />
+                            <ui:Label name="buildMastery" class="build-note" picking-mode="Ignore" />
+                            <ui:ScrollView name="buildWeaponList" class="build-weapon-list" mode="Vertical" horizontal-scroller-visibility="Hidden" vertical-scroller-visibility="Auto">
+                                <ui:Label text="Aktifler" class="build-heading build-section" picking-mode="Ignore" />
+                                <ui:VisualElement name="buildSkills" picking-mode="Ignore" />
+                                <ui:Label text="Pasifler" class="build-heading build-section" picking-mode="Ignore" />
+                                <ui:VisualElement name="buildFamilyPassives" picking-mode="Ignore" />
+                            </ui:ScrollView>
+                        </ui:VisualElement>
+                    </ui:VisualElement>
+                    <ui:Label name="buildAssignmentHint" class="build-note build-assignment-hint" picking-mode="Ignore" />
+                    <ui:VisualElement name="buildAssignments" class="build-assignments" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
             <ui:VisualElement name="invTip" class="inv-tip" picking-mode="Ignore">
@@ -136,12 +174,20 @@
                 <ui:VisualElement name="pauseList" />
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:VisualElement name="title" class="menu title" picking-mode="Ignore">
+            <ui:Label name="titleName" text="2DMMO" class="title-name" picking-mode="Ignore" />
+            <ui:VisualElement name="titleMenu" class="menu-panel">
+                <ui:Label name="titleHeading" class="menu-title" picking-mode="Ignore" />
+                <ui:VisualElement name="titleList" />
+            </ui:VisualElement>
+        </ui:VisualElement>
         <ui:VisualElement name="settings" class="menu" picking-mode="Ignore">
             <ui:VisualElement class="menu-panel">
                 <ui:Label text="Ayarlar" class="menu-title" picking-mode="Ignore" />
                 <ui:SliderInt name="volMaster" label="Genel" low-value="0" high-value="100" focusable="false" class="menu-item settings-slider" />
                 <ui:SliderInt name="volSfx" label="Efekt" low-value="0" high-value="100" focusable="false" class="menu-item settings-slider" />
                 <ui:SliderInt name="volMusic" label="Müzik" low-value="0" high-value="100" focusable="false" class="menu-item settings-slider" />
+                <ui:Button name="settingsBack" text="Geri" focusable="false" class="menu-item" />
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="defeat" class="defeat" picking-mode="Ignore">

@@ -2,7 +2,7 @@ using Game.Rules;
 using UnityEngine;
 
 // Opens once with E: the open sprite, a spark and a thud, and Loot.Chest (30 gold, the steel sword) hops out; then it takes
-// no more presses (the hint goes), and saves. Opened lasts the run (Session): Kat1 loads it open again, quietly and empty.
+// no more presses (the hint goes), and saves. Kat1 loads it open again and restores its sword if still uncollected.
 [RequireComponent(typeof(SpriteRenderer))]
 public class Chest : Interactable
 {
@@ -16,7 +16,9 @@ public class Chest : Interactable
 
     void Start()
     {
-        if (Session.ChestOpened) Show();
+        if (!Session.ChestOpened) return;
+        Show();
+        Pickup.RestoreReward(FloorReward.ChestSword, transform.position, FindAnyObjectByType<HeroCombat>());
     }
 
     public override void Interact(HeroCombat hero)
@@ -25,7 +27,7 @@ public class Chest : Interactable
         Show();
         Session.ChestOpened = true;
         SfxPlayer.Play(SfxId.ChestOpen);
-        Pickup.Reward(Loot.Chest, transform.position, hero);
+        Pickup.Reward(Loot.Chest, transform.position, hero, oneTime: FloorReward.ChestSword);
         var fx = hero.GetComponent<HitFx>();
         if (fx != null) fx.Spark(transform.position + Vector3.up * SparkHeight);
         SaveGame.Save();

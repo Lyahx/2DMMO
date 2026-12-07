@@ -168,7 +168,7 @@ public class HeroLevelTests
 
     // review focus 4: dash at 2, spin at 4, power strike at 6; a locked skill is refused with the dull tick.
     [Test]
-    public void SkillsUnlockAtTwoFourAndSix()
+    public void SkillsCanBeLearnedAtTwoFourAndSix()
     {
         void Expect(int skill, bool works)
         {
@@ -183,13 +183,17 @@ public class HeroLevelTests
 
         for (int s = 0; s < 3; s++) Expect(s, false);
         HeroCombat.GainXp(100); // 2
+        Expect(0, false);
+        Assert.IsTrue(Session.Progression.Build.Learn(Skill.Dash, 2));
         Expect(0, true);
         Expect(1, false);
         Expect(2, false);
         HeroCombat.GainXp(200 + 300); // 4
+        Assert.IsTrue(Session.Progression.Build.Learn(Skill.Spin, 4));
         Expect(1, true);
         Expect(2, false);
         HeroCombat.GainXp(400 + 500); // 6
+        Assert.IsTrue(Session.Progression.Build.Learn(Skill.Power, 6));
         Expect(2, true);
     }
 
@@ -230,7 +234,8 @@ public class HeroLevelTests
                 input.Release(button);
             }
 
-            foreach (var button in new[] { kb.digit1Key, kb.digit2Key, kb.digit3Key, pad.leftShoulder, pad.rightShoulder, pad.buttonNorth })
+            foreach (var button in new[] { kb.digit1Key, kb.digit2Key, kb.digit3Key, kb.digit4Key,
+                pad.leftShoulder, pad.rightShoulder, pad.buttonNorth, pad.dpad.right })
             {
                 ear.Heard.Clear();
                 PressAndUpdate(button);
@@ -239,12 +244,20 @@ public class HeroLevelTests
             }
 
             HeroCombat.GainXp(100);
+            Assert.IsTrue(Session.Progression.Build.Learn(Skill.Dash, 2));
             PressAndUpdate(kb.digit1Key);
             Assert.AreEqual(HeroCombat.CombatState.Skill, combat.State, "level 2: 1 dashes");
             Run(2f);
             combat.SkillCooldown(0).Start(0f);
             PressAndUpdate(pad.leftShoulder);
             Assert.AreEqual(HeroCombat.CombatState.Skill, combat.State, "and so does the left shoulder");
+            Run(2f);
+            Assert.IsTrue(Session.Progression.Build.Assign(3, Skill.Dash));
+            PressAndUpdate(kb.digit4Key);
+            Assert.AreEqual(HeroCombat.CombatState.Free, combat.State, "moving a skill preserves its cooldown");
+            combat.SkillCooldown(Skill.Dash).Start(0f);
+            PressAndUpdate(pad.dpad.right);
+            Assert.AreEqual(HeroCombat.CombatState.Skill, combat.State, "the fourth slot uses the assigned skill");
             Call(combat, "OnDisable");
         }
         finally { input.TearDown(); }

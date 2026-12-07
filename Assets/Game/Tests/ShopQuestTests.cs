@@ -22,10 +22,12 @@ public class ShopQuestTests
 
     // ---- Shop: buying ----
     [Test]
-    public void StockIsTheFourShopItemsInOrder()
+    public void StockKeepsOriginalPricesAndOffersTheNewWeaponTypes()
     {
-        Assert.AreEqual(new ItemId?[] { ItemId.SteelSword, ItemId.LeatherArmor, ItemId.ChainArmor, null }, Shop.Stock.Select(e => e.Item).ToArray());
-        Assert.AreEqual(new[] { 120, 100, 250, 20 }, Shop.Stock.Select(e => e.Price).ToArray());
+        Assert.AreEqual(new ItemId?[] { ItemId.SteelSword, ItemId.LeatherArmor, ItemId.ChainArmor, null,
+            ItemId.GuardGreatsword, ItemId.GuardKatana, ItemId.GuardRapier, ItemId.GuardDagger, ItemId.GuardShield },
+            Shop.Stock.Select(e => e.Item).ToArray());
+        Assert.AreEqual(new[] { 120, 100, 250, 20, 180, 165, 155, 95, 110 }, Shop.Stock.Select(e => e.Price).ToArray());
     }
 
     [Test]

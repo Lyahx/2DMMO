@@ -44,16 +44,19 @@ public class ShopPanel : MonoBehaviour
         {
             int index = i;
             var entry = Shop.Stock[i];
+            ItemInstance? item = entry.Item is ItemId id ? ItemInstance.Standard(id) : null;
             var row = new VisualElement();
             row.AddToClassList("shop-row");
             var frame = Child(row, "inv-slot");
             var icon = Child(frame, "inv-icon");
-            if (entry.Item is ItemId id) grid.Show(frame, id);
+            if (item != null) grid.Show(frame, item);
             else icon.AddToClassList("shop-potion");
-            Child(row, "shop-name", entry.Item is ItemId named ? Items.Get(named).Name : PotionName);
+            var name = Child(row, "shop-name", item is ItemInstance gear ? Items.Get(gear.Id).Name : PotionName);
+            if (item is ItemInstance equipped && Items.Get(equipped.Id).Slot.HasValue)
+                name.style.color = EquipmentArt.RarityColor(equipped.Rarity);
             Child(row, "shop-price", entry.Price.ToString());
             Child(row, "inv-gold");
-            grid.Bind(row, () => entry.Item, _ => Buy(index));
+            grid.Bind(row, () => item, _ => Buy(index));
             stock.Add(row);
         }
         panel.style.display = DisplayStyle.None;

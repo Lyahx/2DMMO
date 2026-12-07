@@ -1,4 +1,3 @@
-using System;
 using System.Collections.Generic;
 using System.Linq;
 using Unity.AI.Navigation;
@@ -8,14 +7,15 @@ using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.SceneManagement;
 using Game.Rules;
+using Species = Enemy.Species;
 using Object = UnityEngine.Object;
 
-// Rebuilds Assets/Scenes/Kat1.unity (floor 1) from the ASCII Map below: edit the map, run Tools/HD2D/Build Kat1 Scene.
+// Rebuilds Assets/Scenes/Kat1.unity (floor 1) from the shared ASCII MapLayout: edit the map, run Tools/HD2D/Build Kat1 Scene.
 // Shares the scene plumbing, hero, camera, HUD and enemies with DioramaSceneBuilder. Safe to run any number of times.
 public static class Kat1SceneBuilder
 {
     public const string ScenePath = "Assets/Scenes/Kat1.unity";
-    public const float Cell = 2f;                  // one map character is Cell x Cell units
+    public const float Cell = MapLayout.TileSize;  // one map character is Cell x Cell units
     const float WallHeight = 32f / 24f;            // one hedge tile tall: low enough to see over (Karar #44)
     const int Margin = 8;                          // dark forest cells around the map: the camera sees ~11 u sideways
     const float TilesPerUnit = 24f / 32f;          // a 32 px tile per 32/24 units: one texel is 1/24 unit
@@ -27,81 +27,14 @@ public static class Kat1SceneBuilder
     static readonly Color DungeonTint = new(0.8f, 1f, 0.82f);
     const float DungeonExposure = -0.4f;
 
-    // Row 0 is north (top of the screen); the floor is walked from H at the bottom up to the boss K.
-    // Ground: '.' grass, '=' dirt path, ',' forest floor, '#' hedge wall (trees on top where they hide nothing).
-    // On the ground (the cell takes its neighbours' ground): 't' meadow tree, 'T' dark tree, 'i' thin tree, 'o' rock,
-    // 'L' light shaft, 'H' HeroStart, 'd' BossDoorStart, 'D' root wall, 'K' boss, 'G' 2nd floor gate, 'P' spring, 'C' chest, 'X' crystal (home),
-    // 'B' boar, 'R' archer, 'A' alpha wolf + 'E' elite wolves (one group, EliteAlertRadius), 'a' 'b' 'c' slime groups, 'w' 'v' wolf pairs.
-    public static readonly string[] Map =
-    {
-        "################################",
-        "################################",
-        "###############,G,##############",
-        "##############,,,,,#############",
-        "#############,,,,,,,############",
-        "############,,,,,,,,,###########",
-        "############,,,,,,,,,###########",
-        "############,,,,K,,,,###########",
-        "############,,,,,,,,,###########",
-        "############,,,,,,,,,###########",
-        "#############,,,,,,,############",
-        "##############,,,,,#############",
-        "################D###############",
-        "################d###############",
-        "################,###############",
-        "###,,,,,,,,,,,,,,#####,,,,,,####",
-        "##,,,,,,,,,,,,,,,#####,,R,,,,###",
-        "##,,L,,i,,,R,########,,,,,L,,###",
-        "##,,,,,,,,,,,#########,,i,,,,###",
-        "##,,i,,,,,,,,#########,,,,R,,###",
-        "###,,,,,R,,,##########,,,,,,####",
-        "######,,##################,,####",
-        "######,,,,,,,,,,,,,,,,,,,,,,,###",
-        "######,,,,,,,,,,,,,,,,,,,,,,,###",
-        "###################,,,,,,,,,,###",
-        "###################,,L,,,,B,,###",
-        "###################,,,,T,,,,,###",
-        "###################,,,,,,,,,,###",
-        "#######################,,#######",
-        "#######################,,#######",
-        "#######################,,#######",
-        "###,,,,,,,,,,,,,,,,,,,,,,#######",
-        "##,,,,,,,,,,,,,,,,,,,,,,,#######",
-        "##,,,B,,,,,i,,##################",
-        "##,,,,L,,,,,,,##################",
-        "##,,i,,,,,B,,,##################",
-        "###,,,,,,,,,,###################",
-        "##########,,####################",
-        "##########,,####################",
-        "##########==####################",
-        "######....==............########",
-        "#####.....==..v...o.....########",
-        "#####..c..==..v.........##.E.E.#",
-        "#####..c..====================C#",
-        "#####...=====...b..........A.E.#",
-        "#####.t.=........b......########",
-        "#####...=...o...b.......########",
-        "#...#...=......t........########",
-        "#.P======...............########",
-        "#.......=......w.w..o...########",
-        "#####...=.a.............########",
-        "#####...=.a......t......########",
-        "#####.o.=====...........########",
-        "#####.......=..t........########",
-        "#####.......=...........########",
-        "#####......XH...........########",
-        "#####...................########",
-        "#####...................########",
-        "################################",
-        "################################",
-    };
+    static readonly MapLayout Layout = MapLayout.ForScene(Session.Kat1);
+    public static readonly string[] Map = Layout.CopyRows();
 
     const string Ground = ".=,";
     static readonly int Rows = Map.Length, Cols = Map[0].Length;
-    static readonly int StartRow = Array.FindIndex(Map, r => r.Contains('H')), StartCol = Map[StartRow].IndexOf('H');
 
     /// <summary>World centre of a map cell; HeroStart is the origin.</summary>
-    public static Vector3 CellCenter(int row, int col) => new((col - StartCol) * Cell, 0f, (StartRow - row) * Cell);
+    public static Vector3 CellCenter(int row, int col) => new(Layout.WorldX(col), 0f, Layout.WorldZ(row));
 
     static char At(int r, int c) => r < 0 || c < 0 || r >= Rows || c >= Cols ? '#' : Map[r][c];
     static bool Open(int r, int c) => At(r, c) != '#';
@@ -134,6 +67,7 @@ public static class Kat1SceneBuilder
         public readonly Material Hedge = Tiled("Kat1_Hedge", Art + "tex_hedge.png");
         public readonly Material Canopy = Tiled("Kat1_Canopy", Art + "tex_hedge.png", CanopyColor);
         public readonly Material Rock = DioramaSceneBuilder.LitMaterial("Kat1_Rock", DioramaArt + "tex_rock.png", Vector2.one * 1.2f * TilesPerUnit);
+        public readonly Material Ruins = Tiled("Kat1_Ruins", "Assets/Art/Town/tex_stone_wall.png", new Color(0.59f, 0.64f, 0.49f));
         public readonly Material Shaft = AssetDatabase.GetBuiltinExtraResource<Material>("Sprites-Default.mat"); // unlit: a shaft glows in the dim
         public readonly VolumeProfile Dungeon = DungeonProfile();
         public readonly DirectionalClips BossClips = DioramaSceneBuilder.Load<DirectionalClips>("Assets/Game/Data/BossClips.asset");
@@ -170,6 +104,7 @@ public static class Kat1SceneBuilder
         BuildWalls(a);
         BuildForest(a, rng);
         BuildMapObjects(a, rng, out var hero, out var boss);
+        EliteSceneBuilder.Build(Session.Kat1, a.Shared, hero.GetComponent<HeroCombat>());
         BuildDecor(a, rng);
         DioramaSceneBuilder.BuildLighting(a.Shared);
         BuildDungeonVolume(a);
@@ -285,6 +220,48 @@ public static class Kat1SceneBuilder
 
     // ---- what the map characters stand for ----
 
+    readonly struct PackMember
+    {
+        public readonly Species Species;
+        public readonly EnemyVariant Variant;
+        public readonly string Name;
+
+        public PackMember(Species species, EnemyVariant variant = EnemyVariant.Standard, string name = null)
+        {
+            Species = species;
+            Variant = variant;
+            Name = name;
+        }
+    }
+
+    static readonly PackMember Slime = new(Species.Slime), Wolf = new(Species.Wolf), Boar = new(Species.Boar), Archer = new(Species.Archer);
+    static readonly PackMember Resin = new(Species.Slime, EnemyVariant.Bulwark, "Reçine Slime"),
+        Swift = new(Species.Wolf, EnemyVariant.Skirmisher, "Gölge Kurdu"),
+        Moss = new(Species.Boar, EnemyVariant.Bulwark, "Yosun Domuzu"),
+        Ranger = new(Species.Archer, EnemyVariant.Volley, "Diken Nişancısı"),
+        Captain = new(Species.Wolf, EnemyVariant.Captain, "Koru Öncüsü");
+
+    static readonly Dictionary<char, PackMember[]> Packs = new()
+    {
+        ['1'] = new[] { Slime, Slime, Slime },             ['2'] = new[] { Slime, Slime, Resin, Slime },
+        ['3'] = new[] { Slime, Resin, Slime, Wolf },       ['4'] = new[] { Wolf, Wolf, Swift, Wolf },
+        ['5'] = new[] { Slime, Resin, Wolf, Wolf },        ['6'] = new[] { Wolf, Swift, Wolf, Slime },
+        ['7'] = new[] { Slime, Slime, Slime, Resin },      ['g'] = new[] { Wolf, Swift, Wolf },
+        ['h'] = new[] { Slime, Resin, Slime },             ['k'] = new[] { Wolf, Wolf, Slime },
+        ['8'] = new[] { Boar, Boar, Archer, Wolf },       ['9'] = new[] { Wolf, Swift, Wolf, Archer },
+        ['a'] = new[] { Boar, Moss, Boar, Wolf },         ['b'] = new[] { Archer, Ranger, Swift, Wolf },
+        ['c'] = new[] { Archer, Archer, Ranger, Moss },   ['e'] = new[] { Ranger, Archer, Wolf },
+        ['f'] = new[] { Captain, Swift, Archer, Wolf },   ['m'] = new[] { Boar, Moss, Archer },
+        ['n'] = new[] { Moss, Archer, Ranger, Boar },     ['p'] = new[] { Captain, Archer, Wolf },
+        ['q'] = new[] { Boar, Archer, Swift, Boar },
+    };
+
+    // Small formations always fit within a cleared 2 × 2 u cell, including next to a hedge.
+    static readonly Vector3[] Formation =
+    {
+        new(-.62f, 0, -.62f), new(.62f, 0, .62f), new(-.62f, 0, .62f), new(.62f, 0, -.62f),
+    };
+
     static void BuildMapObjects(Assets a, System.Random rng, out GameObject hero, out Boss boss)
     {
         boss = null;
@@ -315,12 +292,6 @@ public static class Kat1SceneBuilder
                     go = Point("Spawn_Boss", Parent("Spawns"), false);
                     go.transform.position = at; // before the boss: it is placed at its parent
                     boss = BuildBoss(a, go.transform, combat);
-                    break;
-                case 'B': case 'R':
-                    bool boar = ch == 'B';
-                    go = Point(boar ? "Spawn_Boar_" : "Spawn_Archer_", Parent("Spawns"), true);
-                    go.transform.position = at; // before the enemy: it is placed at its parent
-                    go.AddComponent<EnemySpawn>().enemy = DioramaSceneBuilder.BuildEnemy(a.Shared, go.transform, combat, boar ? Enemy.Species.Boar : Enemy.Species.Archer); // alone: no group
                     break;
                 case 'A': case 'E':
                     bool alpha = ch == 'A';
@@ -363,7 +334,7 @@ public static class Kat1SceneBuilder
                     break;
                 case 'G':
                     go = Prop("Gate", "spr_gate_closed.png");
-                    var stone = go.AddComponent<BoxCollider>(); // solid shut and open: floor 2 is stage 4
+                    var stone = go.AddComponent<BoxCollider>(); // solid until FloorGate opens it into a travel trigger
                     stone.size = new Vector3(3f, 3f, 1f);
                     stone.center = Vector3.up * 1.5f;
                     go.AddComponent<NavMeshModifier>().ignoreFromBuild = true; // enemies never come here; keeps the gate cell on the NavMesh
@@ -400,6 +371,31 @@ public static class Kat1SceneBuilder
                 case 't': go = Tree(a.Shared.Tree); break;
                 case 'T': go = Tree(a.Sprite("spr_tree_dark.png")); break;
                 case 'i': go = Tree(a.Sprite("spr_tree_thin.png")); break;
+                case 'j':
+                    go = Point("TrailLantern_", Parent("Landmarks"), true);
+                    Stone(go.transform, new Vector3(.27f, 1.14f, .27f), Vector3.up * .55f);
+                    var lantern = new GameObject("Lantern");
+                    lantern.transform.SetParent(go.transform, false);
+                    lantern.transform.localPosition = Vector3.up * 1.05f;
+                    DioramaSceneBuilder.AddSprite(lantern, a.Sprite("Assets/Art/Town/spr_lantern.png"), a.Shared.SpriteMaterial);
+                    var light = lantern.AddComponent<Light>();
+                    light.type = LightType.Point;
+                    light.color = new Color(1f, .74f, .45f);
+                    light.range = 3.5f;
+                    light.intensity = .8f;
+                    light.shadows = LightShadows.None;
+                    break;
+                case 's':
+                    go = Point("MossyRuin_", Parent("Landmarks"), true);
+                    Stone(go.transform, new Vector3(.5f, .65f, .48f), new Vector3(-.35f, .25f, 0));
+                    Stone(go.transform, new Vector3(.6f, .33f, .48f), new Vector3(.23f, .14f, -.07f));
+                    break;
+                case 'F':
+                    go = Point("OldBoundary_", Parent("Landmarks"), true);
+                    Stone(go.transform, new Vector3(.28f, .65f, .28f), new Vector3(-.63f, .3f, 0));
+                    Stone(go.transform, new Vector3(.28f, .49f, .28f), new Vector3(.63f, .23f, 0));
+                    Stone(go.transform, new Vector3(1.1f, .19f, .26f), new Vector3(0, .23f, 0));
+                    break;
                 case 'o':
                     float size = 1f + (float)rng.NextDouble() * 0.4f;
                     go = DioramaSceneBuilder.Primitive(PrimitiveType.Cube, Next("Rock_"), a.Rock);
@@ -408,14 +404,8 @@ public static class Kat1SceneBuilder
                     go.transform.rotation = Quaternion.Euler(0f, (float)rng.NextDouble() * 90f, 0f);
                     at.y = size / 2f - 0.05f;
                     break;
-                case 'a': case 'b': case 'c': case 'w': case 'v':
-                    bool slime = "abc".Contains(ch);
-                    string group = (slime ? "Slimes" : "Wolves") + char.ToUpper(slime ? ch : (char)('a' + "wv".IndexOf(ch)));
-                    go = Point(slime ? $"Slime_{group[^1]}" : $"Wolf_{group[^1]}", Parent("Enemies"), true);
-                    var spawn = go.AddComponent<EnemySpawn>();
-                    spawn.group = group;
-                    go.transform.position = at; // before the enemy: it is placed at its parent
-                    spawn.enemy = DioramaSceneBuilder.BuildEnemy(a.Shared, go.transform, combat, slime ? Enemy.Species.Slime : Enemy.Species.Wolf);
+                default:
+                    if (Packs.TryGetValue(ch, out var composition)) BuildPack(ch, composition, at, GroundAt(r, c) != ',');
                     break;
             }
             if (go != null) go.transform.position = at;
@@ -425,6 +415,32 @@ public static class Kat1SceneBuilder
         var rockTops = Parent("Rocks").gameObject.AddComponent<NavMeshModifier>(); // no NavMesh islands on the rocks
         rockTops.overrideArea = true;
         rockTops.area = 1; // Not Walkable
+
+        void BuildPack(char marker, PackMember[] composition, Vector3 center, bool meadow)
+        {
+            var parent = Parent(meadow ? "Enemies" : "Spawns");
+            var group = $"Kat1_{marker}";
+            for (int i = 0; i < composition.Length; i++)
+            {
+                var member = composition[i];
+                var label = member.Variant == EnemyVariant.Standard ? member.Species.ToString() : member.Species.ToString() + member.Variant;
+                var point = Point($"Spawn_{label}_", parent, true);
+                point.transform.position = center + Formation[i];
+                var spawn = point.AddComponent<EnemySpawn>();
+                spawn.group = group;
+                spawn.enemy = DioramaSceneBuilder.BuildEnemy(a.Shared, point.transform, combat, member.Species,
+                    variant: member.Variant, displayName: member.Name);
+            }
+        }
+
+        void Stone(Transform parent, Vector3 size, Vector3 offset)
+        {
+            var stone = DioramaSceneBuilder.Primitive(PrimitiveType.Cube, "MossyStone", a.Ruins, collider: false);
+            stone.transform.SetParent(parent, false);
+            stone.transform.localPosition = offset;
+            stone.transform.localScale = size;
+            stone.transform.localRotation = Quaternion.Euler(0, (float)rng.NextDouble() * 13f - 6.5f, 0);
+        }
 
         GameObject Prop(string name, string sprite)
         {
@@ -487,7 +503,18 @@ public static class Kat1SceneBuilder
         foreach (var (r, c, ch) in Cells())
         {
             double roll = rng.NextDouble();
-            Sprite sprite = ch == '.' && roll < 0.25 ? a.Shared.Tufts[n % 3] : ch == '.' && roll < 0.3 ? flowers : ch == ',' && roll < 0.04 ? stump : null;
+            bool inArena = r < 15;
+            bool nearHedge = !Open(r - 1, c) || !Open(r + 1, c) || !Open(r, c - 1) || !Open(r, c + 1);
+            Sprite sprite = ch switch
+            {
+                '.' when roll < .24 => a.Shared.Tufts[n % 3],
+                '.' when roll < .30 => flowers,
+                '.' when nearHedge && roll < .48 => a.Shared.Bush,
+                ',' when !inArena && roll < .08 => stump,
+                ',' when !inArena && nearHedge && roll < .28 => a.Shared.Bush,
+                ',' when !inArena && roll < .12 => a.Shared.Tufts[n % 3],
+                _ => null
+            };
             if (sprite == null) continue;
             var go = new GameObject($"Decor_{n++}");
             go.transform.SetParent(parent, false);

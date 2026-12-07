@@ -24,12 +24,14 @@ public class Travel : MonoBehaviour
     /// <summary>What loads the scene (tests swap it).</summary>
     public System.Action<string> load = SceneManager.LoadScene;
     bool loading;
+    string arrivalMessage;
 
     // Domain reload is off, so statics outlive a Play run: every run starts here, in the town state the spec asks for.
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
     public static void NewRun()
     {
         Session.Reset();
+        Session.ShowTitle = true; // a run that starts in town opens on the title (TitleScreen)
         UiLock.Clear();
         current = null;
         Black = 0f;
@@ -38,11 +40,13 @@ public class Travel : MonoBehaviour
     }
 
     /// <summary>Starts a travel to the scene; null (and nothing happens) while one runs.</summary>
-    public static Travel Go(string scene)
+    public static Travel Go(string scene, string message = null)
     {
         if (Busy) return null;
+        Session.ShowTitle = false; // past the title: Continue and Yeni oyun travel, and a run started in Kat1 never sees it
         current = new GameObject("Travel").AddComponent<Travel>();
         current.Destination = scene;
+        current.arrivalMessage = message;
         if (Application.isPlaying) DontDestroyOnLoad(current.gameObject);
         UiLock.Take(current);
         var stop = FindAnyObjectByType<HitStop>();
@@ -84,6 +88,7 @@ public class Travel : MonoBehaviour
         }
         Black = Mathf.MoveTowards(Black, 0f, step);
         if (Black > 0f) return;
+        if (arrivalMessage != null && FindAnyObjectByType<Hud>() is Hud hud) hud.Warn(arrivalMessage);
         UiLock.Release(this);
         current = null;
         if (Application.isPlaying) Destroy(gameObject);
