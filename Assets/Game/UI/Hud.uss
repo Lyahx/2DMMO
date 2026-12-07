@@ -895,3 +895,127 @@
     width: 12px;
     height: 12px;
 }
+
+/* v1.4: the Skill Path on P (SkillPathPanel): one row of seven style circles, a green dot on the styles held now, Dual Wield dimmed while locked. */
+.sp-panel {
+    min-width: 290px;
+}
+
+.sp-sub,
+.sp-hint,
+.sp-points {
+    -unity-text-align: middle-center;
+}
+
+.sp-sub {
+    margin-bottom: 5px;
+}
+
+.sp-styles {
+    flex-direction: row;
+    justify-content: center;
+    align-items: flex-start;
+    margin-bottom: 5px;
+}
+
+.sp-style {
+    width: 40px;
+    margin: 0 1px;
+    padding: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgba(0, 0, 0, 0);
+    align-items: center;
+}
+
+.sp-style:hover {
+    background-color: rgba(120, 160, 255, 0.2);
+}
+
+.sp-ring {
+    width: 26px;
+    height: 26px;
+    border-width: 1px;
+    border-radius: 13px;
+    border-color: rgb(108, 101, 128);
+    background-color: rgb(21, 18, 29);
+}
+
+.sp-style:hover .sp-ring {
+    border-color: rgb(255, 214, 120);
+}
+
+/* the 16 px item icon, centred in the 24 px inside of the ring */
+.sp-icon {
+    position: absolute;
+    left: 4px;
+    top: 4px;
+    width: 16px;
+    height: 16px;
+}
+
+/* two swords crossed: overlapped by half, the left one mirrored */
+.sp-icon--left {
+    left: 0;
+    scale: -1 1;
+}
+
+.sp-icon--right {
+    left: 8px;
+}
+
+.sp-name-row {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    margin-top: 2px;
+}
+
+.sp-name {
+    margin: 0;
+    padding: 0;
+    font-size: 8px;
+    white-space: normal;
+    -unity-text-align: middle-center;
+    color: rgb(255, 255, 255);
+    text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
+
+.sp-dot {
+    display: none;
+    width: 4px;
+    height: 4px;
+    margin-right: 2px;
+    border-radius: 2px;
+    background-color: rgb(127, 216, 138);
+}
+
+.sp-style--held .sp-dot {
+    display: flex;
+}
+
+.sp-count {
+    margin: 0;
+    padding: 0;
+    font-size: 8px;
+    color: rgb(255, 214, 120);
+    text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
+
+.sp-style--locked .sp-ring,
+.sp-style--locked .sp-name,
+.sp-style--locked .sp-count {
+    opacity: 0.38;
+}
+
+.sp-hint {
+    margin-bottom: 4px;
+    color: rgb(255, 214, 120);
+}
+
+.sp-points {
+    margin-top: 6px;
+    padding-top: 4px;
+    border-top-width: 1px;
+    border-top-color: rgb(67, 77, 111);
+}

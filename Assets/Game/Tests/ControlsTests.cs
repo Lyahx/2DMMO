@@ -24,8 +24,9 @@ public class ControlsTests
         ("Pause", new[] { "<Keyboard>/escape" }),
         ("Inventory", new[] { "<Keyboard>/i" }),
         ("Map", new[] { "<Keyboard>/tab" }),
+        ("Skills", new[] { "<Keyboard>/p" }),
     };
-    static readonly string[] NoGamepadYet = { "Inventory" }; // spec: the inventory's gamepad button comes later
+    static readonly string[] NoGamepadYet = { "Inventory", "Skills" }; // spec: the inventory's and the skill path's gamepad buttons come later
 
     [Test]
     public void EveryV1ActionIsBound()

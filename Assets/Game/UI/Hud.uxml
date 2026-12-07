@@ -149,6 +149,19 @@
                 <ui:Label name="invTipText" class="inv-tip-text" picking-mode="Ignore" />
             </ui:VisualElement>
         </ui:VisualElement>
+        <ui:VisualElement name="skillPath" class="menu" picking-mode="Ignore">
+            <ui:VisualElement class="menu-panel sp-panel">
+                <ui:Label text="Beceri Yolu" class="menu-title" picking-mode="Ignore" />
+                <ui:VisualElement name="spStylePage" picking-mode="Ignore">
+                    <ui:Label text="Geliştirmek istediğin stili seç" class="build-note sp-sub" picking-mode="Ignore" />
+                    <ui:VisualElement name="spStyles" class="sp-styles" picking-mode="Ignore" />
+                    <ui:Label name="spHint" text="Tek elli kılıç ağacındaki Çift Kılıç pasifiyle açılır." class="build-note sp-hint" picking-mode="Ignore" />
+                    <ui:Label text="Tıkla: ağacı aç · P / Esc: kapat" class="build-note sp-sub" picking-mode="Ignore" />
+                </ui:VisualElement>
+                <ui:VisualElement name="spTreePage" picking-mode="Ignore" />
+                <ui:Label name="spPoints" class="build-note sp-points" picking-mode="Ignore" />
+            </ui:VisualElement>
+        </ui:VisualElement>
         <ui:VisualElement name="shop" class="menu" picking-mode="Ignore">
             <ui:VisualElement class="menu-panel">
                 <ui:Label text="Dükkân" class="menu-title" picking-mode="Ignore" />
