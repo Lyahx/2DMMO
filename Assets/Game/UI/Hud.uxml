@@ -226,6 +226,10 @@
                         </ui:VisualElement>
                         <ui:Button name="crMake" text="Üret" focusable="false" class="menu-item pf-button cr-make" />
                         <ui:Label name="crReason" class="build-note cr-reason" picking-mode="Ignore" />
+                        <ui:VisualElement name="crGoldRow" class="inv-row inv-gold-row" picking-mode="Ignore">
+                            <ui:VisualElement class="inv-gold" picking-mode="Ignore" />
+                            <ui:Label name="crGold" class="inv-stat" picking-mode="Ignore" />
+                        </ui:VisualElement>
                     </ui:VisualElement>
                 </ui:VisualElement>
                 <ui:Label text="Esc: kapat" class="build-note sp-sub pf-hint" picking-mode="Ignore" />

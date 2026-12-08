@@ -176,10 +176,13 @@ public class ProfessionsPanel : MonoBehaviour
             {
                 Child(recipes, null, "build-heading pf-group", group.Key);
                 foreach (var recipe in group)
-                    Child(recipes, null, "pf-recipe", recipe.Name).style.color = (Color)Tint(Crafting.Color(recipe.Level, skill));
+                    Child(recipes, null, "pf-recipe", recipe.Name).style.color = (Color)Tint(recipe.Level, skill);
             }
         }
     }
+
+    /// <summary>A recipe's colour in both lists: grey while the skill is below its level (it cannot be made yet).</summary>
+    internal static Color32 Tint(int level, int skill) => Tint(skill < level ? CraftColor.Gray : Crafting.Color(level, skill));
 
     internal static Color32 Tint(CraftColor color) => color switch
     {

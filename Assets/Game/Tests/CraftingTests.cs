@@ -146,6 +146,18 @@ public class CraftingTests
     }
 
     // ---- Check ----
+    // Final review: Koru Dişi already needs a heart, so a heart guide would only burn a second one.
+    [Test]
+    public void AHeartIsNoGuideForAHeartRecipe()
+    {
+        Smith(30);
+        Session.Crafts.Teach(RecipeId.GroveFang);
+        Stock((ItemId.CopperIngot, 5), (ItemId.ForestHeart, 2), (ItemId.WolfPelt, 2), (ItemId.RootCore, 1));
+        Assert.AreEqual(CraftResult.BadGuide, Crafting.Check(RecipeId.GroveFang, 1, ItemId.ForestHeart));
+        Assert.AreEqual(CraftResult.Ok, Crafting.Check(RecipeId.GroveFang, 1, null));
+        Assert.AreEqual(CraftResult.Ok, Crafting.Check(RecipeId.GroveFang, 1, ItemId.RootCore), "a stat guide still helps");
+    }
+
     [Test]
     public void CheckRefusesWithoutChange()
     {
@@ -211,7 +223,7 @@ public class CraftingTests
     {
         Smith(29); // ingot L1: green until 30, gray from 31
         Stock((ItemId.CopperOre, 8));
-        var outcome = Crafting.Craft(RecipeId.CopperIngot, 4, null, new FixedDice(0)); // 0 gains on green
+        var outcome = Crafting.Craft(RecipeId.CopperIngot, 4, null, new FixedDice(0)); // a roll of 0 always gains on green; only gray stops it
         Assert.AreEqual((CraftResult.Ok, 4, 2), (outcome.Result, outcome.Count, outcome.Gain), "the first two gain, the gray ones do not");
         Assert.AreEqual(31, Session.Crafts.Skill(Profession.Smithing));
         Assert.AreEqual(4, Session.Inventory.Count(ItemId.CopperIngot));
@@ -350,22 +362,21 @@ public class CraftingTests
         Assert.AreEqual(ItemRarity.Epic, Crafting.Craft(RecipeId.CopperKatana, 1, ItemId.ForestHeart, new FixedDice(.99)).Made?.Rarity, "a heart never lowers it");
     }
 
+    // Final review: the only guide that is also an ingredient is a heart on Koru Dişi, which is now refused (BadGuide), so
+    // the second heart is never burned; without a guide the recipe's own heart makes it Rare.
     [Test]
-    public void GuideThatIsAlsoAnIngredientCountsTwice()
+    public void HeartGuideOnAHeartRecipeSpendsNothing()
     {
         Smith(60);
         Session.Crafts.Teach(RecipeId.GroveFang);
-        Stock((ItemId.CopperIngot, 5), (ItemId.WolfPelt, 2), (ItemId.ForestHeart, 1));
-        Assert.AreEqual(CraftResult.Ok, Crafting.Check(RecipeId.GroveFang, 1, null));
-        Assert.AreEqual(CraftResult.MissingMaterials, Crafting.Check(RecipeId.GroveFang, 1, ItemId.ForestHeart), "one heart cannot be both");
-        Assert.AreEqual(CraftResult.MissingMaterials, Crafting.Craft(RecipeId.GroveFang, 1, ItemId.ForestHeart, new FixedDice(.5)).Result);
-        Assert.AreEqual(1, Session.Inventory.Count(ItemId.ForestHeart), "nothing was spent");
+        Stock((ItemId.CopperIngot, 5), (ItemId.WolfPelt, 2), (ItemId.ForestHeart, 2));
+        Assert.AreEqual(CraftResult.BadGuide, Crafting.Craft(RecipeId.GroveFang, 1, ItemId.ForestHeart, new FixedDice(0)).Result);
+        Assert.AreEqual(2, Session.Inventory.Count(ItemId.ForestHeart), "nothing was spent");
 
-        Stock((ItemId.ForestHeart, 1));
-        var outcome = Crafting.Craft(RecipeId.GroveFang, 1, ItemId.ForestHeart, new FixedDice(0));
+        var outcome = Crafting.Craft(RecipeId.GroveFang, 1, null, new FixedDice(0));
         Assert.AreEqual(CraftResult.Ok, outcome.Result);
         Assert.AreEqual(ItemRarity.Rare, outcome.Made?.Rarity, "the recipe's own heart already makes it Rare");
-        Assert.AreEqual(0, Session.Inventory.Count(ItemId.ForestHeart), "both hearts are gone");
+        Assert.AreEqual(1, Session.Inventory.Count(ItemId.ForestHeart), "only the recipe's heart is gone");
     }
 
     // ---- Master recipe ----

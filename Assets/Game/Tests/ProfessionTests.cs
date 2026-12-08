@@ -24,6 +24,13 @@ public class ProfessionTests
         Session.Reset();
     }
 
+    // Final review guard: the save keeps one Smithing skill field, read for every profession.
+    [Test]
+    public void OneSaveFieldPerProfession()
+    {
+        Assert.AreEqual(1, Enum.GetValues(typeof(Profession)).Length, "one save field per profession: extend SaveData/TryReadCrafts/ToSave");
+    }
+
     [Test]
     public void CopperItemsAppendAfterFrostCrystal()
     {

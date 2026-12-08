@@ -10,15 +10,15 @@ using UnityEngine.UIElements;
 // skill, "Biliniyor" once known. Right, the picked one: its item (icon, tooltip), what it takes ("Bakır külçesi 3/4", red when
 // short), at the anvil the guiding-material slot (a click takes the bag's next one, then none) and an ingot batch's −/+, then the
 // button: "Üret" (greyed with the reason while Crafting.Check refuses; it closes the panel and the hero works, HeroCraft) or
-// "Öğren (N altın)" (Trainer.Buy; a refusal warns). Lifecycle as ProfessionsPanel: holds the hero (UiLock), Esc or a hit closes it.
+// "Öğren (N altın)" (Trainer.Buy; a refusal warns) with the hero's gold under it. A recipe above the skill is grey in both modes. Lifecycle as ProfessionsPanel: holds the hero (UiLock), Esc or a hit closes it.
 public class CraftPanel : MonoBehaviour
 {
     [SerializeField] InputActionReference close;
     [SerializeField] HeroCombat hero;
     [SerializeField] FxSprites sprites; // item icons by ItemId
 
-    VisualElement panel, list, output, needs, guideRow, guideSlot, countRow;
-    Label title, recipeName, guideText, count, reason;
+    VisualElement panel, list, output, needs, guideRow, guideSlot, countRow, goldRow;
+    Label title, recipeName, guideText, count, reason, gold;
     Button make;
     ItemGrid grid;
     Anvil anvil; // the one the panel was opened at; null at the trainer
@@ -57,6 +57,8 @@ public class CraftPanel : MonoBehaviour
         countRow = root.Q("crCountRow");
         count = root.Q<Label>("crCount");
         reason = root.Q<Label>("crReason");
+        goldRow = root.Q("crGoldRow");
+        gold = root.Q<Label>("crGold");
         make = root.Q<Button>("crMake");
         make.clicked += () => { if (AtTrainer) Learn(); else Make(); };
         root.Q<Button>("crLess").clicked += () => Step(-1);
@@ -121,8 +123,9 @@ public class CraftPanel : MonoBehaviour
     {
         if (AtTrainer || Selected is not RecipeId id || Recipes.Get(id).IsSmelt) return;
         var bag = Session.Inventory;
+        var recipe = Recipes.Get(id);
         var candidates = Enumerable.Range(0, Tuning.InventorySlots).Select(i => bag[i]?.Instance.Id).OfType<ItemId>()
-            .Where(Crafting.IsGuide).Distinct().ToList();
+            .Where(g => Crafting.Guides(recipe, g)).Distinct().ToList();
         int at = Guide is ItemId g ? candidates.IndexOf(g) : -1;
         Guide = at + 1 < candidates.Count ? candidates[at + 1] : null;
         Refresh();
@@ -217,6 +220,8 @@ public class CraftPanel : MonoBehaviour
     void Refresh()
     {
         var crafts = Session.Crafts;
+        goldRow.style.display = AtTrainer ? DisplayStyle.Flex : DisplayStyle.None;
+        gold.text = Session.Gold.ToString();
         list.Clear();
         string group = null;
         foreach (var recipe in Listed())
@@ -233,8 +238,7 @@ public class CraftPanel : MonoBehaviour
             row.AddToClassList("cr-row");
             row.EnableInClassList("menu-item--on", id == Selected);
             row.RegisterCallback<ClickEvent>(_ => Select(id));
-            Child(row, "cr-name", recipe.Name).style.color =
-                (Color)ProfessionsPanel.Tint(AtTrainer && !known && below ? CraftColor.Gray : Crafting.Color(recipe.Level, skill));
+            Child(row, "cr-name", recipe.Name).style.color = (Color)ProfessionsPanel.Tint(recipe.Level, skill);
             Child(row, "cr-note", !AtTrainer ? "" : known ? "Biliniyor" : below ? $"Ustalık {recipe.Level}" : "");
             list.Add(row);
         }

@@ -88,6 +88,10 @@ namespace Game.Rules
         public static bool IsHeart(ItemId id) => id is ItemId.ForestHeart or ItemId.DesertHeart or ItemId.FrostHeart;
         public static bool IsGuide(ItemId id) => Guide(id) != null || IsHeart(id);
 
+        /// <summary>Whether this guide does anything for this recipe: none for ingots, and no heart where the needs already take one.</summary>
+        public static bool Guides(RecipeDef recipe, ItemId guide) =>
+            !recipe.IsSmelt && IsGuide(guide) && !(IsHeart(guide) && recipe.Needs.Any(n => IsHeart(n.Item)));
+
         // ---- Check and Craft ----
         /// <summary>How many ingots the bag can smelt right now: ore pairs, within the room for the ingots.</summary>
         public static int MaxSmelt()
@@ -112,7 +116,7 @@ namespace Game.Rules
             if ((uint)id >= (uint)Recipes.All.Count || !Session.Crafts.Knows(id)) return CraftResult.UnknownRecipe;
             var recipe = Recipes.Get(id);
             if (Session.Crafts.Skill(recipe.Profession) < recipe.Level) return CraftResult.SkillTooLow;
-            if (guide is ItemId g && (recipe.IsSmelt || !IsGuide(g))) return CraftResult.BadGuide;
+            if (guide is ItemId g && !Guides(recipe, g)) return CraftResult.BadGuide;
             var bag = Session.Inventory;
             if (Takes(recipe, count, guide).Any(t => bag.Count(t.Key) < t.Value)) return CraftResult.MissingMaterials;
             // shortcut: room is judged before the inputs leave, so a full bag whose last stack the craft would empty still says full; upgrade if players hit it.

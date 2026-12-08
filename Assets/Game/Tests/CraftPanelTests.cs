@@ -218,6 +218,39 @@ public class CraftPanelTests : CraftFixture
         Assert.IsNull(panel.Guide);
     }
 
+    // Final review: a heart is never offered for a recipe that already takes one (Koru Dişi); other recipes still get it.
+    [Test]
+    public void NextGuideSkipsHeartsForAHeartRecipe()
+    {
+        Smith(30);
+        Session.Crafts.Teach(RecipeId.GroveFang);
+        Session.Crafts.Teach(RecipeId.CopperKatana);
+        Give(ItemId.AlphaMane, 1);
+        Give(ItemId.ForestHeart, 2);
+        panel.OpenAnvil(anvil);
+        panel.Select(RecipeId.GroveFang);
+        panel.NextGuide();
+        Assert.AreEqual(ItemId.AlphaMane, panel.Guide);
+        panel.NextGuide();
+        Assert.IsNull(panel.Guide, "no heart for Koru Dişi");
+        panel.Select(RecipeId.CopperKatana);
+        panel.NextGuide();
+        panel.NextGuide();
+        Assert.AreEqual(ItemId.ForestHeart, panel.Guide, "the katana takes one");
+    }
+
+    // Final review: a recipe above the skill (a master recipe dropped early) is grey, not orange; the anvil shows no gold.
+    [Test]
+    public void RecipeAboveSkillIsGrey()
+    {
+        Smith(5);
+        Session.Crafts.Teach(RecipeId.GroveFang);
+        panel.OpenAnvil(anvil);
+        Assert.AreEqual(Gray, (Color32)Row(RecipeId.GroveFang).Q<Label>(className: "cr-name").style.color.value);
+        Assert.AreEqual(Orange, (Color32)Row(RecipeId.CopperDagger).Q<Label>(className: "cr-name").style.color.value);
+        Assert.IsFalse(Shown(root.Q("crGoldRow")), "no gold at the anvil");
+    }
+
     [Test]
     public void SmeltCountIsClamped()
     {
@@ -250,6 +283,8 @@ public class CraftPanelTests : CraftFixture
         Session.AddGold(15);
         panel.OpenTrainer();
         Assert.IsTrue(panel.IsOpen);
+        Assert.IsTrue(Shown(root.Q("crGoldRow")), "the trainer shows the gold");
+        Assert.AreEqual("15", Text("crGold"));
         var sold = Recipes.All.Where(r => r.Price != null).OrderBy(r => r.Level).ToArray();
         CollectionAssert.AreEqual(sold.Select(r => "crRow" + r.Id), root.Q("crList").Children().Select(e => e.name));
         string Note(RecipeId id) => Row(id).Q<Label>(className: "cr-note").text;
@@ -272,6 +307,7 @@ public class CraftPanelTests : CraftFixture
         Session.AddGold(10);
         Assert.AreEqual(LearnResult.Ok, panel.Learn());
         Assert.AreEqual(5, Session.Gold);
+        Assert.AreEqual("5", Text("crGold"), "refreshed after the buy");
         Assert.IsTrue(Session.Crafts.Knows(RecipeId.CopperGloves));
         Assert.AreEqual("Biliniyor", Note(RecipeId.CopperGloves));
         Assert.AreEqual(LearnResult.AlreadyKnown, panel.Learn());
