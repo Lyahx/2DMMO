@@ -131,11 +131,11 @@ public class CraftPanel : MonoBehaviour
         Refresh();
     }
 
-    /// <summary>An ingot batch's −/+: 1..Crafting.MaxSmelt.</summary>
+    /// <summary>An ingot batch's −/+: 1..Crafting.MaxSmelt(recipe).</summary>
     public void Step(int dir)
     {
         if (AtTrainer || Selected is not RecipeId id || !Recipes.Get(id).IsSmelt) return;
-        Count = Mathf.Clamp(Count + dir, 1, Mathf.Max(1, Crafting.MaxSmelt()));
+        Count = Mathf.Clamp(Count + dir, 1, Mathf.Max(1, Crafting.MaxSmelt(id)));
         Refresh();
     }
 
@@ -200,7 +200,7 @@ public class CraftPanel : MonoBehaviour
 
     IEnumerable<RecipeDef> Listed() => AtTrainer
         ? Recipes.All.Where(r => r.Price != null).OrderBy(r => r.Level)
-        : Recipes.All.Where(r => Session.Crafts.Knows(r.Id)).OrderBy(r => r.Master).ThenBy(r => r.Level);
+        : Recipes.All.Where(r => Session.Crafts.Knows(r.Id)).OrderBy(r => r.GroupOrder).ThenBy(r => r.Level);
 
     void Update()
     {

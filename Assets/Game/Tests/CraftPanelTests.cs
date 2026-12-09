@@ -135,6 +135,8 @@ public class CraftPanelTests : CraftFixture
             ("Bakır eldiven", Gray),
             ("Bakır kılıç", Green),
             ("Bakır kalkan", Yellow),
+            ("Demir", default),
+            ("Demir külçesi", Orange), // level 35 = skill 35: known on its own
             ("Usta", default),
             ("Koru Dişi", Orange),
         };
@@ -274,6 +276,60 @@ public class CraftPanelTests : CraftFixture
         Assert.IsFalse(Shown(root.Q("crCountRow")), "one item at a time");
         panel.Step(1);
         Assert.AreEqual(1, panel.Count);
+    }
+
+    // An iron batch is bounded by the iron ore in the bag, not the copper ore beside it.
+    [Test]
+    public void IronSmeltCountFollowsIronOre()
+    {
+        Smith(35);
+        Give(ItemId.CopperOre, 10);
+        Give(ItemId.IronOre, 4);
+        panel.OpenAnvil(anvil);
+        panel.Select(RecipeId.IronIngot);
+        for (int i = 0; i < 5; i++) panel.Step(1);
+        Assert.AreEqual(2, panel.Count, "4 iron ore smelt 2 ingots");
+        CollectionAssert.AreEqual(new[] { "Demir cevheri 4/4" }, Needs());
+    }
+
+    // Review focus 5: with every recipe known the headings read Bakır, Demir, Ayaz, Usta, each once, and every row sits under its own.
+    [Test]
+    public void GroupsAppearOnceInMetalOrder()
+    {
+        Smith(100);
+        foreach (var recipe in Recipes.All) Session.Crafts.Teach(recipe.Id);
+        panel.OpenAnvil(anvil);
+        var children = root.Q("crList").Children().ToList();
+        CollectionAssert.AreEqual(new[] { "Bakır", "Demir", "Ayaz", "Usta" }, children.OfType<Label>().Select(l => l.text));
+        string heading = null;
+        int last = 0;
+        foreach (var child in children)
+        {
+            if (child is Label label) { heading = label.text; last = 0; continue; }
+            var recipe = Recipes.All.Single(r => "crRow" + r.Id == child.name);
+            Assert.AreEqual(heading, recipe.Group, recipe.Id.ToString());
+            Assert.GreaterOrEqual(recipe.Level, last, "by level inside the group: " + recipe.Id);
+            last = recipe.Level;
+        }
+        CollectionAssert.AreEqual(new[] { "crRow" + RecipeId.GroveFang, "crRow" + RecipeId.MirageCutter, "crRow" + RecipeId.CrownBreaker }, children.Skip(children.Count - 3).Select(e => e.name));
+    }
+
+    [Test]
+    public void TrainerSellsIronBySkill()
+    {
+        Smith(40);
+        Session.AddGold(100);
+        panel.OpenTrainer();
+        panel.Select(RecipeId.IronDagger); // level 36
+        Assert.AreEqual("Öğren (60 altın)", Text("crMake"));
+        Assert.AreEqual(LearnResult.Ok, panel.Learn());
+        Assert.AreEqual(40, Session.Gold);
+        Assert.IsTrue(Session.Crafts.Knows(RecipeId.IronDagger));
+        panel.Select(RecipeId.IronHelmet); // level 47
+        Assert.AreEqual(LearnResult.SkillTooLow, panel.Learn());
+        Assert.AreEqual("Ustalık yetmiyor", hud.Warning);
+        Assert.IsFalse(Session.Crafts.Knows(RecipeId.IronHelmet));
+        Assert.AreEqual(40, Session.Gold, "a refused buy costs nothing");
     }
 
     [Test]

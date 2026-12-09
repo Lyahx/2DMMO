@@ -93,11 +93,12 @@ namespace Game.Rules
             !recipe.IsSmelt && IsGuide(guide) && !(IsHeart(guide) && recipe.Needs.Any(n => IsHeart(n.Item)));
 
         // ---- Check and Craft ----
-        /// <summary>How many ingots the bag can smelt right now: ore pairs, within the room for the ingots.</summary>
-        public static int MaxSmelt()
+        /// <summary>How many ingots of this smelting recipe the bag can make right now: its own ore pairs, within the room for its ingot.</summary>
+        public static int MaxSmelt(RecipeId id)
         {
-            var (ore, perIngot) = Recipes.Get(RecipeId.CopperIngot).Needs[0];
-            return Math.Min(Session.Inventory.Count(ore) / perIngot, Session.Inventory.Room(ItemId.CopperIngot));
+            var recipe = Recipes.Get(id);
+            var (ore, perIngot) = recipe.Needs[0];
+            return Math.Min(Session.Inventory.Count(ore) / perIngot, Session.Inventory.Room(recipe.Output));
         }
 
         /// <summary>Everything one craft takes from the bag. Only an ingot batch scales; the guide adds one more of itself, even when it is also an ingredient.</summary>
@@ -177,11 +178,15 @@ namespace Game.Rules
             _ => 0,
         };
 
-        /// <summary>A floor-1 elite may drop the master recipe, once. The caller teaches it (Session.Crafts.Teach).</summary>
+        static readonly RecipeId[] MasterByFloor = { RecipeId.GroveFang, RecipeId.MirageCutter, RecipeId.CrownBreaker };
+
+        /// <summary>An elite may drop its own floor's master recipe, once. The caller teaches it (Session.Crafts.Teach).</summary>
         public static RecipeId? RollMasterRecipe(Foe foe, Random dice)
         {
-            if (EliteRoster.Find(foe)?.Floor != Session.Kat1 || Session.Crafts.Taught.Contains(RecipeId.GroveFang)) return null;
-            return dice.NextDouble() < Tuning.MasterRecipeChance ? RecipeId.GroveFang : null;
+            if (EliteRoster.Find(foe) == null) return null;
+            var recipe = MasterByFloor[Loot.FloorOf(foe) - 1];
+            if (Session.Crafts.Taught.Contains(recipe)) return null;
+            return dice.NextDouble() < Tuning.MasterRecipeChance ? recipe : null;
         }
     }
 }

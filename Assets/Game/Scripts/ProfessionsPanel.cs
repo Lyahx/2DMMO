@@ -5,7 +5,7 @@ using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
 // The Professions panel on K: one row per main-profession slot (name, skill bar, "Bırak", or "Boş yuva"), the gathering bar under
-// them, then the recipes the hero knows by group ("Bakır", "Usta") with each name in its difficulty colour (Crafting.Color).
+// them, then the recipes the hero knows by group ("Bakır", "Demir", "Ayaz", "Usta") with each name in its difficulty colour (Crafting.Color).
 // "Bırak" asks first in the panel; only the confirm drops the profession and saves (taught recipes stay, ProfessionBook.Drop).
 // Opens only when the hero can act, holds him (UiLock) while open, a hit closes it. Nothing changes while it is open except
 // through it, so it reads Session on Open and after a drop, not every frame.
@@ -171,7 +171,7 @@ public class ProfessionsPanel : MonoBehaviour
         foreach (var profession in crafts.Main)
         {
             int skill = crafts.Skill(profession);
-            var known = Recipes.All.Where(r => r.Profession == profession && crafts.Knows(r.Id)).OrderBy(r => r.Master).ThenBy(r => r.Level);
+            var known = Recipes.All.Where(r => r.Profession == profession && crafts.Knows(r.Id)).OrderBy(r => r.GroupOrder).ThenBy(r => r.Level);
             foreach (var group in known.GroupBy(r => r.Group))
             {
                 Child(recipes, null, "build-heading pf-group", group.Key);

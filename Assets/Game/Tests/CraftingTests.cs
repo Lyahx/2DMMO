@@ -233,17 +233,97 @@ public class CraftingTests
     public void MaxSmeltIsBoundByOreAndRoom()
     {
         Smith(1);
-        Assert.AreEqual(0, Crafting.MaxSmelt());
+        Assert.AreEqual(0, Crafting.MaxSmelt(RecipeId.CopperIngot));
         Stock((ItemId.CopperOre, 9));
-        Assert.AreEqual(4, Crafting.MaxSmelt(), "an odd ore is left over");
+        Assert.AreEqual(4, Crafting.MaxSmelt(RecipeId.CopperIngot), "an odd ore is left over");
 
         Session.Reset();
         Smith(1);
         Stock((ItemId.CopperOre, 300), (ItemId.CopperIngot, 90)); // 4 ore stacks + 1 ingot stack with room for 9 more
         for (int i = Session.Inventory.FreeSlots; i > 0; i--) Stock((ItemId.SteelSword, 1));
-        Assert.AreEqual(9, Crafting.MaxSmelt());
+        Assert.AreEqual(9, Crafting.MaxSmelt(RecipeId.CopperIngot));
         Assert.AreEqual(CraftResult.InventoryFull, Crafting.Check(RecipeId.CopperIngot, 10, null));
         Assert.AreEqual(CraftResult.Ok, Crafting.Check(RecipeId.CopperIngot, 9, null));
+    }
+
+    // Review focus 3: each ingot counts its own ore and its own room, never the copper ore.
+    [Test]
+    public void MaxSmeltCountsTheRecipesOwnOre()
+    {
+        Smith(70);
+        Stock((ItemId.CopperOre, 10), (ItemId.IronOre, 4));
+        Assert.AreEqual(5, Crafting.MaxSmelt(RecipeId.CopperIngot));
+        Assert.AreEqual(2, Crafting.MaxSmelt(RecipeId.IronIngot));
+        Assert.AreEqual(0, Crafting.MaxSmelt(RecipeId.FrostIngot), "no Ayaz demiri");
+
+        Session.Reset();
+        Smith(35);
+        Stock((ItemId.CopperOre, 10), (ItemId.IronOre, 4), (ItemId.CopperIngot, 1)); // a copper stack with room, no stack for iron
+        for (int i = Session.Inventory.FreeSlots; i > 0; i--) Stock((ItemId.SteelSword, 1));
+        Assert.AreEqual(0, Crafting.MaxSmelt(RecipeId.IronIngot), "no room for an iron ingot");
+        Assert.AreEqual(5, Crafting.MaxSmelt(RecipeId.CopperIngot), "the copper ingot still has room");
+        Assert.AreEqual(CraftResult.InventoryFull, Crafting.Check(RecipeId.IronIngot, 1, null));
+    }
+
+    [Test]
+    public void IronAndFrostIngotsSmelt()
+    {
+        Smith(34);
+        Assert.IsFalse(Session.Crafts.Knows(RecipeId.IronIngot));
+        Session.Reset();
+        Smith(35);
+        Assert.IsTrue(Session.Crafts.Knows(RecipeId.IronIngot));
+        Assert.IsFalse(Session.Crafts.Knows(RecipeId.FrostIngot));
+        Assert.AreEqual(0, Crafting.FailChance(Recipes.Get(RecipeId.IronIngot), 35), "smelting never fails, even on orange");
+        Stock((ItemId.IronOre, 4));
+        var outcome = Crafting.Craft(RecipeId.IronIngot, 2, null, new FixedDice(0)); // a roll of 0 would fail any craft that can fail
+        Assert.AreEqual((CraftResult.Ok, (ItemId?)ItemId.IronIngot, 2, 2), (outcome.Result, outcome.Made?.Id, outcome.Count, outcome.Gain));
+        Assert.AreEqual((2, 0), (Session.Inventory.Count(ItemId.IronIngot), Session.Inventory.Count(ItemId.IronOre)));
+
+        Session.Reset();
+        Smith(69);
+        Assert.IsFalse(Session.Crafts.Knows(RecipeId.FrostIngot));
+        Session.Reset();
+        Smith(70);
+        Assert.IsTrue(Session.Crafts.Knows(RecipeId.FrostIngot));
+        Stock((ItemId.FrostIron, 4));
+        outcome = Crafting.Craft(RecipeId.FrostIngot, 2, null, new FixedDice(0));
+        Assert.AreEqual((CraftResult.Ok, (ItemId?)ItemId.FrostIngot, 2), (outcome.Result, outcome.Made?.Id, outcome.Count));
+        Assert.AreEqual((2, 0), (Session.Inventory.Count(ItemId.FrostIngot), Session.Inventory.Count(ItemId.FrostIron)));
+    }
+
+    [Test]
+    public void EachNewPieceCanBeCrafted()
+    {
+        foreach (var recipe in Recipes.All.Where(r => r.Id >= RecipeId.IronIngot && !r.IsSmelt))
+        {
+            Session.Reset();
+            Smith(100);
+            Session.Crafts.Teach(recipe.Id);
+            foreach (var (item, n) in recipe.Needs) Stock((item, n));
+            var outcome = Crafting.Craft(recipe.Id, 1, null, new FixedDice(.999)); // a roll that never fails
+            Assert.AreEqual((CraftResult.Ok, (ItemId?)recipe.Output, 1), (outcome.Result, outcome.Made?.Id, outcome.Count), recipe.Id.ToString());
+            Assert.AreEqual(1, Session.Inventory.Count(recipe.Output), recipe.Id.ToString());
+            foreach (var (item, _) in recipe.Needs) Assert.AreEqual(0, Session.Inventory.Count(item), recipe.Id + " spent " + item);
+        }
+    }
+
+    // Serap Kesen and Taç Kıran already take a heart, so a heart guide is refused and nothing is burned.
+    [Test]
+    public void HeartIsNotABurnedGuideForMasterRecipes()
+    {
+        Smith(100);
+        Session.Crafts.Teach(RecipeId.MirageCutter);
+        Session.Crafts.Teach(RecipeId.CrownBreaker);
+        Stock((ItemId.IronIngot, 5), (ItemId.MirageSilk, 2), (ItemId.DesertHeart, 2));
+        Assert.AreEqual(CraftResult.BadGuide, Crafting.Check(RecipeId.MirageCutter, 1, ItemId.DesertHeart));
+        Assert.AreEqual(CraftResult.BadGuide, Crafting.Check(RecipeId.CrownBreaker, 1, ItemId.FrostHeart));
+        Assert.AreEqual(CraftResult.BadGuide, Crafting.Craft(RecipeId.MirageCutter, 1, ItemId.DesertHeart, new FixedDice(0)).Result);
+        Assert.AreEqual(2, Session.Inventory.Count(ItemId.DesertHeart), "nothing was spent");
+
+        var outcome = Crafting.Craft(RecipeId.MirageCutter, 1, null, new FixedDice(0));
+        Assert.AreEqual((CraftResult.Ok, (ItemId?)ItemId.MirageCutter), (outcome.Result, outcome.Made?.Id));
+        Assert.AreEqual(1, Session.Inventory.Count(ItemId.DesertHeart), "only the recipe's heart is gone");
     }
 
     // ---- Crafting ----
@@ -381,28 +461,45 @@ public class CraftingTests
 
     // ---- Master recipe ----
     [Test]
-    public void MasterRecipeOnlyFromFloorOneElitesOnce()
+    public void GroveFangFromFloorOneElitesOnce()
     {
         Assert.AreEqual(RecipeId.GroveFang, Crafting.RollMasterRecipe(Foe.Rootbreaker, new FixedDice(.07)));
         Assert.IsNull(Crafting.RollMasterRecipe(Foe.Rootbreaker, new FixedDice(.09)));
         foreach (var elite in new[] { Foe.SporeMother, Foe.ThornSpider, Foe.GroveSentinel, Foe.BlackVulture })
             Assert.AreEqual(RecipeId.GroveFang, Crafting.RollMasterRecipe(elite, new FixedDice(0)), elite.ToString());
-        Assert.IsNull(Crafting.RollMasterRecipe(Foe.Glasshorn, new FixedDice(0)), "a floor-2 elite");
-        Assert.IsNull(Crafting.RollMasterRecipe(Foe.SnowReaper, new FixedDice(0)), "a floor-3 elite");
         Assert.IsNull(Crafting.RollMasterRecipe(Foe.AlphaWolf, new FixedDice(0)), "not an elite");
 
         Session.Crafts.Teach(RecipeId.GroveFang);
         Assert.IsNull(Crafting.RollMasterRecipe(Foe.Rootbreaker, new FixedDice(0)), "already taught");
     }
 
+    // Review focus 4: an elite only ever teaches its own floor's master recipe, and a known one draws no die.
     [Test]
-    public void MasterRecipeDrawsNoDiceWhenItReturnsNull()
+    public void MasterRecipeFollowsTheElitesFloor()
     {
-        // SeqDice() has nothing to give: any draw would throw
-        Assert.IsNull(Crafting.RollMasterRecipe(Foe.Glasshorn, new SeqDice()), "a floor-2 elite");
-        Assert.IsNull(Crafting.RollMasterRecipe(Foe.AlphaWolf, new SeqDice()), "not an elite");
+        var floors = new (RecipeId Recipe, Foe[] Elites)[]
+        {
+            (RecipeId.GroveFang, new[] { Foe.Rootbreaker, Foe.SporeMother, Foe.ThornSpider, Foe.GroveSentinel, Foe.BlackVulture }),
+            (RecipeId.MirageCutter, new[] { Foe.Glasshorn, Foe.Sandmaw, Foe.SealKeeper, Foe.Ashwing, Foe.UrnSpirit }),
+            (RecipeId.CrownBreaker, new[] { Foe.Glaciermaw, Foe.FrostWraith, Foe.RimeWidow, Foe.PolarGolem, Foe.SnowReaper }),
+        };
+        foreach (var (recipe, elites) in floors)
+            foreach (var elite in elites)
+                Assert.AreEqual(recipe, Crafting.RollMasterRecipe(elite, new FixedDice(0)), elite.ToString());
+        Assert.AreEqual(RecipeId.MirageCutter, Crafting.RollMasterRecipe(Foe.Glasshorn, new FixedDice(.07)));
+        Assert.IsNull(Crafting.RollMasterRecipe(Foe.Glasshorn, new FixedDice(.09)));
+        Assert.IsNull(Crafting.RollMasterRecipe(Foe.Scorpion, new FixedDice(0)), "a floor-2 creature is not an elite");
+        Assert.IsNull(Crafting.RollMasterRecipe(Foe.Frostfang, new FixedDice(0)), "a floor-3 creature is not an elite");
+
         Session.Crafts.Teach(RecipeId.GroveFang);
-        Assert.IsNull(Crafting.RollMasterRecipe(Foe.Rootbreaker, new SeqDice()), "already taught");
+        Assert.AreEqual(RecipeId.MirageCutter, Crafting.RollMasterRecipe(Foe.Glasshorn, new FixedDice(0)), "knowing Koru Dişi changes nothing on floor 2");
+        // SeqDice() has nothing to give: any draw would throw
+        foreach (var (recipe, elites) in floors)
+        {
+            Session.Crafts.Teach(recipe);
+            foreach (var elite in elites) Assert.IsNull(Crafting.RollMasterRecipe(elite, new SeqDice()), "already taught: " + elite);
+        }
+        Assert.IsNull(Crafting.RollMasterRecipe(Foe.AlphaWolf, new SeqDice()), "not an elite");
     }
 
     // ---- Save ----

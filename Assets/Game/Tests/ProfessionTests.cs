@@ -86,7 +86,7 @@ public class ProfessionTests
     [Test]
     public void RecipeTableMatchesPlan()
     {
-        Assert.AreEqual(13, Recipes.All.Count);
+        Assert.AreEqual(13 + 26, Recipes.All.Count);
         var katana = Recipes.Get(RecipeId.CopperKatana);
         Assert.AreEqual((28, ItemId.CopperKatana, (int?)50, (int?)null, false, "Bakır"), (katana.Level, katana.Output, katana.Price, katana.AutoAt, katana.Master, katana.Group));
         Assert.AreEqual("Bakır katana", katana.Name);
@@ -116,8 +116,58 @@ public class ProfessionTests
             Assert.AreEqual(recipe.Id, Recipes.All[(int)recipe.Id].Id);
             Assert.AreEqual(Items.Get(recipe.Output).Name, recipe.Name);
             Assert.IsTrue(recipe.Price != null || recipe.AutoAt != null || recipe.Master, recipe.Id.ToString());
-            Assert.AreEqual(recipe.Id == RecipeId.CopperIngot, recipe.IsSmelt, recipe.Id.ToString());
+            Assert.AreEqual(recipe.Id is RecipeId.CopperIngot or RecipeId.IronIngot or RecipeId.FrostIngot, recipe.IsSmelt, recipe.Id.ToString());
         }
+    }
+
+    // The plan's "Tarifler" table for v1.6.1, in enum order: id, level, group, needs (k = that metal's ingot, A..D the creature materials), price, AutoAt, master.
+    static readonly (RecipeId Id, int Level, string Group, (ItemId, int)[] Needs, int? Price, int? AutoAt, bool Master)[] NewRecipes =
+    {
+        (RecipeId.IronIngot, 35, "Demir", new[] { (ItemId.IronOre, 2) }, null, 35, false),
+        (RecipeId.IronDagger, 36, "Demir", new[] { (ItemId.IronIngot, 2), (ItemId.ScorpionShell, 1) }, 60, null, false),
+        (RecipeId.IronGloves, 40, "Demir", new[] { (ItemId.IronIngot, 2), (ItemId.MirageSilk, 2) }, 65, null, false),
+        (RecipeId.IronBoots, 43, "Demir", new[] { (ItemId.IronIngot, 3), (ItemId.ScorpionShell, 1) }, 70, null, false),
+        (RecipeId.IronHelmet, 47, "Demir", new[] { (ItemId.IronIngot, 3), (ItemId.MirageSilk, 2) }, 75, null, false),
+        (RecipeId.ForgedIronSword, 50, "Demir", new[] { (ItemId.IronIngot, 4), (ItemId.ScorpionShell, 2) }, null, 50, false),
+        (RecipeId.IronLeggings, 53, "Demir", new[] { (ItemId.IronIngot, 4), (ItemId.ScorpionShell, 2) }, 85, null, false),
+        (RecipeId.IronRapier, 57, "Demir", new[] { (ItemId.IronIngot, 4), (ItemId.MirageSilk, 2) }, 90, null, false),
+        (RecipeId.IronShield, 60, "Demir", new[] { (ItemId.IronIngot, 5), (ItemId.ScorpionShell, 2) }, null, 60, false),
+        (RecipeId.IronKatana, 63, "Demir", new[] { (ItemId.IronIngot, 4), (ItemId.MirageSilk, 2) }, 105, null, false),
+        (RecipeId.IronChest, 66, "Demir", new[] { (ItemId.IronIngot, 6), (ItemId.ScorpionShell, 3) }, 110, null, false),
+        (RecipeId.IronGreatsword, 70, "Demir", new[] { (ItemId.IronIngot, 6), (ItemId.ScorpionShell, 2), (ItemId.MirageSilk, 2) }, 120, null, false),
+        (RecipeId.MirageCutter, 65, "Usta", new[] { (ItemId.IronIngot, 5), (ItemId.DesertHeart, 1), (ItemId.MirageSilk, 2) }, null, null, true),
+        (RecipeId.FrostIngot, 70, "Ayaz", new[] { (ItemId.FrostIron, 2) }, null, 70, false),
+        (RecipeId.FrostDagger, 71, "Ayaz", new[] { (ItemId.FrostIngot, 2), (ItemId.FrostPelt, 1) }, 120, null, false),
+        (RecipeId.FrostGloves, 74, "Ayaz", new[] { (ItemId.FrostIngot, 2), (ItemId.RimeShard, 2) }, 130, null, false),
+        (RecipeId.FrostBoots, 77, "Ayaz", new[] { (ItemId.FrostIngot, 3), (ItemId.FrostPelt, 1) }, 140, null, false),
+        (RecipeId.FrostHelmet, 80, "Ayaz", new[] { (ItemId.FrostIngot, 3), (ItemId.RimeShard, 2) }, 150, null, false),
+        (RecipeId.FrostSword, 83, "Ayaz", new[] { (ItemId.FrostIngot, 4), (ItemId.FrostPelt, 2) }, null, 83, false),
+        (RecipeId.FrostLeggings, 86, "Ayaz", new[] { (ItemId.FrostIngot, 4), (ItemId.FrostPelt, 2) }, 165, null, false),
+        (RecipeId.FrostRapier, 89, "Ayaz", new[] { (ItemId.FrostIngot, 4), (ItemId.RimeShard, 2) }, 175, null, false),
+        (RecipeId.FrostShield, 92, "Ayaz", new[] { (ItemId.FrostIngot, 5), (ItemId.FrostPelt, 2) }, null, 92, false),
+        (RecipeId.FrostKatana, 95, "Ayaz", new[] { (ItemId.FrostIngot, 4), (ItemId.RimeShard, 2) }, 185, null, false),
+        (RecipeId.FrostChest, 98, "Ayaz", new[] { (ItemId.FrostIngot, 6), (ItemId.FrostPelt, 3) }, 195, null, false),
+        (RecipeId.FrostGreatsword, 100, "Ayaz", new[] { (ItemId.FrostIngot, 6), (ItemId.FrostPelt, 2), (ItemId.RimeShard, 2) }, 200, null, false),
+        (RecipeId.CrownBreaker, 95, "Usta", new[] { (ItemId.FrostIngot, 5), (ItemId.FrostHeart, 1), (ItemId.FrostPelt, 2) }, null, null, true),
+    };
+
+    [Test]
+    public void EveryNewRecipeMatchesTheTable()
+    {
+        Assert.AreEqual(26, NewRecipes.Length);
+        for (int i = 0; i < NewRecipes.Length; i++)
+        {
+            var (id, level, group, needs, price, autoAt, master) = NewRecipes[i];
+            Assert.AreEqual((int)RecipeId.GroveFang + 1 + i, (int)id, "appended in the plan's order: " + id);
+            var recipe = Recipes.Get(id);
+            Assert.AreEqual(id.ToString(), recipe.Output.ToString(), "each recipe makes the item of its own name");
+            Assert.AreEqual((level, group, price, autoAt, master), (recipe.Level, recipe.Group, recipe.Price, recipe.AutoAt, recipe.Master), id.ToString());
+            Assert.AreEqual(Profession.Smithing, recipe.Profession);
+            CollectionAssert.AreEqual(needs, recipe.Needs, id.ToString());
+            Assert.IsTrue(price != null || autoAt != null || master, id + " is reachable");
+        }
+        // Bakır, Demir, Ayaz, Usta: the heading order
+        CollectionAssert.AreEqual(new[] { 0, 1, 2, 3 }, new[] { RecipeId.CopperIngot, RecipeId.IronIngot, RecipeId.FrostIngot, RecipeId.GroveFang }.Select(id => Recipes.Get(id).GroupOrder));
     }
 
     [Test]

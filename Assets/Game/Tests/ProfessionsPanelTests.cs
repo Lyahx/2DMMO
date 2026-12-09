@@ -130,10 +130,12 @@ public class ProfessionsPanelTests
             (Recipes.Get(RecipeId.CopperGloves).Name, gray),   // level 5 (taught)
             (Recipes.Get(RecipeId.CopperSword).Name, green),   // level 15
             (Recipes.Get(RecipeId.CopperShield).Name, yellow), // level 25
+            ("Demir", default),
+            (Recipes.Get(RecipeId.IronIngot).Name, orange),    // level 35 = skill 35: known on its own
             ("Usta", default),
             (Recipes.Get(RecipeId.GroveFang).Name, orange),    // level 30 (a drop)
         };
-        CollectionAssert.AreEqual(expected, rows, "groups Bakır then Usta, by level, known recipes only (no boots, no helmet)");
+        CollectionAssert.AreEqual(expected, rows, "groups Bakır, Demir, Usta, by level, known recipes only (no boots, no helmet)");
         Assert.AreEqual("Koru Dişi", Recipes.Get(RecipeId.GroveFang).Name);
         Assert.AreEqual("Bakır külçesi", Recipes.Get(RecipeId.CopperIngot).Name);
     }
