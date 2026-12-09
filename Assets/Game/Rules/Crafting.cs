@@ -20,7 +20,7 @@ namespace Game.Rules
     }
 
     /// <summary>
-    /// The smithing rules (plan "Yönlendiren malzemeler", "Nadirlik"): difficulty colours, failure, rarity, guiding
+    /// The crafting rules of every profession (plan "Yönlendiren malzemeler", "Nadirlik"): difficulty colours, failure, rarity, guiding
     /// materials and the craft itself, on Session.Inventory and Session.Crafts. A refused Check or Craft changes nothing.
     /// </summary>
     public static class Crafting
@@ -164,7 +164,8 @@ namespace Game.Rules
         {
             var rarity = RollRarity(skill, dice);
             if (guide is ItemId g && IsHeart(g) || recipe.Needs.Any(n => IsHeart(n.Item))) rarity = (ItemRarity)Math.Max((int)rarity, (int)ItemRarity.Rare);
-            var item = EquipmentRoll.Roll(recipe.Output, rarity, dice, Tuning.CraftPrimaryScale);
+            bool uniqueArmor = recipe.Master && Items.Get(recipe.Output).Kind == ItemKind.Armor;
+            var item = EquipmentRoll.Roll(recipe.Output, rarity, dice, uniqueArmor ? Tuning.MasterArmorScale : Tuning.CraftPrimaryScale);
             if (guide is ItemId used && Guide(used) is (ItemStat stat, int value))
                 // the item's own stat grows by it; any other stat becomes at least it
                 item = item.With(stat, stat == EquipmentRoll.PrimaryOf(recipe.Output) ? item.Get(stat) + value : Math.Max(item.Get(stat), value));
@@ -178,15 +179,29 @@ namespace Game.Rules
             _ => 0,
         };
 
-        static readonly RecipeId[] MasterByFloor = { RecipeId.GroveFang, RecipeId.MirageCutter, RecipeId.CrownBreaker };
-
-        /// <summary>An elite may drop its own floor's master recipe, once. The caller teaches it (Session.Crafts.Teach).</summary>
-        public static RecipeId? RollMasterRecipe(Foe foe, Random dice)
+        // One row per profession, in Profession order (a new profession needs its row); each lists the master recipe of floors 1, 2, 3.
+        static readonly RecipeId[][] MasterByFloor =
         {
-            if (EliteRoster.Find(foe) == null) return null;
-            var recipe = MasterByFloor[Loot.FloorOf(foe) - 1];
-            if (Session.Crafts.Taught.Contains(recipe)) return null;
-            return dice.NextDouble() < Tuning.MasterRecipeChance ? recipe : null;
+            new[] { RecipeId.GroveFang, RecipeId.MirageCutter, RecipeId.CrownBreaker },
+            new[] { RecipeId.GroveGrip, RecipeId.MirageStride, RecipeId.SnowVest },
+        };
+
+        /// <summary>
+        /// An elite may drop its own floor's master recipe of each profession the hero holds, once each: one die per profession,
+        /// in Profession order, none for a profession not held or whose recipe is already taught. The caller teaches them (Session.Crafts.Teach).
+        /// </summary>
+        public static IReadOnlyList<RecipeId> RollMasterRecipes(Foe foe, Random dice)
+        {
+            var dropped = new List<RecipeId>();
+            if (EliteRoster.Find(foe) == null) return dropped;
+            int floor = Loot.FloorOf(foe);
+            for (int p = 0; p < MasterByFloor.Length; p++)
+            {
+                var recipe = MasterByFloor[p][floor - 1];
+                if (!Session.Crafts.Has((Profession)p) || Session.Crafts.Taught.Contains(recipe)) continue;
+                if (dice.NextDouble() < Tuning.MasterRecipeChance) dropped.Add(recipe);
+            }
+            return dropped;
         }
     }
 }

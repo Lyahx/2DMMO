@@ -141,6 +141,7 @@ namespace Game.Rules
                 Gathering = GatherSkill,
                 Professions = Crafts.Main.Count == 0 ? null : Crafts.Main.Select(p => p.ToString()).ToArray(),
                 Smithing = Crafts.Skill(Profession.Smithing),
+                Tailoring = Crafts.Skill(Profession.Tailoring),
                 Recipes = Crafts.Taught.Any() ? Crafts.Taught.Select(r => r.ToString()).ToArray() : null,
                 Slots = slots, Weapon = SaveData.Name(Inventory.Weapon), Armor = SaveData.Name(Inventory.Armor), Equipment = equipment.ToArray(),
                 Quest = Quests.Index, QuestAccepted = Quests.Accepted, Slimes = Quests.Slimes,

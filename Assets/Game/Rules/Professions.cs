@@ -4,7 +4,7 @@ using System.Collections.Generic;
 namespace Game.Rules
 {
     /// <summary>Appended only (saves store the names).</summary>
-    public enum Profession { Smithing }
+    public enum Profession { Smithing, Tailoring }
     public enum LearnResult { Ok, AlreadyKnown, SlotsFull, NotEnoughGold, SkillTooLow, NotForSale, NoProfession }
 
     /// <summary>
@@ -56,12 +56,13 @@ namespace Game.Rules
         public void Teach(RecipeId id) => _taught.Add(id);
     }
 
-    /// <summary>The smithing trainer's side of Session.Crafts: learning a profession and buying recipes.</summary>
+    /// <summary>The trainers' side of Session.Crafts: learning a profession and buying recipes.</summary>
     public static class Trainer
     {
         public static string Name(Profession profession) => profession switch
         {
             Profession.Smithing => "Demircilik",
+            Profession.Tailoring => "Terzilik",
             _ => throw new ArgumentOutOfRangeException(nameof(profession)),
         };
 

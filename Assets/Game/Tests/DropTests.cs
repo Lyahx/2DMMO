@@ -481,6 +481,7 @@ public class DropTests
     [Test]
     public void FloorOneEliteCanTeachTheMasterRecipe()
     {
+        Session.Crafts.Learn(Profession.Smithing); // the recipe is for a smith
         var hud = MakeHud();
         Pickup.EquipmentDice = new FixedDice(0.5); // over 0.08: no recipe
         Pickup.Reward(new Drop(0, 0, null), Home, hero, Foe.Rootbreaker);
@@ -497,8 +498,21 @@ public class DropTests
     }
 
     [Test]
+    public void EliteTeachesEveryHeldProfessionsRecipe()
+    {
+        Session.Crafts.Learn(Profession.Smithing);
+        Session.Crafts.Learn(Profession.Tailoring);
+        var hud = MakeHud();
+        Pickup.EquipmentDice = new FixedDice(0);
+        Pickup.Reward(new Drop(0, 0, null), Home, hero, Foe.Rootbreaker);
+        CollectionAssert.AreEquivalent(new[] { RecipeId.GroveFang, RecipeId.GroveGrip }, Session.Crafts.Taught);
+        Assert.AreEqual("Usta tarifi: Koru Pençesi", hud.RewardText, "the last one taught shows");
+    }
+
+    [Test]
     public void RecipeDrawIsLast()
     {
+        Session.Crafts.Learn(Profession.Smithing); // one profession: one die
         const int seed = 42;
         var reference = new Random(seed);
         var gear = Loot.RollEquipment(Foe.Rootbreaker, reference);

@@ -27,6 +27,11 @@ namespace Game.Rules
         IronHelmet, IronChest, IronGloves, IronBoots, IronLeggings, MirageCutter,
         FrostIngot, FrostSword, FrostGreatsword, FrostKatana, FrostRapier, FrostDagger, FrostShield,
         FrostHelmet, FrostChest, FrostGloves, FrostBoots, FrostLeggings, CrownBreaker,
+        // v1.7 tailoring: the three refined materials, then the Deri, İpek and Kürk pieces, each set followed by its unique
+        TannedLeather, MirageCloth, CuredFur,
+        HideHelmet, HideChest, HideGloves, HideBoots, HideLeggings, GroveGrip,
+        SilkHelmet, SilkChest, SilkGloves, SilkBoots, SilkLeggings, MirageStride,
+        FurHelmet, FurChest, FurGloves, FurBoots, FurLeggings, SnowVest,
     }
     /// <summary>Loot stacks as a material. Equipment uses the slot on its definition.</summary>
     public enum ItemKind { Weapon, Armor, Loot }
@@ -44,12 +49,13 @@ namespace Game.Rules
         public readonly EquipmentSlot? Slot;
         public readonly WeaponStyle Style;
         public readonly int Floor;     // the floor the piece is made for: its stats are scaled by Tuning.FloorGearScale and its weapon gates multiplied
+        public readonly ItemStat? Primary; // the stat its roll centres on; null: the slot decides (EquipmentRoll.PrimaryOf)
         public bool TwoHanded => Style == WeaponStyle.Greatsword;
 
         public ItemDef(ItemId id, string name, ItemKind kind, int bonus = 0, int? buy = null, int? sell = null,
-            EquipmentSlot? slot = null, WeaponStyle style = WeaponStyle.OneHanded, int floor = 1)
+            EquipmentSlot? slot = null, WeaponStyle style = WeaponStyle.OneHanded, int floor = 1, ItemStat? primary = null)
         {
-            Id = id; Name = name; Kind = kind; Bonus = bonus; Buy = buy;
+            Id = id; Name = name; Kind = kind; Bonus = bonus; Buy = buy; Primary = primary;
             Sell = sell ?? (buy ?? 0) / 2;
             Slot = slot ?? (kind == ItemKind.Weapon ? EquipmentSlot.MainHand : kind == ItemKind.Armor ? EquipmentSlot.Chest : (EquipmentSlot?)null);
             Style = style;
@@ -189,6 +195,27 @@ namespace Game.Rules
             new ItemDef(ItemId.FrostBoots, "Ayaz ayakkabı", ItemKind.Armor, sell: 29, slot: EquipmentSlot.Feet, floor: 3),
             new ItemDef(ItemId.FrostLeggings, "Ayaz pantolon", ItemKind.Armor, sell: 40, slot: EquipmentSlot.Legs, floor: 3),
             new ItemDef(ItemId.CrownBreaker, "Taç Kıran", ItemKind.Weapon, bonus: 11, sell: 170, style: WeaponStyle.Greatsword, floor: 3),
+            new ItemDef(ItemId.TannedLeather, "Tabaklanmış deri", ItemKind.Loot, sell: 15),
+            new ItemDef(ItemId.MirageCloth, "Serap kumaşı", ItemKind.Loot, sell: 28, floor: 2),
+            new ItemDef(ItemId.CuredFur, "İşlenmiş kürk", ItemKind.Loot, sell: 35, floor: 3),
+            new ItemDef(ItemId.HideHelmet, "Deri kafalık", ItemKind.Armor, sell: 18, slot: EquipmentSlot.Head, primary: ItemStat.CriticalChance),
+            new ItemDef(ItemId.HideChest, "Deri göğüslük", ItemKind.Armor, bonus: 8, sell: 36, slot: EquipmentSlot.Chest, primary: ItemStat.HealthRegen),
+            new ItemDef(ItemId.HideGloves, "Deri eldiven", ItemKind.Armor, sell: 14, slot: EquipmentSlot.Hands, primary: ItemStat.AttackSpeed),
+            new ItemDef(ItemId.HideBoots, "Deri ayakkabı", ItemKind.Armor, sell: 16, slot: EquipmentSlot.Feet, primary: ItemStat.AttackSpeed),
+            new ItemDef(ItemId.HideLeggings, "Deri pantolon", ItemKind.Armor, sell: 22, slot: EquipmentSlot.Legs, primary: ItemStat.CriticalChance),
+            new ItemDef(ItemId.GroveGrip, "Koru Pençesi", ItemKind.Armor, sell: 35, slot: EquipmentSlot.Hands, primary: ItemStat.AttackSpeed),
+            new ItemDef(ItemId.SilkHelmet, "İpek kafalık", ItemKind.Armor, sell: 26, slot: EquipmentSlot.Head, floor: 2, primary: ItemStat.CriticalChance),
+            new ItemDef(ItemId.SilkChest, "İpek göğüslük", ItemKind.Armor, bonus: 8, sell: 51, slot: EquipmentSlot.Chest, floor: 2, primary: ItemStat.HealthRegen),
+            new ItemDef(ItemId.SilkGloves, "İpek eldiven", ItemKind.Armor, sell: 20, slot: EquipmentSlot.Hands, floor: 2, primary: ItemStat.AttackSpeed),
+            new ItemDef(ItemId.SilkBoots, "İpek ayakkabı", ItemKind.Armor, sell: 23, slot: EquipmentSlot.Feet, floor: 2, primary: ItemStat.AttackSpeed),
+            new ItemDef(ItemId.SilkLeggings, "İpek pantolon", ItemKind.Armor, sell: 31, slot: EquipmentSlot.Legs, floor: 2, primary: ItemStat.CriticalChance),
+            new ItemDef(ItemId.MirageStride, "Serap Adımı", ItemKind.Armor, sell: 58, slot: EquipmentSlot.Feet, floor: 2, primary: ItemStat.AttackSpeed),
+            new ItemDef(ItemId.FurHelmet, "Kürk kafalık", ItemKind.Armor, sell: 33, slot: EquipmentSlot.Head, floor: 3, primary: ItemStat.CriticalChance),
+            new ItemDef(ItemId.FurChest, "Kürk göğüslük", ItemKind.Armor, bonus: 8, sell: 65, slot: EquipmentSlot.Chest, floor: 3, primary: ItemStat.HealthRegen),
+            new ItemDef(ItemId.FurGloves, "Kürk eldiven", ItemKind.Armor, sell: 26, slot: EquipmentSlot.Hands, floor: 3, primary: ItemStat.AttackSpeed),
+            new ItemDef(ItemId.FurBoots, "Kürk ayakkabı", ItemKind.Armor, sell: 29, slot: EquipmentSlot.Feet, floor: 3, primary: ItemStat.AttackSpeed),
+            new ItemDef(ItemId.FurLeggings, "Kürk pantolon", ItemKind.Armor, sell: 40, slot: EquipmentSlot.Legs, floor: 3, primary: ItemStat.CriticalChance),
+            new ItemDef(ItemId.SnowVest, "Kar Yeleği", ItemKind.Armor, bonus: 8, sell: 163, slot: EquipmentSlot.Chest, floor: 3, primary: ItemStat.HealthRegen),
         };
 
         // Base piece -> its floor 2 and floor 3 versions. The loot sets replace a guard drop on the upper floors; the crafted sets are
@@ -253,6 +280,12 @@ namespace Game.Rules
                 ItemId.CopperShield => ItemId.GuardShield,
                 ItemId.CopperChest => ItemId.GuardChest,
                 ItemId.CopperHelmet => ItemId.GuardHelmet,
+                // v1.7: leather, silk, fur and the tailor's uniques are drawn as the guard piece of their slot
+                ItemId.HideHelmet or ItemId.SilkHelmet or ItemId.FurHelmet => ItemId.GuardHelmet,
+                ItemId.HideChest or ItemId.SilkChest or ItemId.FurChest or ItemId.SnowVest => ItemId.GuardChest,
+                ItemId.HideGloves or ItemId.SilkGloves or ItemId.FurGloves or ItemId.GroveGrip => ItemId.GuardGloves,
+                ItemId.HideBoots or ItemId.SilkBoots or ItemId.FurBoots or ItemId.MirageStride => ItemId.GuardBoots,
+                ItemId.HideLeggings or ItemId.SilkLeggings or ItemId.FurLeggings => ItemId.GuardLeggings,
                 _ => id,
             };
         }

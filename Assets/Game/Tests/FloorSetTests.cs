@@ -54,7 +54,7 @@ public class FloorSetTests
         Assert.AreEqual(54, expected.Length);
         for (int i = 0; i < expected.Length; i++)
             Assert.AreEqual((int)ItemId.GroveFang + 1 + i, (int)expected[i], expected[i].ToString());
-        Assert.AreEqual(ItemId.CrownBreaker, Enum.GetValues(typeof(ItemId)).Cast<ItemId>().Last());
+        Assert.AreEqual(ItemId.CrownBreaker + 1, ItemId.TannedLeather, "v1.7 tailoring follows the floor sets");
         for (var id = ItemId.IronSword; id <= ItemId.GroveFang; id++) Assert.AreEqual(1, Items.Get(id).Floor, id + " is a floor 1 item");
     }
 

@@ -93,6 +93,7 @@ namespace Game.Rules
         [DataMember(EmitDefaultValue = false)] public int Gathering;  // gather skill; 0 (no field) reads as 1
         [DataMember(EmitDefaultValue = false)] public string[] Professions; // ProfessionBook.Main by name; no field: none learned
         [DataMember(EmitDefaultValue = false)] public int Smithing;         // its skill, 1..100 while the profession is held, else 0
+        [DataMember(EmitDefaultValue = false)] public int Tailoring;        // the same for Terzilik; a save from before it has no field
         [DataMember(EmitDefaultValue = false)] public string[] Recipes;     // recipes taught by a trainer or a drop, by name
         [DataMember(IsRequired = true)] public int Quest;       // Quests' raw state: first quest not handed in,
         [DataMember(IsRequired = true)] public bool QuestAccepted; // whether it was accepted,
@@ -147,19 +148,22 @@ namespace Game.Rules
             return TryReadCharacter(out _, out _) && MapExploration.IsValid(Exploration) && TryReadFloorRewards(out _, out _);
         }
 
-        /// <summary>Smithing is the only profession, so its skill has the one field; a held profession needs a skill, a missing one needs none.</summary>
+        /// <summary>Each profession has its own skill field (named like it); a held profession needs a skill, a missing one needs none.</summary>
         internal bool TryReadCrafts(out ProfessionBook book)
         {
             book = new ProfessionBook();
-            if (Smithing < 0 || Smithing > Tuning.ProfessionSkillMax) return false;
+            int SkillOf(Profession p) => p == Profession.Smithing ? Smithing : Tailoring;
+            foreach (Profession profession in Enum.GetValues(typeof(Profession)))
+                if (SkillOf(profession) < 0 || SkillOf(profession) > Tuning.ProfessionSkillMax) return false;
             foreach (var name in Professions ?? Array.Empty<string>())
             {
                 if (name == null || !Enum.IsDefined(typeof(Profession), name)) return false;
                 var profession = (Profession)Enum.Parse(typeof(Profession), name);
                 if (book.Learn(profession) != LearnResult.Ok) return false; // twice, or more than the slots hold
-                book.AddSkill(profession, Smithing - 1);
+                book.AddSkill(profession, SkillOf(profession) - 1);
             }
-            if (book.Has(Profession.Smithing) != Smithing > 0) return false;
+            foreach (Profession profession in Enum.GetValues(typeof(Profession)))
+                if (book.Has(profession) != SkillOf(profession) > 0) return false;
             var seen = new System.Collections.Generic.HashSet<RecipeId>();
             foreach (var name in Recipes ?? Array.Empty<string>())
             {

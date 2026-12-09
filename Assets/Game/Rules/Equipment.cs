@@ -70,10 +70,11 @@ namespace Game.Rules
     /// <summary>Rolls every bonus of a dropped piece, including its primary stat, once when it is created.</summary>
     public static class EquipmentRoll
     {
-        /// <summary>The stat a piece's slot makes primary (a bag item with no slot reads as MaxHp; it is never rolled).</summary>
+        /// <summary>The stat a piece makes primary: its own (leather, silk and fur), else its slot's (a bag item with no slot reads as MaxHp; it is never rolled).</summary>
         public static ItemStat PrimaryOf(ItemId id)
         {
             var definition = Items.Get(id);
+            if (definition.Primary is ItemStat own) return own;
             return definition.Slot switch
             {
                 EquipmentSlot.MainHand => ItemStat.Attack,

@@ -295,7 +295,7 @@ public class CraftingTests
     [Test]
     public void EachNewPieceCanBeCrafted()
     {
-        foreach (var recipe in Recipes.All.Where(r => r.Id >= RecipeId.IronIngot && !r.IsSmelt))
+        foreach (var recipe in Recipes.All.Where(r => r.Id >= RecipeId.IronIngot && r.Profession == Profession.Smithing && !r.IsSmelt))
         {
             Session.Reset();
             Smith(100);
@@ -460,23 +460,28 @@ public class CraftingTests
     }
 
     // ---- Master recipe ----
+    // A smith alone: at most one recipe comes back, so the single-recipe asserts below read as before.
+    static RecipeId? Master(Foe foe, Random dice) => Crafting.RollMasterRecipes(foe, dice).Select(r => (RecipeId?)r).FirstOrDefault();
+
     [Test]
     public void GroveFangFromFloorOneElitesOnce()
     {
-        Assert.AreEqual(RecipeId.GroveFang, Crafting.RollMasterRecipe(Foe.Rootbreaker, new FixedDice(.07)));
-        Assert.IsNull(Crafting.RollMasterRecipe(Foe.Rootbreaker, new FixedDice(.09)));
+        Session.Crafts.Learn(Profession.Smithing);
+        Assert.AreEqual(RecipeId.GroveFang, Master(Foe.Rootbreaker, new FixedDice(.07)));
+        Assert.IsNull(Master(Foe.Rootbreaker, new FixedDice(.09)));
         foreach (var elite in new[] { Foe.SporeMother, Foe.ThornSpider, Foe.GroveSentinel, Foe.BlackVulture })
-            Assert.AreEqual(RecipeId.GroveFang, Crafting.RollMasterRecipe(elite, new FixedDice(0)), elite.ToString());
-        Assert.IsNull(Crafting.RollMasterRecipe(Foe.AlphaWolf, new FixedDice(0)), "not an elite");
+            Assert.AreEqual(RecipeId.GroveFang, Master(elite, new FixedDice(0)), elite.ToString());
+        Assert.IsNull(Master(Foe.AlphaWolf, new FixedDice(0)), "not an elite");
 
         Session.Crafts.Teach(RecipeId.GroveFang);
-        Assert.IsNull(Crafting.RollMasterRecipe(Foe.Rootbreaker, new FixedDice(0)), "already taught");
+        Assert.IsNull(Master(Foe.Rootbreaker, new FixedDice(0)), "already taught");
     }
 
     // Review focus 4: an elite only ever teaches its own floor's master recipe, and a known one draws no die.
     [Test]
     public void MasterRecipeFollowsTheElitesFloor()
     {
+        Session.Crafts.Learn(Profession.Smithing);
         var floors = new (RecipeId Recipe, Foe[] Elites)[]
         {
             (RecipeId.GroveFang, new[] { Foe.Rootbreaker, Foe.SporeMother, Foe.ThornSpider, Foe.GroveSentinel, Foe.BlackVulture }),
@@ -485,21 +490,21 @@ public class CraftingTests
         };
         foreach (var (recipe, elites) in floors)
             foreach (var elite in elites)
-                Assert.AreEqual(recipe, Crafting.RollMasterRecipe(elite, new FixedDice(0)), elite.ToString());
-        Assert.AreEqual(RecipeId.MirageCutter, Crafting.RollMasterRecipe(Foe.Glasshorn, new FixedDice(.07)));
-        Assert.IsNull(Crafting.RollMasterRecipe(Foe.Glasshorn, new FixedDice(.09)));
-        Assert.IsNull(Crafting.RollMasterRecipe(Foe.Scorpion, new FixedDice(0)), "a floor-2 creature is not an elite");
-        Assert.IsNull(Crafting.RollMasterRecipe(Foe.Frostfang, new FixedDice(0)), "a floor-3 creature is not an elite");
+                Assert.AreEqual(recipe, Master(elite, new FixedDice(0)), elite.ToString());
+        Assert.AreEqual(RecipeId.MirageCutter, Master(Foe.Glasshorn, new FixedDice(.07)));
+        Assert.IsNull(Master(Foe.Glasshorn, new FixedDice(.09)));
+        Assert.IsNull(Master(Foe.Scorpion, new FixedDice(0)), "a floor-2 creature is not an elite");
+        Assert.IsNull(Master(Foe.Frostfang, new FixedDice(0)), "a floor-3 creature is not an elite");
 
         Session.Crafts.Teach(RecipeId.GroveFang);
-        Assert.AreEqual(RecipeId.MirageCutter, Crafting.RollMasterRecipe(Foe.Glasshorn, new FixedDice(0)), "knowing Koru Dişi changes nothing on floor 2");
+        Assert.AreEqual(RecipeId.MirageCutter, Master(Foe.Glasshorn, new FixedDice(0)), "knowing Koru Dişi changes nothing on floor 2");
         // SeqDice() has nothing to give: any draw would throw
         foreach (var (recipe, elites) in floors)
         {
             Session.Crafts.Teach(recipe);
-            foreach (var elite in elites) Assert.IsNull(Crafting.RollMasterRecipe(elite, new SeqDice()), "already taught: " + elite);
+            foreach (var elite in elites) Assert.IsNull(Master(elite, new SeqDice()), "already taught: " + elite);
         }
-        Assert.IsNull(Crafting.RollMasterRecipe(Foe.AlphaWolf, new SeqDice()), "not an elite");
+        Assert.IsNull(Master(Foe.AlphaWolf, new SeqDice()), "not an elite");
     }
 
     // ---- Save ----

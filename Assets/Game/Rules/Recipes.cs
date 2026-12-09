@@ -13,6 +13,10 @@ namespace Game.Rules
         IronRapier, IronShield, IronKatana, IronChest, IronGreatsword, MirageCutter,
         FrostIngot, FrostDagger, FrostGloves, FrostBoots, FrostHelmet, FrostSword, FrostLeggings,
         FrostRapier, FrostShield, FrostKatana, FrostChest, FrostGreatsword, CrownBreaker,
+        // v1.7 tailoring, in the plan's table order
+        TannedLeather, HideGloves, HideBoots, HideHelmet, HideLeggings, HideChest, GroveGrip,
+        MirageCloth, SilkGloves, SilkBoots, SilkHelmet, SilkLeggings, SilkChest, MirageStride,
+        CuredFur, FurGloves, FurBoots, FurHelmet, FurLeggings, FurChest, SnowVest,
     }
 
     public sealed class RecipeDef
@@ -20,29 +24,37 @@ namespace Game.Rules
         public readonly RecipeId Id;
         public readonly string Name;            // the output item's name
         public readonly Profession Profession;
-        public readonly int Level;              // smithing skill needed to make it
+        public readonly int Level;              // skill in its profession needed to make it
         public readonly ItemId Output;
         public readonly IReadOnlyList<(ItemId Item, int Count)> Needs;
         public readonly int? Price;             // the trainer's price; null: not for sale
         public readonly int? AutoAt;            // known on its own from this skill; null: bought or dropped
         public readonly bool Master;            // a drop only (that floor's elites)
-        public readonly string Group;           // the recipe list's heading: the metal, or "Usta" for a master recipe
-        public readonly int GroupOrder;         // the headings' order: Bakır, Demir, Ayaz, Usta
-        public bool IsSmelt => Output is ItemId.CopperIngot or ItemId.IronIngot or ItemId.FrostIngot;
+        public readonly string Group;           // the recipe list's heading: the metal (Bakır, Demir, Ayaz) or the cloth (Deri, İpek, Kürk), or "Usta" for a master recipe
+        public readonly int GroupOrder;         // the headings' order: floor 1, 2, 3, then Usta
+        /// <summary>A refining recipe (an ingot, tanned leather, ...): it makes an intermediate material, so it never fails and is made by the batch.</summary>
+        public bool IsSmelt => Items.Get(Output).Slot == null;
 
-        internal RecipeDef(RecipeId id, int level, ItemId output, (ItemId, int)[] needs, string metal, int? price = null, int? autoAt = null, bool master = false)
+        internal RecipeDef(RecipeId id, int level, ItemId output, (ItemId, int)[] needs, string group, Profession profession = Profession.Smithing,
+            int? price = null, int? autoAt = null, bool master = false)
         {
             Id = id; Level = level; Output = output; Needs = needs; Price = price; AutoAt = autoAt; Master = master;
             Name = Items.Get(output).Name;
-            Profession = Profession.Smithing;
-            Group = master ? "Usta" : metal;
-            GroupOrder = Group switch { "Bakır" => 0, "Demir" => 1, "Ayaz" => 2, "Usta" => 3, _ => throw new ArgumentOutOfRangeException(nameof(metal), metal, "unknown metal") };
+            Profession = profession;
+            Group = master ? "Usta" : group;
+            GroupOrder = Group switch
+            {
+                "Bakır" or "Deri" => 0, "Demir" or "İpek" => 1, "Ayaz" or "Kürk" => 2, "Usta" => 3,
+                _ => throw new ArgumentOutOfRangeException(nameof(group), group, "unknown group"),
+            };
         }
     }
 
     /// <summary>The recipe table, the only place recipe numbers live (plan "Tarifler").</summary>
     public static class Recipes
     {
+        const Profession Tailor = Profession.Tailoring;
+
         public static readonly IReadOnlyList<RecipeDef> All = new[] // rows in enum order
         {
             new RecipeDef(RecipeId.CopperIngot, 1, ItemId.CopperIngot, new[] { (ItemId.CopperOre, 2) }, "Bakır", autoAt: 1),
@@ -86,6 +98,28 @@ namespace Game.Rules
             new RecipeDef(RecipeId.FrostChest, 98, ItemId.FrostChest, new[] { (ItemId.FrostIngot, 6), (ItemId.FrostPelt, 3) }, "Ayaz", price: 195),
             new RecipeDef(RecipeId.FrostGreatsword, 100, ItemId.FrostGreatsword, new[] { (ItemId.FrostIngot, 6), (ItemId.FrostPelt, 2), (ItemId.RimeShard, 2) }, "Ayaz", price: 200),
             new RecipeDef(RecipeId.CrownBreaker, 95, ItemId.CrownBreaker, new[] { (ItemId.FrostIngot, 5), (ItemId.FrostHeart, 1), (ItemId.FrostPelt, 2) }, "Ayaz", master: true),
+            // Terzilik: tans Kurt postu, weaves Serap ipeği and cures Ayaz postu; the same creature materials ride along
+            new RecipeDef(RecipeId.TannedLeather, 1, ItemId.TannedLeather, new[] { (ItemId.WolfPelt, 2) }, "Deri", Tailor, autoAt: 1),
+            new RecipeDef(RecipeId.HideGloves, 1, ItemId.HideGloves, new[] { (ItemId.TannedLeather, 2), (ItemId.SlimeJelly, 1) }, "Deri", Tailor, autoAt: 1),
+            new RecipeDef(RecipeId.HideBoots, 6, ItemId.HideBoots, new[] { (ItemId.TannedLeather, 3), (ItemId.BoarTusk, 1) }, "Deri", Tailor, price: 20),
+            new RecipeDef(RecipeId.HideHelmet, 12, ItemId.HideHelmet, new[] { (ItemId.TannedLeather, 3), (ItemId.ArcherFletching, 2) }, "Deri", Tailor, price: 30),
+            new RecipeDef(RecipeId.HideLeggings, 20, ItemId.HideLeggings, new[] { (ItemId.TannedLeather, 4), (ItemId.SlimeJelly, 2) }, "Deri", Tailor, autoAt: 20),
+            new RecipeDef(RecipeId.HideChest, 32, ItemId.HideChest, new[] { (ItemId.TannedLeather, 6), (ItemId.BoarTusk, 3) }, "Deri", Tailor, price: 55),
+            new RecipeDef(RecipeId.GroveGrip, 30, ItemId.GroveGrip, new[] { (ItemId.TannedLeather, 5), (ItemId.ForestHeart, 1), (ItemId.ArcherFletching, 2) }, "Deri", Tailor, master: true),
+            new RecipeDef(RecipeId.MirageCloth, 35, ItemId.MirageCloth, new[] { (ItemId.MirageSilk, 2) }, "İpek", Tailor, autoAt: 35),
+            new RecipeDef(RecipeId.SilkGloves, 36, ItemId.SilkGloves, new[] { (ItemId.MirageCloth, 2), (ItemId.ScorpionShell, 1) }, "İpek", Tailor, price: 60),
+            new RecipeDef(RecipeId.SilkBoots, 43, ItemId.SilkBoots, new[] { (ItemId.MirageCloth, 3), (ItemId.ScorpionShell, 1) }, "İpek", Tailor, price: 70),
+            new RecipeDef(RecipeId.SilkHelmet, 50, ItemId.SilkHelmet, new[] { (ItemId.MirageCloth, 3), (ItemId.ScorpionShell, 2) }, "İpek", Tailor, autoAt: 50),
+            new RecipeDef(RecipeId.SilkLeggings, 57, ItemId.SilkLeggings, new[] { (ItemId.MirageCloth, 4), (ItemId.ScorpionShell, 2) }, "İpek", Tailor, price: 90),
+            new RecipeDef(RecipeId.SilkChest, 66, ItemId.SilkChest, new[] { (ItemId.MirageCloth, 6), (ItemId.ScorpionShell, 3) }, "İpek", Tailor, price: 110),
+            new RecipeDef(RecipeId.MirageStride, 65, ItemId.MirageStride, new[] { (ItemId.MirageCloth, 5), (ItemId.DesertHeart, 1), (ItemId.ScorpionShell, 2) }, "İpek", Tailor, master: true),
+            new RecipeDef(RecipeId.CuredFur, 70, ItemId.CuredFur, new[] { (ItemId.FrostPelt, 2) }, "Kürk", Tailor, autoAt: 70),
+            new RecipeDef(RecipeId.FurGloves, 71, ItemId.FurGloves, new[] { (ItemId.CuredFur, 2), (ItemId.RimeShard, 1) }, "Kürk", Tailor, price: 120),
+            new RecipeDef(RecipeId.FurBoots, 77, ItemId.FurBoots, new[] { (ItemId.CuredFur, 3), (ItemId.RimeShard, 1) }, "Kürk", Tailor, price: 140),
+            new RecipeDef(RecipeId.FurHelmet, 83, ItemId.FurHelmet, new[] { (ItemId.CuredFur, 3), (ItemId.RimeShard, 2) }, "Kürk", Tailor, autoAt: 83),
+            new RecipeDef(RecipeId.FurLeggings, 89, ItemId.FurLeggings, new[] { (ItemId.CuredFur, 4), (ItemId.RimeShard, 2) }, "Kürk", Tailor, price: 175),
+            new RecipeDef(RecipeId.FurChest, 98, ItemId.FurChest, new[] { (ItemId.CuredFur, 6), (ItemId.RimeShard, 3) }, "Kürk", Tailor, price: 195),
+            new RecipeDef(RecipeId.SnowVest, 95, ItemId.SnowVest, new[] { (ItemId.CuredFur, 5), (ItemId.FrostHeart, 1), (ItemId.RimeShard, 2) }, "Kürk", Tailor, master: true),
         };
 
         public static RecipeDef Get(RecipeId id) => All[(int)id];

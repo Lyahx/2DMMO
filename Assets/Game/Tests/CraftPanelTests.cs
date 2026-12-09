@@ -326,7 +326,7 @@ public class CraftPanelTests : CraftFixture
         Assert.AreEqual(ScrollerVisibility.Hidden, scroll.horizontalScrollerVisibility, "no horizontal bar: long names are cut short, never widen the list");
 
         panel.OpenAnvil(anvil);
-        CollectionAssert.AreEquivalent(Recipes.All.Select(r => "crRow" + r.Id), scroll.contentContainer.Query(className: "cr-row").ToList().Select(e => e.name), "the anvil: all 39 known");
+        CollectionAssert.AreEquivalent(Recipes.All.Where(r => r.Profession == Profession.Smithing).Select(r => "crRow" + r.Id), scroll.contentContainer.Query(className: "cr-row").ToList().Select(e => e.name), "the anvil: all 39 known (the tailor's are for the bench)");
         scroll.scrollOffset = new Vector2(0f, 80f); // the sticks-without-layout trick of the skill tree test
         panel.Close();
         frame++;

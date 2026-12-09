@@ -24,11 +24,12 @@ public class ProfessionTests
         Session.Reset();
     }
 
-    // Final review guard: the save keeps one Smithing skill field, read for every profession.
+    // Final review guard: the save keeps one skill field per profession, named like it.
     [Test]
     public void OneSaveFieldPerProfession()
     {
-        Assert.AreEqual(1, Enum.GetValues(typeof(Profession)).Length, "one save field per profession: extend SaveData/TryReadCrafts/ToSave");
+        foreach (var profession in Enum.GetValues(typeof(Profession)))
+            Assert.IsNotNull(typeof(SaveData).GetField(profession.ToString()), $"{profession}: extend SaveData/TryReadCrafts/ToSave");
     }
 
     [Test]
@@ -86,7 +87,7 @@ public class ProfessionTests
     [Test]
     public void RecipeTableMatchesPlan()
     {
-        Assert.AreEqual(13 + 26, Recipes.All.Count);
+        Assert.AreEqual(13 + 26 + 21, Recipes.All.Count);
         var katana = Recipes.Get(RecipeId.CopperKatana);
         Assert.AreEqual((28, ItemId.CopperKatana, (int?)50, (int?)null, false, "Bakır"), (katana.Level, katana.Output, katana.Price, katana.AutoAt, katana.Master, katana.Group));
         Assert.AreEqual("Bakır katana", katana.Name);
@@ -116,7 +117,7 @@ public class ProfessionTests
             Assert.AreEqual(recipe.Id, Recipes.All[(int)recipe.Id].Id);
             Assert.AreEqual(Items.Get(recipe.Output).Name, recipe.Name);
             Assert.IsTrue(recipe.Price != null || recipe.AutoAt != null || recipe.Master, recipe.Id.ToString());
-            Assert.AreEqual(recipe.Id is RecipeId.CopperIngot or RecipeId.IronIngot or RecipeId.FrostIngot, recipe.IsSmelt, recipe.Id.ToString());
+            Assert.AreEqual(recipe.Id is RecipeId.CopperIngot or RecipeId.IronIngot or RecipeId.FrostIngot or RecipeId.TannedLeather or RecipeId.MirageCloth or RecipeId.CuredFur, recipe.IsSmelt, recipe.Id.ToString());
         }
     }
 
