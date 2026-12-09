@@ -314,22 +314,44 @@ public class CraftPanelTests : CraftFixture
         CollectionAssert.AreEqual(new[] { "crRow" + RecipeId.GroveFang, "crRow" + RecipeId.MirageCutter, "crRow" + RecipeId.CrownBreaker }, children.Skip(children.Count - 3).Select(e => e.name));
     }
 
+    // Fix round 1: 39 recipes do not fit the panel, so the list is a ScrollView and every row sits in its content.
+    [Test]
+    public void ListIsAScrollViewHoldingEveryKnownRecipe()
+    {
+        Smith(100);
+        foreach (var recipe in Recipes.All) Session.Crafts.Teach(recipe.Id);
+        var scroll = root.Q<ScrollView>("crList");
+        Assert.IsNotNull(scroll, "crList is a ScrollView");
+        Assert.AreEqual(ScrollViewMode.Vertical, scroll.mode);
+
+        panel.OpenAnvil(anvil);
+        CollectionAssert.AreEquivalent(Recipes.All.Select(r => "crRow" + r.Id), scroll.contentContainer.Query(className: "cr-row").ToList().Select(e => e.name), "the anvil: all 39 known");
+        scroll.scrollOffset = new Vector2(0f, 80f); // the sticks-without-layout trick of the skill tree test
+        panel.Close();
+        frame++;
+
+        panel.OpenTrainer();
+        var sold = Recipes.All.Where(r => r.Price != null).Select(r => "crRow" + r.Id);
+        CollectionAssert.AreEquivalent(sold, scroll.contentContainer.Query(className: "cr-row").ToList().Select(e => e.name), "the trainer: everything he sells");
+        Assert.AreEqual(Vector2.zero, scroll.scrollOffset, "opened from the top");
+    }
+
     [Test]
     public void TrainerSellsIronBySkill()
     {
         Smith(40);
-        Session.AddGold(100);
+        Session.AddGold(200); // enough for the helmet (75) after the dagger (60): only the skill stands in the way
         panel.OpenTrainer();
         panel.Select(RecipeId.IronDagger); // level 36
         Assert.AreEqual("Öğren (60 altın)", Text("crMake"));
         Assert.AreEqual(LearnResult.Ok, panel.Learn());
-        Assert.AreEqual(40, Session.Gold);
+        Assert.AreEqual(140, Session.Gold);
         Assert.IsTrue(Session.Crafts.Knows(RecipeId.IronDagger));
         panel.Select(RecipeId.IronHelmet); // level 47
         Assert.AreEqual(LearnResult.SkillTooLow, panel.Learn());
         Assert.AreEqual("Ustalık yetmiyor", hud.Warning);
         Assert.IsFalse(Session.Crafts.Knows(RecipeId.IronHelmet));
-        Assert.AreEqual(40, Session.Gold, "a refused buy costs nothing");
+        Assert.AreEqual(140, Session.Gold, "a refused buy costs nothing");
     }
 
     [Test]

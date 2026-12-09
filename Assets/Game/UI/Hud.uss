@@ -1296,6 +1296,7 @@
 }
 
 .pf-recipes {
+    max-height: 160px; /* a long recipe list scrolls */
     margin-top: 4px;
     padding-top: 4px;
     border-top-width: 1px;
@@ -1351,7 +1352,9 @@
 
 /* v1.6: the anvil and the trainer's recipes (CraftPanel): the list left (a row hovers like a menu item; the picked one stays lit), the picked recipe right. */
 .cr-list {
-    width: 120px;
+    width: 134px; /* 120px of rows and the scroll bar: with all 39 recipes known the list scrolls instead of growing the panel */
+    max-height: 160px;
+    flex-shrink: 0;
     margin-right: 6px;
 }
 

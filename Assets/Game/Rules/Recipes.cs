@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 
 namespace Game.Rules
@@ -35,7 +36,7 @@ namespace Game.Rules
             Name = Items.Get(output).Name;
             Profession = Profession.Smithing;
             Group = master ? "Usta" : metal;
-            GroupOrder = Group switch { "Bakır" => 0, "Demir" => 1, "Ayaz" => 2, _ => 3 };
+            GroupOrder = Group switch { "Bakır" => 0, "Demir" => 1, "Ayaz" => 2, "Usta" => 3, _ => throw new ArgumentOutOfRangeException(nameof(metal), metal, "unknown metal") };
         }
     }
 

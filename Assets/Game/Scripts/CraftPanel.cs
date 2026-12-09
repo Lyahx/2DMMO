@@ -17,11 +17,13 @@ public class CraftPanel : MonoBehaviour
     [SerializeField] HeroCombat hero;
     [SerializeField] FxSprites sprites; // item icons by ItemId
 
-    VisualElement panel, list, output, needs, guideRow, guideSlot, countRow, goldRow;
+    VisualElement panel, output, needs, guideRow, guideSlot, countRow, goldRow;
+    ScrollView list; // the recipes scroll: all 39 do not fit; rows live in its content container
     Label title, recipeName, guideText, count, reason, gold;
     Button make;
     ItemGrid grid;
     Anvil anvil; // the one the panel was opened at; null at the trainer
+    bool scrollToSelected; // set by Select: the next Refresh brings the picked row into view (a −/+ or a buy leaves the scrolling alone)
 
     public bool IsOpen { get; private set; }
     public RecipeId? Selected { get; private set; }
@@ -47,7 +49,7 @@ public class CraftPanel : MonoBehaviour
     {
         panel = root.Q("craft");
         title = root.Q<Label>("crTitle");
-        list = root.Q("crList");
+        list = root.Q<ScrollView>("crList");
         output = root.Q("crOut");
         recipeName = root.Q<Label>("crName");
         needs = root.Q("crNeeds");
@@ -93,6 +95,7 @@ public class CraftPanel : MonoBehaviour
         panel.style.display = DisplayStyle.Flex;
         UiLock.Take(this, Close);
         Selected = null;
+        list.scrollOffset = Vector2.zero; // a list opens from its top, not where the last one was left
         if (Listed().FirstOrDefault() is RecipeDef first) Select(first.Id);
         else Refresh();
     }
@@ -113,6 +116,7 @@ public class CraftPanel : MonoBehaviour
     public void Select(RecipeId id)
     {
         Selected = id;
+        scrollToSelected = true;
         Count = 1;
         Guide = null;
         Refresh();
@@ -224,6 +228,7 @@ public class CraftPanel : MonoBehaviour
         gold.text = Session.Gold.ToString();
         list.Clear();
         string group = null;
+        VisualElement selectedRow = null;
         foreach (var recipe in Listed())
         {
             if (!AtTrainer && recipe.Group != group)
@@ -237,11 +242,16 @@ public class CraftPanel : MonoBehaviour
             var row = new VisualElement { name = "crRow" + id };
             row.AddToClassList("cr-row");
             row.EnableInClassList("menu-item--on", id == Selected);
+            if (id == Selected) selectedRow = row;
             row.RegisterCallback<ClickEvent>(_ => Select(id));
             Child(row, "cr-name", recipe.Name).style.color = (Color)ProfessionsPanel.Tint(recipe.Level, skill);
             Child(row, "cr-note", !AtTrainer ? "" : known ? "Biliniyor" : below ? $"Ustalık {recipe.Level}" : "");
             list.Add(row);
         }
+        if (scrollToSelected && selectedRow != null)
+            // later, not now: ScrollTo needs the new rows laid out, and the scroll bar sized to them
+            list.schedule.Execute(() => { if (list.contentContainer.Contains(selectedRow)) list.ScrollTo(selectedRow); }).ExecuteLater(50);
+        scrollToSelected = false;
 
         needs.Clear();
         if (Selected is not RecipeId picked)
