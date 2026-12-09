@@ -170,7 +170,7 @@
                 <ui:Label text="Meslekler" class="menu-title" picking-mode="Ignore" />
                 <ui:VisualElement name="pfSlots" picking-mode="Ignore" />
                 <ui:VisualElement name="pfGather" class="pf-row pf-gather" picking-mode="Ignore" />
-                <ui:ScrollView name="pfRecipes" class="pf-recipes" mode="Vertical" />
+                <ui:ScrollView name="pfRecipes" class="pf-recipes" mode="Vertical" horizontal-scroller-visibility="Hidden" />
                 <ui:VisualElement name="pfConfirm" class="pf-confirm" picking-mode="Ignore">
                     <ui:Label name="pfConfirmText" class="build-note pf-confirm-text" picking-mode="Ignore" />
                     <ui:VisualElement class="pf-confirm-buttons" picking-mode="Ignore">
@@ -204,7 +204,7 @@
             <ui:VisualElement class="menu-panel">
                 <ui:Label name="crTitle" class="menu-title" picking-mode="Ignore" />
                 <ui:VisualElement class="inv-body" picking-mode="Ignore">
-                    <ui:ScrollView name="crList" class="cr-list" mode="Vertical" />
+                    <ui:ScrollView name="crList" class="cr-list" mode="Vertical" horizontal-scroller-visibility="Hidden" />
                     <ui:VisualElement class="cr-detail" picking-mode="Ignore">
                         <ui:VisualElement class="cr-head" picking-mode="Ignore">
                             <ui:VisualElement name="crOut" class="inv-slot">

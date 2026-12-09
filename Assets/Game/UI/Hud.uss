@@ -1352,8 +1352,8 @@
 
 /* v1.6: the anvil and the trainer's recipes (CraftPanel): the list left (a row hovers like a menu item; the picked one stays lit), the picked recipe right. */
 .cr-list {
-    width: 134px; /* 120px of rows and the scroll bar: with all 39 recipes known the list scrolls instead of growing the panel */
-    max-height: 160px;
+    width: 128px; /* 120px of rows and the thin scroll bar: with all 39 recipes known the list scrolls instead of growing the panel */
+    max-height: 156px; /* twelve 13px rows: the first view cuts no row in half */
     flex-shrink: 0;
     margin-right: 6px;
 }
@@ -1362,6 +1362,7 @@
     flex-direction: row;
     align-items: center;
     padding: 1px 2px;
+    overflow: hidden; /* a row never widens the list: long names are cut short (.cr-name) */
 }
 
 .cr-row:hover {
@@ -1370,17 +1371,74 @@
 
 .cr-name {
     flex-grow: 1;
+    flex-shrink: 1;
+    min-width: 0;
     margin: 0 0 0 4px;
     padding: 0;
     font-size: 9px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 
 .cr-note {
+    flex-shrink: 0;
     margin: 0;
     padding: 0;
     font-size: 8px;
     color: rgb(194, 201, 215);
+}
+
+/* The recipe lists' scroll bar (CraftPanel, ProfessionsPanel), in the pixel UI's colours like the volume sliders: a thin dark track
+   with a plum edge, a light-blue thumb, no arrow buttons, no horizontal bar. Scoped to the two lists: the skill tree's scrolls are untouched. */
+.cr-list .unity-scroller--vertical,
+.pf-recipes .unity-scroller--vertical {
+    width: 5px;
+    min-width: 5px;
+    margin-left: 3px;
+    border-width: 0;
+    background-color: rgba(0, 0, 0, 0);
+}
+
+.cr-list .unity-scroller__low-button,
+.cr-list .unity-scroller__high-button,
+.cr-list .unity-scroll-view__horizontal-scroller,
+.pf-recipes .unity-scroller__low-button,
+.pf-recipes .unity-scroller__high-button,
+.pf-recipes .unity-scroll-view__horizontal-scroller {
+    display: none;
+}
+
+.cr-list .unity-scroller--vertical .unity-scroller__slider,
+.pf-recipes .unity-scroller--vertical .unity-scroller__slider {
+    width: 5px;
+    margin: 0;
+}
+
+.cr-list .unity-scroller--vertical .unity-base-slider__tracker,
+.pf-recipes .unity-scroller--vertical .unity-base-slider__tracker {
+    width: 5px;
+    margin: 0;
+    border-width: 1px;
+    border-radius: 0;
+    border-color: rgb(67, 77, 111);
+    background-color: rgb(24, 16, 30);
+}
+
+.cr-list .unity-scroller--vertical .unity-base-slider__dragger,
+.pf-recipes .unity-scroller--vertical .unity-base-slider__dragger {
+    left: 0;
+    width: 5px;
+    margin: 0;
+    border-width: 0;
+    border-radius: 0;
+    background-color: rgb(170, 200, 255);
+}
+
+.cr-list .unity-scroller--vertical .unity-base-slider__dragger-border,
+.pf-recipes .unity-scroller--vertical .unity-base-slider__dragger-border {
+    display: none;
 }
 
 .cr-detail {

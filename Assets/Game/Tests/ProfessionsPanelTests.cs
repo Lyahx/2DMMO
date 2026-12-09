@@ -121,6 +121,7 @@ public class ProfessionsPanelTests
         var yellow = new Color32(0xF0, 0xDC, 0x50, 255);
         var green = new Color32(0x6E, 0xC8, 0x6E, 255);
         var gray = new Color32(0x96, 0x96, 0x96, 255);
+        Assert.AreEqual(ScrollerVisibility.Hidden, root.Q<ScrollView>("pfRecipes").horizontalScrollerVisibility, "the recipe list scrolls vertically only");
         var rows = root.Q("pfRecipes").Children().Select(e => (Label)e).Select(l => (l.text, l.ClassListContains("pf-recipe") ? (Color32)l.style.color.value : default)).ToArray();
         var expected = new (string, Color32)[]
         {

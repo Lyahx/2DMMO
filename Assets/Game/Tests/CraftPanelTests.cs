@@ -323,6 +323,7 @@ public class CraftPanelTests : CraftFixture
         var scroll = root.Q<ScrollView>("crList");
         Assert.IsNotNull(scroll, "crList is a ScrollView");
         Assert.AreEqual(ScrollViewMode.Vertical, scroll.mode);
+        Assert.AreEqual(ScrollerVisibility.Hidden, scroll.horizontalScrollerVisibility, "no horizontal bar: long names are cut short, never widen the list");
 
         panel.OpenAnvil(anvil);
         CollectionAssert.AreEquivalent(Recipes.All.Select(r => "crRow" + r.Id), scroll.contentContainer.Query(className: "cr-row").ToList().Select(e => e.name), "the anvil: all 39 known");
