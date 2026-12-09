@@ -268,17 +268,43 @@ public class CombatAssetsTests
         finally { Object.DestroyImmediate(go); }
     }
 
-    // v1.6.1 Task 4: the 52 floor 2/3 pieces have all four rarities, the two new ingots their Common, drawn like the copper icons.
+    // Every item from SandHelmet on has its own icon: the v1.6.1 floor 2/3 pieces and the v1.7 tailoring pieces in all
+    // four rarities, the materials (ingots, tanned leather, mirage cloth, cured fur) as Common. The bag finds a material
+    // through EquipmentArt, so that path is checked too.
     [Test]
     public void EveryNewItemHasItsIcons()
     {
-        var ingots = new[] { ItemId.IronIngot, ItemId.FrostIngot };
-        var pieces = ((ItemId[])System.Enum.GetValues(typeof(ItemId))).Where(id => id >= ItemId.SandHelmet && id <= ItemId.CrownBreaker && !ingots.Contains(id)).ToArray(); // up to CrownBreaker: the v1.7 tailoring items get their icons in Task 3
-        Assert.AreEqual(52, pieces.Length);
-        foreach (var id in pieces)
+        var ids = ((ItemId[])System.Enum.GetValues(typeof(ItemId))).Where(id => id >= ItemId.SandHelmet).ToArray();
+        var materials = ids.Where(id => Items.Get(id).Kind == ItemKind.Loot).ToArray();
+        CollectionAssert.AreEquivalent(new[] { ItemId.IronIngot, ItemId.FrostIngot, ItemId.TannedLeather, ItemId.MirageCloth, ItemId.CuredFur }, materials);
+        Assert.AreEqual(52 + 18, ids.Length - materials.Length);
+        foreach (var id in ids.Except(materials))
             foreach (ItemRarity tier in System.Enum.GetValues(typeof(ItemRarity)))
                 AssertIcon($"{id}_{tier}");
-        foreach (var id in ingots) AssertIcon($"{id}_Common");
+        foreach (var id in materials)
+        {
+            AssertIcon($"{id}_Common");
+            Assert.IsNotNull(EquipmentArt.Icon(ItemInstance.Standard(id), null), $"{id} in the bag");
+        }
+    }
+
+    // v1.7: Terzi Sırma's two idle frames and the cutting bench import like Tunç and the anvil (HD town sprites).
+    [Test]
+    public void TailorSpritesExist()
+    {
+        var smith = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Town/npc_smith_idle_0.png");
+        foreach (var name in new[] { "npc_tailor_idle_0", "npc_tailor_idle_1", "spr_tailor_bench" })
+        {
+            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/Town/{name}.png");
+            Assert.IsNotNull(sprite, name);
+            Assert.AreEqual(FilterMode.Point, sprite.texture.filterMode, name);
+            Assert.AreEqual(smith.pixelsPerUnit, sprite.pixelsPerUnit, name);
+            Assert.AreEqual(new Vector2(sprite.rect.width / 2f, 0f), sprite.pivot, name);
+        }
+        var tailor = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Town/npc_tailor_idle_0.png");
+        Assert.AreEqual(smith.rect.size, tailor.rect.size);
+        var bench = AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Town/spr_tailor_bench.png");
+        Assert.AreEqual(AssetDatabase.LoadAssetAtPath<Sprite>("Assets/Art/Town/spr_anvil.png").rect.height, bench.rect.height);
     }
 
     static void AssertIcon(string name)
