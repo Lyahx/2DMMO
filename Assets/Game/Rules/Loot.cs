@@ -95,13 +95,18 @@ namespace Game.Rules
             return dice.NextDouble() < chance ? item : null;
         }
 
-        /// <summary>Additional equipment is independent of the legacy materials and quest drops.</summary>
+        /// <summary>The floor a foe lives on, 1..3: an elite's own floor, the floor 2 and 3 species, else floor 1 (alpha wolf and the grove boss too).</summary>
+        public static int FloorOf(Foe foe) =>
+            EliteRoster.Find(foe) is { } elite ? elite.Floor == Session.Kat3 ? 3 : elite.Floor == Session.Kat2 ? 2 : 1
+            : foe switch { Foe.Scorpion or Foe.MirageWeaver => 2, Foe.Frostfang or Foe.Shardkin => 3, _ => 1 };
+
+        /// <summary>Additional equipment is independent of the legacy materials and quest drops. The table names guard pieces; the foe's floor turns each into its own floor's twin.</summary>
         public static ItemInstance? RollEquipment(Foe foe, Random dice)
         {
             var elite = EliteRoster.Find(foe);
             var row = EquipmentDrops[(int)(elite?.EquipmentPool ?? foe)];
             if (dice.NextDouble() >= (elite == null ? row.Chance : .65)) return null;
-            return RollEquipment(row.Items[dice.Next(row.Items.Length)], foe, dice);
+            return RollEquipment(Items.LootTwin(row.Items[dice.Next(row.Items.Length)], FloorOf(foe)), foe, dice);
         }
 
         /// <summary>Rolls the rarity and stats of a known equipment reward once, at its source.</summary>

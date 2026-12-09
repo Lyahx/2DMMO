@@ -86,7 +86,8 @@ namespace Game.Rules
             };
         }
 
-        /// <summary>primaryScale multiplies the rolled primary stat (rounded up); the dice are used the same either way, and 1 changes nothing.</summary>
+        /// <summary>primaryScale multiplies the rolled primary stat (rounded up); the dice are used the same either way, and 1 changes nothing.
+        /// The item's floor then scales every stat the same way (Tuning.FloorGearScale), after the dice: floor 1 is x1.</summary>
         public static ItemInstance Roll(ItemId id, ItemRarity rarity, Random dice, double primaryScale = 1)
         {
             if (dice == null) throw new ArgumentNullException(nameof(dice));
@@ -96,8 +97,9 @@ namespace Game.Rules
 
             int tier = (int)rarity;
             var primary = PrimaryOf(id);
+            double floorScale = Tuning.FloorGearScale[definition.Floor - 1];
             var values = new int[6];
-            values[(int)primary] = (int)Math.Ceiling(Primary(primary, definition.Bonus, tier, dice) * primaryScale);
+            values[(int)primary] = (int)Math.Ceiling(Primary(primary, definition.Bonus, tier, dice) * primaryScale * floorScale);
 
             // Select distinct secondary stats. The primary stays on its own roll.
             var extras = new ItemStat[values.Length - 1];
@@ -108,7 +110,7 @@ namespace Game.Rules
                 int index = dice.Next(i, extras.Length);
                 var stat = extras[index];
                 extras[index] = extras[i];
-                values[(int)stat] = Secondary(stat, tier, dice);
+                values[(int)stat] = (int)Math.Ceiling(Secondary(stat, tier, dice) * floorScale);
             }
 
             int sockets = rarity switch

@@ -35,7 +35,7 @@ public class ProfessionTests
     public void CopperItemsAppendAfterFrostCrystal()
     {
         Assert.AreEqual((int)ItemId.FrostCrystal + 1, (int)ItemId.CopperIngot);
-        Assert.AreEqual(ItemId.GroveFang, Enum.GetValues(typeof(ItemId)).Cast<ItemId>().Last());
+        Assert.AreEqual((int)ItemId.GroveFang + 1, (int)ItemId.SandHelmet, "v1.6.1 appends its floor sets right after GroveFang");
         Assert.AreEqual("Bakır külçesi", Items.Get(ItemId.CopperIngot).Name);
         Assert.AreEqual(ItemKind.Loot, Items.Get(ItemId.CopperIngot).Kind);
         var katana = Items.Get(ItemId.CopperKatana);
