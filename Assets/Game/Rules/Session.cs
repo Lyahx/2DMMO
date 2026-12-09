@@ -133,15 +133,13 @@ namespace Game.Rules
             var equipment = new List<WornItemData>();
             foreach (EquipmentSlot slot in System.Enum.GetValues(typeof(EquipmentSlot)))
                 if (Inventory.Equipped(slot) is ItemInstance item) equipment.Add(new WornItemData(slot, item));
-            return new SaveData
+            var save = new SaveData
             {
                 Level = Progression.Level, Xp = Progression.Xp, Gold = Gold, Potions = Potions.Count,
                 Build = Progression.Build.Snapshot(),
                 Exploration = Exploration.Snapshot(),
                 Gathering = GatherSkill,
                 Professions = Crafts.Main.Count == 0 ? null : Crafts.Main.Select(p => p.ToString()).ToArray(),
-                Smithing = Crafts.Skill(Profession.Smithing),
-                Tailoring = Crafts.Skill(Profession.Tailoring),
                 Recipes = Crafts.Taught.Any() ? Crafts.Taught.Select(r => r.ToString()).ToArray() : null,
                 Slots = slots, Weapon = SaveData.Name(Inventory.Weapon), Armor = SaveData.Name(Inventory.Armor), Equipment = equipment.ToArray(),
                 Quest = Quests.Index, QuestAccepted = Quests.Accepted, Slimes = Quests.Slimes,
@@ -152,6 +150,9 @@ namespace Game.Rules
                 PendingBossSword = _pendingBossSword is ItemInstance bossSword ? new ItemRollData(bossSword) : null,
                 PendingChestSword = _pendingChestSword is ItemInstance chestSword ? new ItemRollData(chestSword) : null,
             };
+            foreach (Profession profession in System.Enum.GetValues(typeof(Profession)))
+                save.SetSkill(profession, Crafts.Skill(profession));
+            return save;
         }
 
         /// <summary>Takes data SaveSlots.Read returned Ok. Leaves Slot alone: whoever loads picks it.</summary>

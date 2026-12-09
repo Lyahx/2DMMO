@@ -35,7 +35,7 @@ namespace Game.Rules
             var definition = Items.Get(id);
             return new ItemInstance(id, ItemRarity.Common,
                 attack: definition.Kind == ItemKind.Weapon ? definition.Bonus : 0,
-                maxHp: definition.Slot == EquipmentSlot.Chest ? definition.Bonus : 0);
+                maxHp: definition.Slot == EquipmentSlot.Chest && EquipmentRoll.PrimaryOf(id) == ItemStat.MaxHp ? definition.Bonus : 0); // a leather chest's Bonus is not max HP
         }
 
         public int Get(ItemStat stat) => stat switch

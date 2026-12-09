@@ -266,7 +266,32 @@ public class TailoringTests
         Assert.AreEqual(2, Session.Inventory.Count(ItemId.ForestHeart), "nothing was spent");
     }
 
+    // Final review fix: the bench previews a leather chest with the stats it is crafted with, not the copper twin's "+8 can".
+    [Test]
+    public void LeatherChestPreviewHasNoMaxHp()
+    {
+        foreach (var id in new[] { ItemId.HideChest, ItemId.SilkChest, ItemId.FurChest, ItemId.SnowVest })
+            Assert.AreEqual(0, ItemInstance.Standard(id).MaxHp, id.ToString());
+        Assert.AreEqual(8, ItemInstance.Standard(ItemId.CopperChest).MaxHp);
+    }
+
     // ---- Master recipes ----
+    // Final review fix: every profession has a master-table row for each floor (a missing row would never drop anything).
+    [Test]
+    public void EveryProfessionHasAMasterRecipeOnEveryFloor()
+    {
+        foreach (Profession profession in Enum.GetValues(typeof(Profession)))
+            foreach (var elite in new[] { Foe.Rootbreaker, Foe.Glasshorn, Foe.Glaciermaw })
+            {
+                Session.Reset();
+                Hold(profession, 1);
+                var dropped = Crafting.RollMasterRecipes(elite, new Dice(0));
+                Assert.AreEqual(1, dropped.Count, $"{profession} {elite}");
+                Assert.IsTrue(Recipes.Get(dropped[0]).Master);
+                Assert.AreEqual(profession, Recipes.Get(dropped[0]).Profession);
+            }
+    }
+
     [Test]
     public void MasterRecipesOnlyForHeldProfessions()
     {

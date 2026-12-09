@@ -148,11 +148,28 @@ namespace Game.Rules
             return TryReadCharacter(out _, out _) && MapExploration.IsValid(Exploration) && TryReadFloorRewards(out _, out _);
         }
 
+        /// <summary>The skill field of a profession. A new profession needs its case here, in SetSkill and in the field list; the round-trip test catches a miss.</summary>
+        public int SkillOf(Profession p) => p switch
+        {
+            Profession.Smithing => Smithing,
+            Profession.Tailoring => Tailoring,
+            _ => throw new ArgumentOutOfRangeException(nameof(p), p, "no save field for this profession"),
+        };
+
+        public void SetSkill(Profession p, int skill)
+        {
+            switch (p)
+            {
+                case Profession.Smithing: Smithing = skill; break;
+                case Profession.Tailoring: Tailoring = skill; break;
+                default: throw new ArgumentOutOfRangeException(nameof(p), p, "no save field for this profession");
+            }
+        }
+
         /// <summary>Each profession has its own skill field (named like it); a held profession needs a skill, a missing one needs none.</summary>
         internal bool TryReadCrafts(out ProfessionBook book)
         {
             book = new ProfessionBook();
-            int SkillOf(Profession p) => p == Profession.Smithing ? Smithing : Tailoring;
             foreach (Profession profession in Enum.GetValues(typeof(Profession)))
                 if (SkillOf(profession) < 0 || SkillOf(profession) > Tuning.ProfessionSkillMax) return false;
             foreach (var name in Professions ?? Array.Empty<string>())

@@ -32,6 +32,32 @@ public class ProfessionTests
             Assert.IsNotNull(typeof(SaveData).GetField(profession.ToString()), $"{profession}: extend SaveData/TryReadCrafts/ToSave");
     }
 
+    // Final review fix: every profession's skill survives ToSave -> Write -> Read -> Load, so a missed SkillOf/SetSkill/field fails here, not in a player's save.
+    [Test]
+    public void EveryProfessionsSkillRoundTripsThroughTheSave()
+    {
+        int step = 0;
+        foreach (Profession profession in Enum.GetValues(typeof(Profession)))
+        {
+            Session.Reset();
+            Session.Scene = Session.Kasaba;
+            Assert.AreEqual(LearnResult.Ok, Session.Crafts.Learn(profession));
+            int skill = 10 + 7 * step++;
+            Session.Crafts.AddSkill(profession, skill - 1);
+            var save = Session.ToSave(57);
+            Assert.AreEqual(skill, save.SkillOf(profession), $"{profession}: ToSave");
+            var slots = new SaveSlots(_dir);
+            slots.Write(1, save);
+            Session.Reset();
+            Assert.AreEqual(SlotState.Ok, slots.Read(1, out var data), profession.ToString());
+            Session.Load(data);
+            CollectionAssert.AreEqual(new[] { profession }, Session.Crafts.Main, profession.ToString());
+            Assert.AreEqual(skill, Session.Crafts.Skill(profession), profession.ToString());
+        }
+        Assert.Throws<ArgumentOutOfRangeException>(() => new SaveData().SkillOf((Profession)99));
+        Assert.Throws<ArgumentOutOfRangeException>(() => new SaveData().SetSkill((Profession)99, 1));
+    }
+
     [Test]
     public void CopperItemsAppendAfterFrostCrystal()
     {
