@@ -267,4 +267,26 @@ public class CombatAssetsTests
         }
         finally { Object.DestroyImmediate(go); }
     }
+
+    // v1.6.1 Task 4: the 52 floor 2/3 pieces have all four rarities, the two new ingots their Common, drawn like the copper icons.
+    [Test]
+    public void EveryNewItemHasItsIcons()
+    {
+        var ingots = new[] { ItemId.IronIngot, ItemId.FrostIngot };
+        var pieces = ((ItemId[])System.Enum.GetValues(typeof(ItemId))).Where(id => id >= ItemId.SandHelmet && !ingots.Contains(id)).ToArray();
+        Assert.AreEqual(52, pieces.Length);
+        foreach (var id in pieces)
+            foreach (ItemRarity tier in System.Enum.GetValues(typeof(ItemRarity)))
+                AssertIcon($"{id}_{tier}");
+        foreach (var id in ingots) AssertIcon($"{id}_Common");
+    }
+
+    static void AssertIcon(string name)
+    {
+        var sprite = Resources.Load<Sprite>("Equipment/Icons/" + name);
+        Assert.IsNotNull(sprite, name);
+        Assert.AreEqual(FilterMode.Point, sprite.texture.filterMode, name);
+        Assert.AreEqual(64f, sprite.pixelsPerUnit, name);
+        Assert.AreEqual(sprite.rect.size / 2f, sprite.pivot, name);
+    }
 }

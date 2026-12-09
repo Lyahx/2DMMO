@@ -183,6 +183,36 @@ public class HeroEquipmentVisualTests
         Assert.AreEqual(Worn(guard), Worn(copper));
     }
 
+    // v1.6.1 Task 4: the loot sets and the Iron / Frost craft sets are drawn as their twin (loot: the guard piece, craft: the copper piece's look).
+    [TestCase(ItemId.SandChest, ItemId.GuardChest)]
+    [TestCase(ItemId.RimeChest, ItemId.GuardChest)]
+    [TestCase(ItemId.SandHelmet, ItemId.GuardHelmet)]
+    [TestCase(ItemId.SandKatana, ItemId.GuardKatana)]
+    [TestCase(ItemId.FrostKatana, ItemId.GuardKatana)]
+    [TestCase(ItemId.IronKatana, ItemId.GuardKatana)]
+    [TestCase(ItemId.MirageCutter, ItemId.GuardKatana)]
+    [TestCase(ItemId.CrownBreaker, ItemId.GuardGreatsword)]
+    [TestCase(ItemId.SandGreatsword, ItemId.GuardGreatsword)]
+    [TestCase(ItemId.RimeRapier, ItemId.GuardRapier)]
+    [TestCase(ItemId.SandDagger, ItemId.GuardDagger)]
+    [TestCase(ItemId.FrostShield, ItemId.GuardShield)]
+    [TestCase(ItemId.IronChest, ItemId.GuardChest)]
+    [TestCase(ItemId.FrostHelmet, ItemId.GuardHelmet)]
+    [TestCase(ItemId.ForgedIronSword, ItemId.SteelSword)]
+    [TestCase(ItemId.SandSword, ItemId.IronSword)]
+    public void CraftedAndLootWearTheGuardLook(ItemId piece, ItemId twin)
+    {
+        var appearance = typeof(HeroAnimator).Assembly.GetType("HeroEquipmentVisual", true)
+            .GetMethod("Appearance", BindingFlags.Static | BindingFlags.NonPublic);
+        object Worn(ItemId id)
+        {
+            Session.Reset();
+            Equip(id, ItemRarity.Rare);
+            return appearance.Invoke(null, new object[] { Session.Inventory });
+        }
+        Assert.AreEqual(Worn(twin), Worn(piece));
+    }
+
     static HeroAnimator MakeAnimator(bool isHero)
     {
         var go = new GameObject(isHero ? "EquipmentTestHero" : "EquipmentTestFake");
