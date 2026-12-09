@@ -1307,6 +1307,12 @@
     margin-top: 2px;
 }
 
+.pf-profession {
+    margin-top: 4px;
+    color: rgb(255, 214, 120); /* the skill bar's gold: one profession's block starts here */
+    font-size: 9px;
+}
+
 .pf-recipe {
     margin: 0 0 0 4px;
     padding: 0;

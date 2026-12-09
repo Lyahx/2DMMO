@@ -9,19 +9,19 @@ using UnityEngine.InputSystem;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
-// v1.6 Task 5: the hero, the HUD with its anvil panel, and an anvil beside him; HeroCraftTests works on the same set.
+// v1.6 Task 5: the hero, the HUD with its craft panel, and an anvil beside him (v1.7: and a cutting bench on his other side); HeroCraftTests works on the same set.
 // EditMode: UiLock's clock is stepped by hand (frame), HeroCraft is ticked by hand.
 public abstract class CraftFixture
 {
     const string UxmlPath = "Assets/Game/UI/Hud.uxml";
     protected static readonly Vector3 Home = new Vector3(-720f, 0f, 720f); // away from anything an open scene has at the origin
 
-    GameObject heroGo, hudGo, anvilGo;
+    GameObject heroGo, hudGo, anvilGo, benchGo;
     protected HeroCombat combat;
     protected HeroCraft craft;
     protected Hud hud;
     protected CraftPanel panel;
-    protected Anvil anvil;
+    protected CraftStation anvil, bench;
     protected VisualElement root;
     protected int frame;
 
@@ -50,13 +50,19 @@ public abstract class CraftFixture
 
         anvilGo = new GameObject("CraftTestAnvil");
         anvilGo.transform.position = Home + new Vector3(0.8f, 0f, 0f);
-        anvil = anvilGo.AddComponent<Anvil>();
+        anvil = anvilGo.AddComponent<CraftStation>();
+        anvil.profession = Profession.Smithing;
+
+        benchGo = new GameObject("CraftTestBench");
+        benchGo.transform.position = Home + new Vector3(-0.8f, 0f, 0f);
+        bench = benchGo.AddComponent<CraftStation>();
+        bench.profession = Profession.Tailoring;
     }
 
     [TearDown]
     public void Clean()
     {
-        foreach (var go in new[] { heroGo, hudGo, anvilGo }) if (go != null) Object.DestroyImmediate(go);
+        foreach (var go in new[] { heroGo, hudGo, anvilGo, benchGo }) if (go != null) Object.DestroyImmediate(go);
         HeroCraft.Dice = new System.Random();
         UiLock.Frame = () => Time.frameCount;
         Travel.NewRun(); // Session and UiLock back to nothing
@@ -75,6 +81,12 @@ public abstract class CraftFixture
     {
         Assert.AreEqual(LearnResult.Ok, Session.Crafts.Learn(Profession.Smithing));
         Session.Crafts.AddSkill(Profession.Smithing, skill - 1);
+    }
+
+    protected static void Tailor(int skill)
+    {
+        Assert.AreEqual(LearnResult.Ok, Session.Crafts.Learn(Profession.Tailoring));
+        Session.Crafts.AddSkill(Profession.Tailoring, skill - 1);
     }
 
     protected static void Give(ItemId id, int count) => Assert.IsTrue(Session.Inventory.TryAdd(id, count));
@@ -126,7 +138,7 @@ public class CraftPanelTests : CraftFixture
         Smith(35);
         Session.Crafts.Teach(RecipeId.CopperGloves);
         Session.Crafts.Teach(RecipeId.GroveFang);
-        panel.OpenAnvil(anvil);
+        panel.OpenStation(anvil);
         var expected = new (string, Color32)[]
         {
             ("Bakır", default),
@@ -154,7 +166,7 @@ public class CraftPanelTests : CraftFixture
     {
         Smith(1);
         Session.Crafts.Teach(RecipeId.CopperHelmet); // level 12: known, not makeable yet
-        panel.OpenAnvil(anvil);
+        panel.OpenStation(anvil);
         var make = root.Q<Button>("crMake");
 
         panel.Select(RecipeId.CopperDagger);
@@ -182,7 +194,7 @@ public class CraftPanelTests : CraftFixture
         Assert.IsFalse(make.enabledSelf);
         Assert.AreEqual("Envanter dolu", Text("crReason"));
         Assert.AreEqual(CraftResult.InventoryFull, panel.Make());
-        Assert.IsNull(craft.Anvil, "no work started");
+        Assert.IsNull(craft.Station, "no work started");
         Assert.AreEqual(3, Session.Inventory.Count(ItemId.CopperIngot));
     }
 
@@ -194,7 +206,7 @@ public class CraftPanelTests : CraftFixture
         Give(ItemId.AlphaMane, 1);
         Give(ItemId.RootCore, 2);
         Give(ItemId.ForestHeart, 1);
-        panel.OpenAnvil(anvil);
+        panel.OpenStation(anvil);
         panel.Select(RecipeId.CopperDagger);
         Assert.IsNull(panel.Guide);
         Assert.IsTrue(Shown(root.Q("crGuideRow")));
@@ -229,7 +241,7 @@ public class CraftPanelTests : CraftFixture
         Session.Crafts.Teach(RecipeId.CopperKatana);
         Give(ItemId.AlphaMane, 1);
         Give(ItemId.ForestHeart, 2);
-        panel.OpenAnvil(anvil);
+        panel.OpenStation(anvil);
         panel.Select(RecipeId.GroveFang);
         panel.NextGuide();
         Assert.AreEqual(ItemId.AlphaMane, panel.Guide);
@@ -247,7 +259,7 @@ public class CraftPanelTests : CraftFixture
     {
         Smith(5);
         Session.Crafts.Teach(RecipeId.GroveFang);
-        panel.OpenAnvil(anvil);
+        panel.OpenStation(anvil);
         Assert.AreEqual(Gray, (Color32)Row(RecipeId.GroveFang).Q<Label>(className: "cr-name").style.color.value);
         Assert.AreEqual(Orange, (Color32)Row(RecipeId.CopperDagger).Q<Label>(className: "cr-name").style.color.value);
         Assert.IsFalse(Shown(root.Q("crGoldRow")), "no gold at the anvil");
@@ -258,7 +270,7 @@ public class CraftPanelTests : CraftFixture
     {
         Smith(1);
         Give(ItemId.CopperOre, 7);
-        panel.OpenAnvil(anvil);
+        panel.OpenStation(anvil);
         panel.Select(RecipeId.CopperIngot);
         Assert.IsTrue(Shown(root.Q("crCountRow")));
         Assert.AreEqual(1, panel.Count);
@@ -285,7 +297,7 @@ public class CraftPanelTests : CraftFixture
         Smith(35);
         Give(ItemId.CopperOre, 10);
         Give(ItemId.IronOre, 4);
-        panel.OpenAnvil(anvil);
+        panel.OpenStation(anvil);
         panel.Select(RecipeId.IronIngot);
         for (int i = 0; i < 5; i++) panel.Step(1);
         Assert.AreEqual(2, panel.Count, "4 iron ore smelt 2 ingots");
@@ -298,7 +310,7 @@ public class CraftPanelTests : CraftFixture
     {
         Smith(100);
         foreach (var recipe in Recipes.All) Session.Crafts.Teach(recipe.Id);
-        panel.OpenAnvil(anvil);
+        panel.OpenStation(anvil);
         var children = root.Q("crList").Children().ToList();
         CollectionAssert.AreEqual(new[] { "Bakır", "Demir", "Ayaz", "Usta" }, children.OfType<Label>().Select(l => l.text));
         string heading = null;
@@ -325,14 +337,14 @@ public class CraftPanelTests : CraftFixture
         Assert.AreEqual(ScrollViewMode.Vertical, scroll.mode);
         Assert.AreEqual(ScrollerVisibility.Hidden, scroll.horizontalScrollerVisibility, "no horizontal bar: long names are cut short, never widen the list");
 
-        panel.OpenAnvil(anvil);
+        panel.OpenStation(anvil);
         CollectionAssert.AreEquivalent(Recipes.All.Where(r => r.Profession == Profession.Smithing).Select(r => "crRow" + r.Id), scroll.contentContainer.Query(className: "cr-row").ToList().Select(e => e.name), "the anvil: all 39 known (the tailor's are for the bench)");
         scroll.scrollOffset = new Vector2(0f, 80f); // the sticks-without-layout trick of the skill tree test
         panel.Close();
         frame++;
 
-        panel.OpenTrainer();
-        var sold = Recipes.All.Where(r => r.Price != null).Select(r => "crRow" + r.Id);
+        panel.OpenTrainer(Profession.Smithing);
+        var sold = Recipes.All.Where(r => r.Profession == Profession.Smithing && r.Price != null).Select(r => "crRow" + r.Id);
         CollectionAssert.AreEquivalent(sold, scroll.contentContainer.Query(className: "cr-row").ToList().Select(e => e.name), "the trainer: everything he sells");
         Assert.AreEqual(Vector2.zero, scroll.scrollOffset, "opened from the top");
     }
@@ -342,7 +354,7 @@ public class CraftPanelTests : CraftFixture
     {
         Smith(40);
         Session.AddGold(200); // enough for the helmet (75) after the dagger (60): only the skill stands in the way
-        panel.OpenTrainer();
+        panel.OpenTrainer(Profession.Smithing);
         panel.Select(RecipeId.IronDagger); // level 36
         Assert.AreEqual("Öğren (60 altın)", Text("crMake"));
         Assert.AreEqual(LearnResult.Ok, panel.Learn());
@@ -360,11 +372,11 @@ public class CraftPanelTests : CraftFixture
     {
         Smith(10);
         Session.AddGold(15);
-        panel.OpenTrainer();
+        panel.OpenTrainer(Profession.Smithing);
         Assert.IsTrue(panel.IsOpen);
         Assert.IsTrue(Shown(root.Q("crGoldRow")), "the trainer shows the gold");
         Assert.AreEqual("15", Text("crGold"));
-        var sold = Recipes.All.Where(r => r.Price != null).OrderBy(r => r.Level).ToArray();
+        var sold = Recipes.All.Where(r => r.Profession == Profession.Smithing && r.Price != null).OrderBy(r => r.Level).ToArray();
         CollectionAssert.AreEqual(sold.Select(r => "crRow" + r.Id), root.Q("crList").Children().Select(e => e.name));
         string Note(RecipeId id) => Row(id).Q<Label>(className: "cr-note").text;
         Assert.AreEqual("Ustalık 12", Note(RecipeId.CopperHelmet));
@@ -417,15 +429,119 @@ public class CraftPanelTests : CraftFixture
             }
         }
     }
+    // ---- v1.7 Task 4: the tailor's bench and Sırma (a hero with both professions sees each station's and each trainer's own recipes) ----
+
+    string[] RowIds() => root.Q("crList").Children().Where(e => e is not Label).Select(e => e.name).ToArray();
+
+    [Test]
+    public void StationListsOnlyItsProfession()
+    {
+        Smith(1);
+        Tailor(1);
+        panel.OpenStation(anvil);
+        Assert.AreEqual("Örs", Text("crTitle"));
+        CollectionAssert.Contains(RowIds(), "crRow" + RecipeId.CopperIngot);
+        CollectionAssert.DoesNotContain(RowIds(), "crRow" + RecipeId.TannedLeather, "no leather at the anvil");
+        CollectionAssert.AreEqual(new[] { "Bakır", "Bakır külçesi", "Bakır hançer" }, ListRows().Select(r => r.Item1), "only the smith's known ones");
+        panel.Close();
+        frame++;
+
+        panel.OpenStation(bench);
+        Assert.AreEqual("Tezgah", Text("crTitle"));
+        CollectionAssert.Contains(RowIds(), "crRow" + RecipeId.TannedLeather);
+        CollectionAssert.DoesNotContain(RowIds(), "crRow" + RecipeId.CopperIngot, "no copper at the bench");
+        CollectionAssert.AreEqual(new[] { "Deri", "Tabaklanmış deri", "Deri eldiven" }, ListRows().Select(r => r.Item1), "only the tailor's known ones");
+        Assert.AreEqual(RecipeId.TannedLeather, panel.Selected);
+        Assert.IsTrue(Shown(root.Q("crCountRow")), "leather is a batch like an ingot");
+    }
+
+    [Test]
+    public void TrainerSellsOnlyItsProfession()
+    {
+        Smith(100);
+        Tailor(100);
+        Session.AddGold(1000);
+        panel.OpenTrainer(Profession.Smithing);
+        Assert.AreEqual("Tarifler", Text("crTitle"));
+        CollectionAssert.AreEquivalent(Recipes.All.Where(r => r.Profession == Profession.Smithing && r.Price != null).Select(r => "crRow" + r.Id), RowIds(), "Tunç sells the smith's");
+        panel.Close();
+        frame++;
+
+        panel.OpenTrainer(Profession.Tailoring);
+        Assert.AreEqual("Tarifler", Text("crTitle"));
+        CollectionAssert.AreEquivalent(Recipes.All.Where(r => r.Profession == Profession.Tailoring && r.Price != null).Select(r => "crRow" + r.Id), RowIds(), "Sırma sells the tailor's");
+        panel.Select(RecipeId.HideBoots);
+        Assert.AreEqual("Öğren (20 altın)", Text("crMake"));
+        Assert.AreEqual(LearnResult.Ok, panel.Learn());
+        Assert.AreEqual(980, Session.Gold);
+        Assert.IsTrue(Session.Crafts.Knows(RecipeId.HideBoots));
+        Assert.AreEqual(LearnResult.AlreadyKnown, panel.Learn());
+    }
+
+    [Test]
+    public void StationRefusesWithoutProfession()
+    {
+        bench.Interact(combat);
+        Assert.AreEqual("Önce Terzi Sırma'dan Terziliği öğren", hud.Warning);
+        Assert.IsFalse(panel.IsOpen);
+        Assert.IsFalse(UiLock.Taken);
+
+        Smith(1); // the smith's profession does not open the bench, and Tailoring does not open the anvil
+        bench.Interact(combat);
+        Assert.IsFalse(panel.IsOpen);
+        Tailor(1);
+        bench.Interact(combat);
+        Assert.IsTrue(panel.IsOpen);
+        Assert.AreEqual("Tezgah", Text("crTitle"));
+        panel.Close();
+        frame++;
+
+        // Review focus 4: a dropped profession closes the bench again, its taught recipes stay, learning again starts from 1
+        Session.Crafts.Teach(RecipeId.HideBoots);
+        Session.Crafts.Drop(Profession.Tailoring);
+        hud.Warn("-"); // so the next text is the bench's own
+        bench.Interact(combat);
+        Assert.AreEqual("Önce Terzi Sırma'dan Terziliği öğren", hud.Warning);
+        Assert.IsFalse(panel.IsOpen);
+        CollectionAssert.Contains(Session.Crafts.Taught, RecipeId.HideBoots);
+        Assert.AreEqual(LearnResult.Ok, Session.Crafts.Learn(Profession.Tailoring));
+        Assert.AreEqual(1, Session.Crafts.Skill(Profession.Tailoring));
+    }
+
+    [Test]
+    public void SirmaTeachesTailoringThenOpensHerTrainer()
+    {
+        var box = Talk(out var sirma, Profession.Tailoring);
+        try
+        {
+            CollectionAssert.AreEqual(new[] { "Terziliği öğren", "Hoşça kal" }, Choices());
+            box.Pick(0);
+            Assert.IsTrue(Session.Crafts.Has(Profession.Tailoring));
+            Assert.IsFalse(Session.Crafts.Has(Profession.Smithing), "only hers");
+            Assert.AreEqual(1, Session.Crafts.Skill(Profession.Tailoring));
+            Assert.AreEqual("Artık terzisin. Tezgah hemen yanımda; K ile mesleklerine bakabilirsin.", root.Q<Label>("dialogText").text);
+            box.Next(); // closes it
+
+            sirma.Interact(combat);
+            box.Next();
+            CollectionAssert.AreEqual(new[] { "Tarifler", "Hoşça kal" }, Choices());
+            box.Pick(0);
+            Assert.IsTrue(panel.IsOpen);
+            Assert.IsTrue(RowIds().All(id => Recipes.All.Single(r => "crRow" + r.Id == id).Profession == Profession.Tailoring), "her recipes only");
+        }
+        finally { Object.DestroyImmediate(sirma.gameObject); }
+    }
+
     // ---- v1.6 Task 6: Demirci Tunç (the builder gives him his lines; DialogTests covers the box itself) ----
 
-    DialogBox Talk(out Npc smith)
+    DialogBox Talk(out Npc smith, Profession profession = Profession.Smithing)
     {
         var box = hud.gameObject.AddComponent<DialogBox>();
         box.Attach(root);
         smith = new GameObject("CraftTestSmith").AddComponent<Npc>();
-        smith.role = NpcRole.Smith;
-        smith.displayName = "Demirci Tunç";
+        smith.role = NpcRole.Trainer;
+        smith.profession = profession;
+        smith.displayName = profession == Profession.Tailoring ? "Terzi Sırma" : "Demirci Tunç";
         smith.lines = new[] { "Bir", "İki" };
         smith.Interact(combat);
         box.Next();

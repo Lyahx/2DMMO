@@ -3,8 +3,8 @@ using Game.Rules;
 using UnityEngine;
 
 /// <summary>Talker: says its lines. Shopkeeper: its lines, then "Dükkân" opens the ShopPanel. QuestGiver: Yaşar's quest talk (QuestText).
-/// Smith: its lines, then "Demirciliği öğren" (no profession yet) or "Tarifler" (the CraftPanel's trainer mode).</summary>
-public enum NpcRole { Talker, Shopkeeper, QuestGiver, Smith }
+/// Trainer (the smith Tunç, the tailor Sırma; `profession` says which): its lines, then "Demirciliği öğren" / "Terziliği öğren" (no profession yet) or "Tarifler" (the CraftPanel's trainer mode).</summary>
+public enum NpcRole { Talker, Shopkeeper, QuestGiver, Trainer }
 
 // A townsperson (the shopkeeper, the guard): idles on two frames, E opens the HUD's dialog box with their name and lines
 // (the scene builder fills both, a quest giver's come from QuestText). Needs a solid collider for HeroInteract (a small box at the feet).
@@ -14,11 +14,10 @@ public class Npc : Interactable
     const float Fps = 2f;
     const float HintHeight = 1.9f; // over the 40 px (1.67 u) sprite
     static readonly string[] ShopChoices = { "Dükkân", QuestText.Bye };
-    static readonly string[] LearnChoices = { "Demirciliği öğren", QuestText.Bye };
-    static readonly string[] TrainerChoices = { "Tarifler", QuestText.Bye };
     static readonly string RespecChoice = $"Puanları sıfırla · {Tuning.RespecPrice} altın";
 
     public NpcRole role;
+    public Profession profession; // a Trainer's
     public string displayName;
     public string[] lines;
     public Sprite[] frames; // *_idle_0..1
@@ -58,21 +57,23 @@ public class Npc : Interactable
                     else if (choices[i] == RespecChoice) ConfirmRespec(box, hero);
                 });
                 break;
-            case NpcRole.Smith:
-                bool smith = Session.Crafts.Has(Profession.Smithing);
-                box.Open(displayName, lines, smith ? TrainerChoices : LearnChoices, i =>
+            case NpcRole.Trainer:
+                bool taught = Session.Crafts.Has(profession), tailor = profession == Profession.Tailoring;
+                var options = new[] { taught ? "Tarifler" : tailor ? "Terziliği öğren" : "Demirciliği öğren", QuestText.Bye };
+                box.Open(displayName, lines, options, i =>
                 {
                     if (i != 0) return;
-                    if (smith)
+                    if (taught)
                     {
                         var panel = FindAnyObjectByType<CraftPanel>();
-                        if (panel != null) panel.OpenTrainer();
+                        if (panel != null) panel.OpenTrainer(profession);
                         return;
                     }
-                    bool learned = Trainer.Learn(Profession.Smithing) == LearnResult.Ok;
+                    bool learned = Trainer.Learn(profession) == LearnResult.Ok;
                     if (learned) SaveGame.Save();
                     box.Open(displayName, new[] { learned
-                        ? "Artık demircisin. Örs hemen yanımda; K ile mesleklerine bakabilirsin."
+                        ? tailor ? "Artık terzisin. Tezgah hemen yanımda; K ile mesleklerine bakabilirsin."
+                                 : "Artık demircisin. Örs hemen yanımda; K ile mesleklerine bakabilirsin."
                         : "Önce bir mesleği bırakman gerek." });
                 });
                 break;

@@ -1,8 +1,8 @@
 using Game.Rules;
 using UnityEngine;
 
-// "Üret" (CraftPanel.Make): the hero works at the anvil for Tuning.CraftSeconds (an ingot batch: SmeltSecondsEach per ingot) with
-// the HUD's bar over it, a hammer swing, AnvilHit and a spark on the anvil every BeatSeconds. Stepping MoveLimit away, an attack,
+// "Üret" (CraftPanel.Make): the hero works at the station for Tuning.CraftSeconds (an ingot batch: SmeltSecondsEach per ingot) with
+// the HUD's bar over it, a swing and every BeatSeconds a beat: AnvilHit and a spark at the anvil, Stitch (no spark) at the cutting bench. Stepping MoveLimit away, an attack,
 // a roll, a panel, a hit (HeroCombat.TakeHit) or death cancels it with nothing spent. At the end Crafting.Craft decides (it checks
 // again, so a bag that filled meanwhile spends nothing), the HUD says what came of it, and a made or failed craft saves.
 [RequireComponent(typeof(HeroCombat))]
@@ -13,7 +13,7 @@ public class HeroCraft : MonoBehaviour
     /// <summary>Rolls failure, rarity, the item and the skill gain. Tests swap in fixed dice.</summary>
     public static System.Random Dice = new System.Random();
 
-    public Anvil Anvil { get; private set; }
+    public CraftStation Station { get; private set; }
     public float Progress01 { get; private set; }
 
     RecipeId recipe;
@@ -26,9 +26,9 @@ public class HeroCraft : MonoBehaviour
 
     void Update() => Tick(Time.deltaTime);
 
-    public void Begin(Anvil anvil, RecipeId recipe, int count, ItemId? guide)
+    public void Begin(CraftStation station, RecipeId recipe, int count, ItemId? guide)
     {
-        Anvil = anvil;
+        Station = station;
         this.recipe = recipe;
         this.count = count;
         this.guide = guide;
@@ -40,7 +40,7 @@ public class HeroCraft : MonoBehaviour
 
     public void Tick(float dt)
     {
-        if (Anvil == null) return;
+        if (Station == null) return;
         var moved = transform.position - start;
         moved.y = 0f;
         // UiLock.Taken rather than CanAct: the panel whose "Üret" started the work let go this very frame
@@ -57,7 +57,7 @@ public class HeroCraft : MonoBehaviour
 
     public void Cancel()
     {
-        Anvil = null;
+        Station = null;
         Progress01 = 0f;
     }
 
@@ -66,8 +66,13 @@ public class HeroCraft : MonoBehaviour
         nextBeat += BeatSeconds;
         var animator = GetComponent<HeroAnimator>();
         if (animator != null) animator.PlayClip("swing", BeatSeconds);
+        if (Station.profession == Profession.Tailoring)
+        {
+            SfxPlayer.Play(SfxId.Stitch); // scissors and thread: no sparks
+            return;
+        }
         SfxPlayer.Play(SfxId.AnvilHit);
-        if (TryGetComponent(out HitFx fx) && fx.Sprites != null) fx.Spark(Anvil.transform.position + Vector3.up * SparkHeight);
+        if (TryGetComponent(out HitFx fx) && fx.Sprites != null) fx.Spark(Station.transform.position + Vector3.up * SparkHeight);
     }
 
     void Finish()

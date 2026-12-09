@@ -83,7 +83,7 @@ public class KasabaSceneTests
         Assert.IsTrue(map.All(r => r.Length == width), "every row is as wide as the first");
         Assert.IsTrue(map[0].All(ch => ch == '#'), "north row is wall");
         int Count(char ch) => map.Sum(r => r.Count(c => c == ch));
-        foreach (var single in "HXGsqSQkm") Assert.AreEqual(1, Count(single), $"one '{single}'");
+        foreach (var single in "HXGsqSQkmyz") Assert.AreEqual(1, Count(single), $"one '{single}'");
         Assert.AreEqual(2, Count('T'), "two corner towers");
         foreach (char house in "ABCDEF") Assert.AreEqual(2, Count(house), $"two houses of type {house}");
         var (minX, maxX, minZ, maxZ) = Inner();
@@ -311,7 +311,7 @@ public class KasabaSceneTests
         var start = Root("HeroStart").transform.position;
         // Task 7: Bora's own lines lead to the shop; Yaşar's come from the quests (QuestText), none of his own
         foreach (var (name, shown, art, role, min, max) in new[] { ("Npc_Shop", "Tüccar Bora", "npc_shop", NpcRole.Shopkeeper, 2, 3), ("Npc_Quest", "Muhafız Yaşar", "npc_quest", NpcRole.QuestGiver, 0, 0),
-            ("Npc_Smith", "Demirci Tunç", "npc_smith", NpcRole.Smith, 2, 2) })
+            ("Npc_Smith", "Demirci Tunç", "npc_smith", NpcRole.Trainer, 2, 2), ("Npc_Tailor", "Terzi Sırma", "npc_tailor", NpcRole.Trainer, 2, 2) })
         {
             var npc = Find(name).GetComponent<Npc>();
             Assert.IsNotNull(npc, $"{name} talks");
@@ -342,7 +342,7 @@ public class KasabaSceneTests
     {
         var hero = Root("Hero");
         var cc = hero.GetComponent<CharacterController>();
-        foreach (var name in new[] { "Npc_Shop", "Npc_Quest", "Npc_Smith" })
+        foreach (var name in new[] { "Npc_Shop", "Npc_Quest", "Npc_Smith", "Npc_Tailor" })
         {
             var npc = Find(name);
             hero.transform.position = npc.position + Vector3.back * 2f;
@@ -362,7 +362,7 @@ public class KasabaSceneTests
         CollectionAssert.AreEqual(new[] { "Ateş, çekiç, sabır. Ben Tunç, kasabanın demircisiyim.", "Bakırı eritip külçe yapmadan iş başlamaz." },
             smith.GetComponent<Npc>().lines);
         var anvil = Find("Anvil");
-        Assert.IsNotNull(anvil.GetComponent<Anvil>());
+        Assert.AreEqual(Profession.Smithing, anvil.GetComponent<CraftStation>().profession);
         Assert.AreEqual("spr_anvil", anvil.GetComponent<SpriteRenderer>().sprite.name);
         Assert.IsTrue(anvil.GetComponents<Collider>().Any(c => !c.isTrigger), "the anvil is solid");
         Assert.That(Vector3.Distance(anvil.position, smith.position), Is.LessThanOrEqualTo(KasabaSceneBuilder.Cell + 0.01f), "side by side");
@@ -380,7 +380,40 @@ public class KasabaSceneTests
         hero.transform.position = anvil.position + Vector3.back * 2f;
         Physics.SyncTransforms();
         hero.GetComponent<CharacterController>().Move(Vector3.forward * 2f);
-        Assert.AreSame(anvil.GetComponent<Anvil>(), hero.GetComponent<HeroInteract>().Nearest(), "E reaches the anvil");
+        Assert.AreSame(anvil.GetComponent<CraftStation>(), hero.GetComponent<HeroInteract>().Nearest(), "E reaches the anvil");
+    }
+
+    // v1.7 Task 4: Sırma and her cutting bench side by side in front of the far-west shop house (type E), the bench on her left as the anvil is on Tunç's.
+    [Test]
+    public void TownHasTailorAndBench()
+    {
+        var map = KasabaSceneBuilder.Map;
+        foreach (var marker in "yz") Assert.AreEqual(1, map.Sum(r => r.Count(c => c == marker)), $"one '{marker}'");
+
+        var tailor = Find("Npc_Tailor");
+        var npc = tailor.GetComponent<Npc>();
+        Assert.AreEqual(Profession.Tailoring, npc.profession);
+        Assert.AreEqual(Profession.Smithing, Find("Npc_Smith").GetComponent<Npc>().profession);
+        CollectionAssert.AreEqual(new[] { "İğne, iplik, sabır. Ben Sırma, kasabanın terzisiyim.", "Postu tabaklamadan iş başlamaz." }, npc.lines);
+
+        var bench = Find("CuttingBench");
+        Assert.AreEqual(Profession.Tailoring, bench.GetComponent<CraftStation>().profession);
+        Assert.AreEqual("spr_tailor_bench", bench.GetComponent<SpriteRenderer>().sprite.name);
+        Assert.IsTrue(bench.GetComponents<Collider>().Any(c => !c.isTrigger), "the bench is solid");
+        Assert.That(Vector3.Distance(bench.position, tailor.position), Is.LessThanOrEqualTo(KasabaSceneBuilder.Cell + 0.01f), "side by side");
+
+        var start = Root("HeroStart").transform.position;
+        var front = bench.position + Vector3.back * 0.8f;
+        Assert.IsTrue(NavMesh.SamplePosition(front, out var hit, 0.3f, NavMesh.AllAreas), "in front of the bench is walkable");
+        var path = new NavMeshPath();
+        Assert.IsTrue(NavMesh.CalculatePath(start, hit.position, NavMesh.AllAreas, path));
+        Assert.AreEqual(NavMeshPathStatus.PathComplete, path.status, "path to the bench");
+
+        var hero = Root("Hero");
+        hero.transform.position = bench.position + Vector3.back * 2f;
+        Physics.SyncTransforms();
+        hero.GetComponent<CharacterController>().Move(Vector3.forward * 2f);
+        Assert.AreSame(bench.GetComponent<CraftStation>(), hero.GetComponent<HeroInteract>().Nearest(), "E reaches the bench");
     }
 
     // Task 6: the two NPCs never blink together.

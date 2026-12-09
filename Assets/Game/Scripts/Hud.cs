@@ -5,7 +5,7 @@ using UnityEngine.UIElements;
 
 // Bottom-left health bar with the XP bar and "Sv N" under it, the taken quest's tracker top right (QuestText), cooldowns for
 // the roll, four assigned skills and the potion, "P · N puan" beside them while a skill point is unspent, the E hint over
-// HeroInteract's target (HeroGather's or HeroCraft's bar in its place while gathering or working at the anvil), "Seviye N!" and a quest's reward over the hero, a short warning over the slots (Warn), "Kaydedildi" bottom right after a save (Saved), the boss's bar at the top while its fight is on, the death screen (grey, "Yenildin") while HeroRespawn.Lost is set, and the travel's black cover (Travel.Black). Reads HeroCombat every frame, no events. Sizes are art pixels (see Hud.uss); widths and heights are whole pixels so edges stay crisp.
+// HeroInteract's target (HeroGather's or HeroCraft's bar in its place while gathering or working at a station), "Seviye N!" and a quest's reward over the hero, a short warning over the slots (Warn), "Kaydedildi" bottom right after a save (Saved), the boss's bar at the top while its fight is on, the death screen (grey, "Yenildin") while HeroRespawn.Lost is set, and the travel's black cover (Travel.Black). Reads HeroCombat every frame, no events. Sizes are art pixels (see Hud.uss); widths and heights are whole pixels so edges stay crisp.
 [DefaultExecutionOrder(-200)] // Awake before the UIDocument enables, so it starts on this Hud's own panel copy
 public class Hud : MonoBehaviour
 {
@@ -234,7 +234,7 @@ public class Hud : MonoBehaviour
         label.style.top = Mathf.Round(at.y - LevelUpRise * (1f - (1f - t) * (1f - t)));
     }
 
-    /// <summary>The gather/craft bar at worldPoint (the node's or anvil's HintPoint), progress01 full; null hides it.</summary>
+    /// <summary>The gather/craft bar at worldPoint (the node's or station's HintPoint), progress01 full; null hides it.</summary>
     public void ShowGather(float? progress01, Vector3 worldPoint)
     {
         var cam = Camera.main;
@@ -250,7 +250,7 @@ public class Hud : MonoBehaviour
     {
         var gather = hero.GetComponent<HeroGather>();
         var craft = hero.GetComponent<HeroCraft>();
-        Interactable working = gather != null && gather.Node != null ? gather.Node : craft != null && craft.Anvil != null ? craft.Anvil : null;
+        Interactable working = gather != null && gather.Node != null ? gather.Node : craft != null && craft.Station != null ? craft.Station : null;
         float? progress = working == null ? null : working is GatherNode ? gather.Progress01 : craft.Progress01;
         if (gatherBar != null) ShowGather(progress, working != null ? working.HintPoint : default);
         var interact = hero.GetComponent<HeroInteract>();

@@ -5,7 +5,8 @@ using UnityEngine;
 using UnityEngine.InputSystem;
 using UnityEngine.UIElements;
 
-// The anvil's panel (Anvil, E) and the trainer's (Demirci Tunç's "Tarifler"). Left, the recipes: at the anvil the known ones by
+// A crafting station's panel (CraftStation, E: "Örs" at the anvil, "Tezgah" at the cutting bench) and a trainer's (Tunç's or Sırma's
+// "Tarifler"). Both list only their own profession's recipes. Left, the recipes: at a station the known ones by
 // group in their difficulty colour (ProfessionsPanel.Tint); at the trainer every one he sells, grey with "Ustalık L" below the
 // skill, "Biliniyor" once known. Right, the picked one: its item (icon, tooltip), what it takes ("Bakır külçesi 3/4", red when
 // short), at the anvil the guiding-material slot (a click takes the bag's next one, then none) and an ingot batch's −/+, then the
@@ -22,7 +23,8 @@ public class CraftPanel : MonoBehaviour
     Label title, recipeName, guideText, count, reason, gold;
     Button make;
     ItemGrid grid;
-    Anvil anvil; // the one the panel was opened at; null at the trainer
+    CraftStation station; // the one the panel was opened at; null at the trainer
+    Profession profession; // whose recipes it lists: the station's or the trainer's
     bool scrollToSelected; // set by Select: the next Refresh brings the picked row into view (a −/+ or a buy leaves the scrolling alone)
 
     public bool IsOpen { get; private set; }
@@ -30,7 +32,7 @@ public class CraftPanel : MonoBehaviour
     public int Count { get; private set; } = 1;
     public ItemId? Guide { get; private set; }
 
-    bool AtTrainer => anvil == null;
+    bool AtTrainer => station == null;
 
     void OnEnable()
     {
@@ -72,19 +74,21 @@ public class CraftPanel : MonoBehaviour
         panel.style.display = DisplayStyle.None;
     }
 
-    /// <summary>E on the anvil: refused unless the hero can act.</summary>
-    public void OpenAnvil(Anvil at)
+    /// <summary>E on the anvil or the bench: refused unless the hero can act.</summary>
+    public void OpenStation(CraftStation at)
     {
         if (IsOpen || hero == null || !hero.CanAct) return;
-        anvil = at;
-        Open("Örs");
+        station = at;
+        profession = at.profession;
+        Open(at.profession == Profession.Tailoring ? "Tezgah" : "Örs");
     }
 
-    /// <summary>The trainer's "Tarifler": no CanAct check, the dialog it comes from let go of the hero this very frame (as ShopPanel).</summary>
-    public void OpenTrainer()
+    /// <summary>A trainer's "Tarifler": no CanAct check, the dialog it comes from let go of the hero this very frame (as ShopPanel).</summary>
+    public void OpenTrainer(Profession of)
     {
         if (IsOpen) return;
-        anvil = null;
+        station = null;
+        profession = of;
         Open("Tarifler");
     }
 
@@ -149,7 +153,7 @@ public class CraftPanel : MonoBehaviour
         if (!IsOpen || AtTrainer || Selected is not RecipeId id) return CraftResult.UnknownRecipe;
         var check = Crafting.Check(id, Count, Guide);
         if (check != CraftResult.Ok) return check;
-        var at = anvil;
+        var at = station;
         Close();
         if (hero.TryGetComponent(out HeroCraft craft)) craft.Begin(at, id, Count, Guide);
         return CraftResult.Ok;
@@ -203,8 +207,8 @@ public class CraftPanel : MonoBehaviour
     };
 
     IEnumerable<RecipeDef> Listed() => AtTrainer
-        ? Recipes.All.Where(r => r.Price != null).OrderBy(r => r.Level)
-        : Recipes.All.Where(r => Session.Crafts.Knows(r.Id)).OrderBy(r => r.GroupOrder).ThenBy(r => r.Level);
+        ? Recipes.All.Where(r => r.Profession == profession && r.Price != null).OrderBy(r => r.Level)
+        : Recipes.All.Where(r => r.Profession == profession && Session.Crafts.Knows(r.Id)).OrderBy(r => r.GroupOrder).ThenBy(r => r.Level);
 
     void Update()
     {

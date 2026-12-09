@@ -301,6 +301,13 @@ public static class KasabaSceneBuilder
         "Bakırı eritip külçe yapmadan iş başlamaz.",
     };
 
+    // What Sırma says before hers (Terziliği öğren or Tarifler / Hoşça kal).
+    static readonly string[] TailorLines =
+    {
+        "İğne, iplik, sabır. Ben Sırma, kasabanın terzisiyim.",
+        "Postu tabaklamadan iş başlamaz.",
+    };
+
     // ---- what the map characters stand for ----
 
     static void BuildMapObjects(Assets a)
@@ -351,11 +358,17 @@ public static class KasabaSceneBuilder
                     break;
                 case 's': Npc("Npc_Shop", "npc_shop", at, "Tüccar Bora", NpcRole.Shopkeeper, ShopLines, 0f); break;
                 case 'q': Npc("Npc_Quest", "npc_quest", at, "Muhafız Yaşar", NpcRole.QuestGiver, null, 0.5f); break; // half its 1 s blink: out of step
-                case 'm': Npc("Npc_Smith", "npc_smith", at, "Demirci Tunç", NpcRole.Smith, SmithLines, 0.25f); break;
+                case 'm': Npc("Npc_Smith", "npc_smith", at, "Demirci Tunç", NpcRole.Trainer, SmithLines, 0.25f).profession = Profession.Smithing; break;
+                case 'y': Npc("Npc_Tailor", "npc_tailor", at, "Terzi Sırma", NpcRole.Trainer, TailorLines, 0.75f).profession = Profession.Tailoring; break; // out of step with Tunç
                 case 'k': // in front of the smithy's forge
                     var anvil = Prop("Anvil", "spr_anvil.png", 0.6f);
                     anvil.transform.position = at;
-                    anvil.AddComponent<Anvil>();
+                    anvil.AddComponent<CraftStation>().profession = Profession.Smithing;
+                    break;
+                case 'z': // the tailor's cutting bench, beside her
+                    var cutting = Prop("CuttingBench", "spr_tailor_bench.png", 0.6f);
+                    cutting.transform.position = at;
+                    cutting.AddComponent<CraftStation>().profession = Profession.Tailoring;
                     break;
                 case 'n': AddBench(at, Vector3.back); break;
                 case '>': AddBench(at, Vector3.right); break;
@@ -396,7 +409,7 @@ public static class KasabaSceneBuilder
 
         // E talks (Npc + the HUD's DialogBox). A solid box at the feet, 0.8 deep so the hero stops ~0.7 u in front (its
         // sprite no longer hides the NPC's lower half, E's 1.2 still reaches); the NavMesh goes round.
-        void Npc(string name, string art, Vector3 at, string shown, NpcRole role, string[] lines, float phase)
+        Npc Npc(string name, string art, Vector3 at, string shown, NpcRole role, string[] lines, float phase)
         {
             var go = Sprite(name, art + "_idle_0.png", null);
             go.transform.position = at;
@@ -410,6 +423,7 @@ public static class KasabaSceneBuilder
             npc.displayName = shown;
             npc.lines = lines;
             npc.frames = new[] { a.Sprite(art + "_idle_0.png"), a.Sprite(art + "_idle_1.png") };
+            return npc;
         }
 
         GameObject Sprite(string name, string sprite, Transform parent)

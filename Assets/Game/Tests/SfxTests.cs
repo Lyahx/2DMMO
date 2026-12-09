@@ -97,6 +97,17 @@ public class SfxTests
         Assert.AreEqual(ids.Length, ids.Select(Sfx.Of).Distinct().Count());
     }
 
+    // v1.7: the cutting bench's beat: shears, not a hammer: noise, very short, high
+    [Test]
+    public void StitchIsAShortHighSnip()
+    {
+        var p = Sfx.Of(SfxId.Stitch);
+        Assert.AreEqual(Wave.Noise, p.Wave);
+        Assert.Less(p.Attack + p.Sustain + p.Decay, 0.1f, "very short");
+        Assert.GreaterOrEqual(p.Frequency, 4000f, "high");
+        Assert.Less(p.Attack + p.Sustain + p.Decay, Sfx.Of(SfxId.AnvilHit).Decay, "shorter than the anvil's clang");
+    }
+
     // one per line shown: short enough that fast E presses do not pile up
     [Test]
     public void DialogBlipIsShort()

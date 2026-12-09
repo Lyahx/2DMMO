@@ -139,6 +139,7 @@ public class ProfessionsPanelTests
         var rows = root.Q("pfRecipes").Children().Select(e => (Label)e).Select(l => (l.text, l.ClassListContains("pf-recipe") ? (Color32)l.style.color.value : default)).ToArray();
         var expected = new (string, Color32)[]
         {
+            ("Demircilik", default),
             ("Bakır", default),
             (Recipes.Get(RecipeId.CopperIngot).Name, gray),    // level 1, skill 35: 34 over
             (Recipes.Get(RecipeId.CopperDagger).Name, gray),
@@ -150,9 +151,23 @@ public class ProfessionsPanelTests
             ("Usta", default),
             (Recipes.Get(RecipeId.GroveFang).Name, orange),    // level 30 (a drop)
         };
-        CollectionAssert.AreEqual(expected, rows, "groups Bakır, Demir, Usta, by level, known recipes only (no boots, no helmet)");
+        CollectionAssert.AreEqual(expected, rows, "the profession's name, then groups Bakır, Demir, Usta, by level, known recipes only (no boots, no helmet)");
         Assert.AreEqual("Koru Dişi", Recipes.Get(RecipeId.GroveFang).Name);
         Assert.AreEqual("Bakır külçesi", Recipes.Get(RecipeId.CopperIngot).Name);
+    }
+
+    // v1.7 Task 4: with both professions each one's groups sit under a heading with its name.
+    [Test]
+    public void KPanelHeadsEachProfession()
+    {
+        Smith(1);
+        Assert.AreEqual(LearnResult.Ok, Session.Crafts.Learn(Profession.Tailoring));
+        Session.Crafts.Teach(RecipeId.HideBoots);
+        panel.Open();
+        var labels = root.Q("pfRecipes").Children().Select(e => (Label)e).ToArray();
+        CollectionAssert.AreEqual(new[] { "Demircilik", "Bakır", "Bakır külçesi", "Bakır hançer", "Terzilik", "Deri", "Tabaklanmış deri", "Deri eldiven", "Deri ayakkabı" },
+            labels.Select(l => l.text), "smith first, the tailor after, each by group then level");
+        CollectionAssert.AreEqual(new[] { "Demircilik", "Terzilik" }, labels.Where(l => l.ClassListContains("pf-profession")).Select(l => l.text), "only the professions' names are headings of the top kind");
     }
 
     [Test]

@@ -1,3 +1,4 @@
+using System.Linq;
 using Game.Rules;
 using NUnit.Framework;
 using UnityEngine;
@@ -11,14 +12,14 @@ public class HeroCraftTests : CraftFixture
         Smith(1);
         Give(ItemId.CopperIngot, 2);
         Give(ItemId.SlimeJelly, 1);
-        panel.OpenAnvil(anvil);
+        panel.OpenStation(anvil);
         panel.Select(RecipeId.CopperDagger);
         Assert.AreEqual(CraftResult.Ok, panel.Make());
     }
 
     void AssertNothingSpent()
     {
-        Assert.IsNull(craft.Anvil);
+        Assert.IsNull(craft.Station);
         Assert.AreEqual(0f, craft.Progress01);
         craft.Tick(5f);
         Assert.AreEqual(2, Session.Inventory.Count(ItemId.CopperIngot));
@@ -34,17 +35,17 @@ public class HeroCraftTests : CraftFixture
         HeroCraft.Dice = new FixedDice(0.5); // no failure, Sıradan at skill 1
         StartDagger();
         Assert.IsFalse(panel.IsOpen, "Üret closes the panel");
-        Assert.AreSame(anvil, craft.Anvil, "the hero works at the anvil");
+        Assert.AreSame(anvil, craft.Station, "the hero works at the anvil");
         CollectionAssert.Contains(ear.Heard, SfxId.AnvilHit, "the first beat sounds at once");
 
         craft.Tick(2.4f); // the frame the panel let go in: the work still runs
-        Assert.AreSame(anvil, craft.Anvil);
+        Assert.AreSame(anvil, craft.Station);
         Assert.AreEqual(2.4f / 2.5f, craft.Progress01, 1e-4f);
         Assert.AreEqual(0, Session.Inventory.Count(ItemId.CopperDagger));
         Assert.AreEqual(2, Session.Inventory.Count(ItemId.CopperIngot), "nothing spent yet");
 
         craft.Tick(0.2f);
-        Assert.IsNull(craft.Anvil);
+        Assert.IsNull(craft.Station);
         Assert.AreEqual(1, Session.Inventory.Count(ItemId.CopperDagger));
         Assert.AreEqual(0, Session.Inventory.Count(ItemId.CopperIngot));
         Assert.AreEqual(0, Session.Inventory.Count(ItemId.SlimeJelly));
@@ -60,12 +61,34 @@ public class HeroCraftTests : CraftFixture
         Assert.AreEqual("Bakır hançer (Seçkin)", hud.RewardText);
     }
 
+    // v1.7: the bench beats Stitch (no clang; the spark is HitFx's, which needs sprites a test does not load), the same swing.
+    [Test]
+    public void BenchBeatsStitchNotTheAnvil()
+    {
+        using var ear = new SfxEar();
+        HeroCraft.Dice = new FixedDice(0.5);
+        Tailor(1);
+        Give(ItemId.WolfPelt, 2);
+        panel.OpenStation(bench);
+        panel.Select(RecipeId.TannedLeather);
+        Assert.AreEqual(CraftResult.Ok, panel.Make());
+        Assert.AreSame(bench, craft.Station);
+        CollectionAssert.Contains(ear.Heard, SfxId.Stitch, "the first beat sounds at once");
+        craft.Tick(0.6f);
+        Assert.AreEqual(2, ear.Heard.Count(id => id == SfxId.Stitch), "a beat every 0.5 s");
+        craft.Tick(0.5f);
+        CollectionAssert.DoesNotContain(ear.Heard, SfxId.AnvilHit);
+        Assert.AreEqual(1, Session.Inventory.Count(ItemId.TannedLeather));
+        Assert.AreEqual(0, Session.Inventory.Count(ItemId.WolfPelt));
+        Assert.AreEqual("Tabaklanmış deri ×1 +1 Terzilik", hud.RewardText);
+    }
+
     [Test]
     public void SmeltTakesOneSecondEach()
     {
         Smith(1);
         Give(ItemId.CopperOre, 6);
-        panel.OpenAnvil(anvil);
+        panel.OpenStation(anvil);
         panel.Select(RecipeId.CopperIngot);
         panel.Step(1);
         panel.Step(1);
@@ -121,7 +144,7 @@ public class HeroCraftTests : CraftFixture
         FillBag(0); // a pickup takes the last slot mid-work
         craft.Tick(2f);
         Assert.AreEqual("Envanter dolu", hud.Warning);
-        Assert.IsNull(craft.Anvil);
+        Assert.IsNull(craft.Station);
         Assert.AreEqual(2, Session.Inventory.Count(ItemId.CopperIngot));
         Assert.AreEqual(1, Session.Inventory.Count(ItemId.SlimeJelly));
         Assert.AreEqual(1, Session.Crafts.Skill(Profession.Smithing));
