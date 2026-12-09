@@ -105,6 +105,20 @@ public class ProfessionsPanelTests
         Assert.AreEqual(40f, Fill(root.Q("pfFillGather")), 1e-3f);
     }
 
+    // Final review 2: like the anvil list, the K list opens from its top.
+    [Test]
+    public void RecipeListOpensFromItsTop()
+    {
+        Smith(35);
+        panel.Open();
+        var scroll = root.Q<ScrollView>("pfRecipes");
+        scroll.scrollOffset = new Vector2(0f, 80f); // the sticks-without-layout trick of the anvil list test
+        panel.Close();
+        frame++;
+        panel.Open();
+        Assert.AreEqual(Vector2.zero, scroll.scrollOffset, "opened from the top");
+    }
+
     [Test]
     public void ListsKnownRecipesWithColours()
     {

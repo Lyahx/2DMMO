@@ -54,10 +54,11 @@ namespace Game.Rules
             (0.25, new[] { ItemId.GuardNecklace, ItemId.GuardSignet, ItemId.GuardGloves, ItemId.GuardKatana, ItemId.GuardRapier }),
             (0.50, new[] { ItemId.GuardHelmet, ItemId.GuardShield, ItemId.GuardChest, ItemId.GuardSignet, ItemId.GuardGreatsword }),
             (1.00, new[] { ItemId.GuardChest, ItemId.GuardShield, ItemId.GuardNecklace, ItemId.GuardKatana }),
-            (0.32, new[] { ItemId.GuardBoots, ItemId.GuardLeggings, ItemId.GuardDagger, ItemId.GuardShield }),
-            (0.36, new[] { ItemId.GuardRapier, ItemId.GuardNecklace, ItemId.GuardSignet, ItemId.GuardKatana }),
-            (0.40, new[] { ItemId.GuardGreatsword, ItemId.GuardGloves, ItemId.GuardBoots, ItemId.GuardShield }),
-            (0.43, new[] { ItemId.GuardChest, ItemId.GuardRapier, ItemId.GuardBand, ItemId.GuardNecklace }),
+            // rows 6-9 (floor 2 and 3 species and their elites): each pair together covers the floor's whole 14-piece set
+            (0.32, new[] { ItemId.GuardBoots, ItemId.GuardLeggings, ItemId.GuardDagger, ItemId.GuardShield, ItemId.GuardHelmet, ItemId.GuardChest, ItemId.IronSword }),
+            (0.36, new[] { ItemId.GuardRapier, ItemId.GuardNecklace, ItemId.GuardSignet, ItemId.GuardKatana, ItemId.GuardGloves, ItemId.GuardBand, ItemId.GuardGreatsword }),
+            (0.40, new[] { ItemId.GuardGreatsword, ItemId.GuardGloves, ItemId.GuardBoots, ItemId.GuardShield, ItemId.GuardHelmet, ItemId.GuardLeggings, ItemId.GuardDagger }),
+            (0.43, new[] { ItemId.GuardChest, ItemId.GuardRapier, ItemId.GuardBand, ItemId.GuardNecklace, ItemId.GuardSignet, ItemId.IronSword, ItemId.GuardKatana }),
         };
 
         /// <summary>The floor 1 chest, first opening only.</summary>

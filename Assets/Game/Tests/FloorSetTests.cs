@@ -234,6 +234,26 @@ public class FloorSetTests
         Only(floor3, rime, "Kırağı");
     }
 
+    // Final review 1: the rows a floor's foes and elites draw from must together reach the floor's whole 14-piece set.
+    [Test]
+    public void EachFloorCanDropItsWholeSet()
+    {
+        var floors = new[]
+        {
+            (Set: LootSets.Select(s => s.Sand).ToHashSet(), Foes: new[] { Foe.Scorpion, Foe.MirageWeaver }.Concat(EliteRoster.All.Where(e => e.Floor == Session.Kat2).Select(e => e.Id))),
+            (Set: LootSets.Select(s => s.Rime).ToHashSet(), Foes: new[] { Foe.Frostfang, Foe.Shardkin }.Concat(EliteRoster.All.Where(e => e.Floor == Session.Kat3).Select(e => e.Id))),
+        };
+        // Floors 2 and 3 only: floor 1's rows are pinned bit for bit by FloorOneRollsAreUnchanged.
+        for (int floor = 2; floor <= 3; floor++)
+        {
+            var seen = new System.Collections.Generic.HashSet<ItemId>();
+            foreach (var foe in floors[floor - 2].Foes)
+                for (int seed = 0; seed < 3000; seed++)
+                    if (Loot.RollEquipment(foe, new Random(seed)) is ItemInstance item) seen.Add(item.Id);
+            CollectionAssert.AreEquivalent(floors[floor - 2].Set, seen, $"floor {floor}");
+        }
+    }
+
     [Test]
     public void AKnownItemIsNotSwappedByItsSource()
     {

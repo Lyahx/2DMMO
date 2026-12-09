@@ -32,7 +32,8 @@ public class ProfessionsPanel : MonoBehaviour
 
     readonly Meter[] slots = new Meter[Tuning.MainProfessionSlots];
     Meter gather;
-    VisualElement panel, recipes, confirm;
+    VisualElement panel, confirm;
+    ScrollView recipes;
     Label confirmText;
     Profession? pending;
 
@@ -56,7 +57,7 @@ public class ProfessionsPanel : MonoBehaviour
     public void Attach(VisualElement root)
     {
         panel = root.Q("professions");
-        recipes = root.Q("pfRecipes");
+        recipes = root.Q<ScrollView>("pfRecipes");
         confirm = root.Q("pfConfirm");
         confirmText = root.Q<Label>("pfConfirmText");
         root.Q<Button>("pfCancel").clicked += CancelDrop;
@@ -105,6 +106,7 @@ public class ProfessionsPanel : MonoBehaviour
         IsOpen = true;
         panel.style.display = DisplayStyle.Flex;
         UiLock.Take(this, Close);
+        recipes.scrollOffset = Vector2.zero; // the list opens from its top, not where it was left
         Refresh();
     }
 
