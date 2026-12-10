@@ -22,7 +22,8 @@ public class Enemy : MonoBehaviour, IHittable
         Frostfang = (int)Foe.Frostfang, Shardkin = (int)Foe.Shardkin,
         Rootbreaker = (int)Foe.Rootbreaker, SporeMother, ThornSpider, GroveSentinel, BlackVulture,
         Glasshorn, Sandmaw, SealKeeper, Ashwing, UrnSpirit,
-        Glaciermaw, FrostWraith, RimeWidow, PolarGolem, SnowReaper
+        Glaciermaw, FrostWraith, RimeWidow, PolarGolem, SnowReaper,
+        GreyMane = (int)Foe.GreyMane, RotTusk, BogWitch, Huntmaster, RedBear
     }
 
     [SerializeField] Species species;
@@ -66,7 +67,7 @@ public class Enemy : MonoBehaviour, IHittable
         Species.MirageWeaver => EnemyProfile.MirageWeaver,
         Species.Frostfang => EnemyProfile.Frostfang,
         Species.Shardkin => EnemyProfile.Shardkin,
-        _ => EliteRoster.Find((Foe)(int)species)?.Profile ?? EnemyProfile.Slime
+        _ => EliteRoster.Find((Foe)(int)species)?.Profile ?? MiniBossRoster.Find((Foe)(int)species)?.Moves[0].Profile ?? EnemyProfile.Slime
     };
     EnemyBrain Brain => brain ??= new EnemyBrain(Profile);
     public Health Health => health ??= new Health(Profile.MaxHp, 0f); // no invulnerability: every combo hit lands

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Linq;
 using System.Runtime.Serialization.Json;
 using System.Text;
 using Game.Rules;
@@ -648,5 +649,122 @@ public class SaveTests
         Session.Slot = 3;
         Session.Load(data);
         Assert.AreEqual(3, Session.Slot, "whoever loads picks the slot");
+    }
+
+    // ---- Mini bosses (v1.7.1) ----
+    static MiniBossRoll Rolled(int spot, params MiniBossAffix[] affixes) => new MiniBossRoll(spot, affixes);
+
+    static void AssertRoll(MiniBossRoll? actual, int spot, params MiniBossAffix[] affixes)
+    {
+        Assert.IsTrue(actual.HasValue);
+        Assert.AreEqual(spot, actual.Value.Spot);
+        CollectionAssert.AreEqual(affixes, actual.Value.Affixes);
+    }
+
+    [Test]
+    public void MiniBossTimersAndRollsRoundTrip()
+    {
+        Session.Scene = Session.Kasaba;
+        Session.SetMiniBossRespawnAt(0, 700f);
+        Session.SetMiniBossRespawnAt(3, 1234.5f);
+        Session.Store(0, Rolled(2, MiniBossAffix.Swift, MiniBossAffix.DeathBurst));
+        Session.Store(4, Rolled(1, MiniBossAffix.Armored));
+
+        SaveResetLoad(57);
+
+        Assert.AreEqual(700f, Session.MiniBossRespawnAt(0));
+        Assert.AreEqual(1234.5f, Session.MiniBossRespawnAt(3));
+        Assert.AreEqual(0f, Session.MiniBossRespawnAt(1));
+        AssertRoll(Session.StoredRoll(0), 2, MiniBossAffix.Swift, MiniBossAffix.DeathBurst);
+        AssertRoll(Session.StoredRoll(4), 1, MiniBossAffix.Armored);
+        foreach (int none in new[] { 1, 2, 3 }) Assert.IsNull(Session.StoredRoll(none));
+    }
+
+    [Test]
+    public void ASaveWithoutMiniBossFieldsLoadsAsReadyAndUnrolled()
+    {
+        Session.Scene = Session.Kasaba;
+        var save = Session.ToSave(57);
+        save.MiniBossRespawnAt = null;
+        save.MiniBossSpot = null;
+        save.MiniBossAffixes = null;
+        _slots.Write(1, save);
+        StringAssert.DoesNotContain("MiniBoss", File.ReadAllText(FileOf(1)), "version 4 saves from before the mini bosses have no field");
+        Session.SetMiniBossRespawnAt(2, 999f);
+        Session.Store(2, Rolled(0, MiniBossAffix.Agile));
+        Assert.AreEqual(SlotState.Ok, _slots.Read(1, out var data));
+        Session.Load(data);
+        for (int i = 0; i < MiniBossRoster.All.Count; i++)
+        {
+            Assert.IsNull(Session.StoredRoll(i), "the loaded save replaces what was in memory");
+            Assert.AreEqual(0f, Session.MiniBossRespawnAt(i));
+            Assert.IsFalse(MiniBossRespawn.Waiting(MiniBossRoster.All[i], 0f));
+        }
+    }
+
+    [Test]
+    public void BadMiniBossRollsAreDroppedPerBossAndTheSaveStillLoads()
+    {
+        Session.Scene = Session.Kasaba;
+        for (int i = 0; i < MiniBossRoster.All.Count; i++) Session.Store(i, Rolled(1, MiniBossAffix.Regenerating));
+        var save = Session.ToSave(57);
+        save.MiniBossSpot[1] = MiniBossRoster.All[1].Spots.Length; // one past the last candidate
+        save.MiniBossAffixes[2] = 0;                               // no affix at all
+        save.MiniBossAffixes[3] = 1 << 7;                          // a bit no affix has
+        save.MiniBossAffixes[4] = 0b111;                           // three affixes
+        _slots.Write(1, save);
+        Assert.AreEqual(SlotState.Ok, _slots.Read(1, out var data));
+        Session.Load(data);
+        AssertRoll(Session.StoredRoll(0), 1, MiniBossAffix.Regenerating);
+        for (int i = 1; i < 5; i++) Assert.IsNull(Session.StoredRoll(i), $"mini boss {i}");
+
+        save = Session.ToSave(57);
+        save.MiniBossSpot[0] = -1;
+        _slots.Write(1, save);
+        Assert.AreEqual(SlotState.Ok, _slots.Read(1, out data));
+        Session.Load(data);
+        Assert.IsNull(Session.StoredRoll(0));
+    }
+
+    [Test]
+    public void MiniBossArraysOfTheWrongLengthDropOnlyTheBossesTheyMiss()
+    {
+        Session.Scene = Session.Kasaba;
+        for (int i = 0; i < MiniBossRoster.All.Count; i++)
+        {
+            Session.Store(i, Rolled(0, MiniBossAffix.Shielded));
+            Session.SetMiniBossRespawnAt(i, 100f + i);
+        }
+        var save = Session.ToSave(57);
+        save.MiniBossSpot = save.MiniBossSpot.Take(2).ToArray();
+        save.MiniBossAffixes = save.MiniBossAffixes.Concat(new[] { 1, 1, 1 }).ToArray(); // longer: the extra entries belong to no mini boss
+        save.MiniBossRespawnAt = save.MiniBossRespawnAt.Take(3).ToArray();
+        _slots.Write(1, save);
+        Assert.AreEqual(SlotState.Ok, _slots.Read(1, out var data));
+        Session.Load(data);
+        for (int i = 0; i < MiniBossRoster.All.Count; i++)
+        {
+            if (i < 2) AssertRoll(Session.StoredRoll(i), 0, MiniBossAffix.Shielded);
+            else Assert.IsNull(Session.StoredRoll(i), $"mini boss {i}");
+            Assert.AreEqual(i < 3 ? 100f + i : 0f, Session.MiniBossRespawnAt(i), $"mini boss {i}");
+        }
+
+        save = Session.ToSave(57);
+        save.MiniBossSpot = Array.Empty<int>();
+        save.MiniBossAffixes = null;
+        _slots.Write(1, save);
+        Assert.AreEqual(SlotState.Ok, _slots.Read(1, out data));
+        Session.Load(data);
+        for (int i = 0; i < MiniBossRoster.All.Count; i++) Assert.IsNull(Session.StoredRoll(i));
+    }
+
+    [Test]
+    public void BadMiniBossTimersAreReadyNotRejected()
+    {
+        Session.Scene = Session.Kasaba;
+        var save = Session.ToSave(57);
+        save.MiniBossRespawnAt = new[] { float.NaN, float.PositiveInfinity, -5f, 42f, 0f };
+        Session.Load(save); // straight from the data: JSON has no clean spelling for NaN
+        CollectionAssert.AreEqual(new[] { 0f, 0f, 0f, 42f, 0f }, Enumerable.Range(0, 5).Select(Session.MiniBossRespawnAt).ToArray());
     }
 }

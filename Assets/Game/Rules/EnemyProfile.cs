@@ -3,7 +3,7 @@ namespace Game.Rules
     /// <summary>How the brain attacks: Melee windup + lunge, Charger windup + straight charge, Ranged draw + shot.</summary>
     public enum EnemyKind { Melee, Charger, Ranged }
     public enum EnemyVariant { Standard, Skirmisher, Bulwark, Captain, Volley }
-    public enum ElitePattern { None, Stomp, Cleave, Pounce, Rush, GroundBurst, Fan }
+    public enum ElitePattern { None, Stomp, Cleave, Pounce, Rush, GroundBurst, Fan, Summon }
 
     /// <summary>Per-species numbers. Spec values come from Tuning; the rest are first-pass picks to tune by playing.</summary>
     public sealed class EnemyProfile
@@ -27,6 +27,10 @@ namespace Game.Rules
         public ElitePattern Pattern;
         public float ImpactRadius;
         public int AttackCount;
+        public float LeashDistance; // gives the chase up this far from home; 0: Tuning.GiveUpDistance (mini bosses roam farther)
+        public float RetreatSpeed;  // ranged: speed of the back-off; 0: ChaseSpeed
+
+        internal EnemyProfile Copy() => (EnemyProfile)MemberwiseClone();
 
         public EnemyProfile WithVariant(EnemyVariant variant)
         {

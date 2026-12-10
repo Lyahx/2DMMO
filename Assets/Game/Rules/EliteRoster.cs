@@ -76,7 +76,7 @@ namespace Game.Rules
             return (uint)index < (uint)All.Count ? All[index] : null;
         }
 
-        static EnemyProfile Close(int hp, int damage, ElitePattern pattern, float range, float radius, float windup, float speed)
+        internal static EnemyProfile Close(int hp, int damage, ElitePattern pattern, float range, float radius, float windup, float speed)
         {
             bool rush = pattern == ElitePattern.Rush;
             return new EnemyProfile
@@ -89,7 +89,7 @@ namespace Game.Rules
             };
         }
 
-        static EnemyProfile Ranged(int hp, int damage, ElitePattern pattern, float range, float windup, float spread, int count) =>
+        internal static EnemyProfile Ranged(int hp, int damage, ElitePattern pattern, float range, float windup, float spread, int count) =>
             new()
             {
                 Kind = EnemyKind.Ranged, Pattern = pattern, MaxHp = hp, Damage = damage, Notice = range + 1.55f,

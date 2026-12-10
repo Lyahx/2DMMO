@@ -102,6 +102,10 @@ namespace Game.Rules
         [DataMember(EmitDefaultValue = false)] public bool DesertGuardianDefeated;
         [DataMember(EmitDefaultValue = false)] public bool FrostGuardianDefeated;
         [DataMember(EmitDefaultValue = false)] public float BossRespawnAt, DesertRespawnAt, FrostRespawnAt; // play time a beaten boss is back; 0: ready
+        // v1.7.1 mini bosses, by MiniBossDesign.Index. No field (an older save): all ready and unrolled. Entries that do not read are dropped one by one, never the save.
+        [DataMember(EmitDefaultValue = false)] public float[] MiniBossRespawnAt; // play time each is back; 0: ready
+        [DataMember(EmitDefaultValue = false)] public int[] MiniBossSpot;        // its rolled spot (index into Spots); -1: not rolled
+        [DataMember(EmitDefaultValue = false)] public int[] MiniBossAffixes;     // its rolled affixes, bit (1 << MiniBossAffix)
         [DataMember(IsRequired = true)] public bool ChestOpened;
         [DataMember(EmitDefaultValue = false)] public ItemRollData PendingBossSword;
         [DataMember(EmitDefaultValue = false)] public ItemRollData PendingChestSword;
@@ -146,6 +150,27 @@ namespace Game.Rules
                 else if (Items.Get(id).Slot != null ? s.Roll == null || !s.Roll.TryRead(id, out _) : s.Roll != null) return false;
             }
             return TryReadCharacter(out _, out _) && MapExploration.IsValid(Exploration) && TryReadFloorRewards(out _, out _);
+        }
+
+        public static int Mask(MiniBossAffix[] affixes) => affixes.Aggregate(0, (mask, affix) => mask | 1 << (int)affix);
+
+        /// <summary>When a mini boss is back: a missing, NaN, infinite or negative entry is ready (0).</summary>
+        internal float ReadMiniBossTimer(int index)
+        {
+            if (!(index < MiniBossRespawnAt?.Length)) return 0f;
+            float at = MiniBossRespawnAt[index];
+            return float.IsNaN(at) || float.IsInfinity(at) || at < 0 ? 0f : at;
+        }
+
+        /// <summary>A stored roll if both its entries exist and hold: a spot the design has, one or two known affixes. Otherwise null (rolled anew).</summary>
+        internal MiniBossRoll? ReadMiniBossRoll(int index)
+        {
+            if (!(index < MiniBossSpot?.Length) || !(index < MiniBossAffixes?.Length)) return null;
+            int spot = MiniBossSpot[index], mask = MiniBossAffixes[index];
+            var kinds = (MiniBossAffix[])Enum.GetValues(typeof(MiniBossAffix));
+            if ((uint)spot >= (uint)MiniBossRoster.All[index].Spots.Length || mask <= 0 || mask >= 1 << kinds.Length) return null;
+            var affixes = kinds.Where(a => (mask & 1 << (int)a) != 0).ToArray();
+            return affixes.Length <= 2 ? new MiniBossRoll(spot, affixes) : null;
         }
 
         /// <summary>The skill field of a profession. A new profession needs its case here, in SetSkill and in the field list; the round-trip test catches a miss.</summary>

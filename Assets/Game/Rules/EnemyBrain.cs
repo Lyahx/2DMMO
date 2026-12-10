@@ -11,11 +11,20 @@ namespace Game.Rules
     /// </summary>
     public sealed class EnemyBrain
     {
-        readonly EnemyProfile _p;
+        EnemyProfile _p;
         float _renotice; // after NoPath: no noticing (or waking by a mate) until this runs out, so an unreachable hero doesn't flicker it
         float _stunLength;
 
         public EnemyBrain(EnemyProfile profile) => _p = profile;
+
+        /// <summary>A mini boss changes move: the next move's numbers apply from the next Tick. The state and its clock stay.</summary>
+        public void SetProfile(EnemyProfile profile) => _p = profile;
+
+        /// <summary>A chained move: leaves Recover for Chase at once (anywhere else it does nothing).</summary>
+        public void SkipRecover()
+        {
+            if (State == EnemyState.Recover) Go(EnemyState.Chase);
+        }
 
         public EnemyState State { get; private set; }
         /// <summary>Seconds in the current state (windup squash progress, etc.).</summary>
@@ -26,6 +35,7 @@ namespace Game.Rules
         public void Tick(float dt, float distToHero, float distFromHome, bool lineClear = true)
         {
             StateTime += dt;
+            float leash = _p.LeashDistance > 0f ? _p.LeashDistance : Tuning.GiveUpDistance;
             _renotice = Math.Max(0f, _renotice - dt);
             switch (State)
             {
@@ -33,7 +43,7 @@ namespace Game.Rules
                     if (distToHero <= _p.Notice && _renotice <= 0f) Go(EnemyState.Chase);
                     break;
                 case EnemyState.Chase:
-                    if (distFromHome > Tuning.GiveUpDistance) Go(EnemyState.Return);
+                    if (distFromHome > leash) Go(EnemyState.Return);
                     // backing off from a hero it cannot see only loses it again (Chase <-> Retreat at a fence corner): walk on
                     else if (_p.Kind == EnemyKind.Ranged && distToHero < _p.RetreatRange && lineClear) Go(EnemyState.Retreat);
                     else if (distToHero <= _p.AttackRange && lineClear) Go(_p.Kind == EnemyKind.Ranged ? EnemyState.Draw : EnemyState.Windup);
@@ -49,7 +59,7 @@ namespace Game.Rules
                     if (StateTime >= _stunLength) Go(EnemyState.Chase);
                     break;
                 case EnemyState.Retreat:
-                    if (distFromHome > Tuning.GiveUpDistance) Go(EnemyState.Return);
+                    if (distFromHome > leash) Go(EnemyState.Return);
                     else if (distToHero >= _p.SafeRange) Go(EnemyState.Chase);
                     break;
                 case EnemyState.Draw:
@@ -84,10 +94,12 @@ namespace Game.Rules
             _renotice = Tuning.RenoticeDelay;
         }
 
-        /// <summary>The charge ran into a wall or tree: stunned.</summary>
+        /// <summary>The charge ran into a wall or tree: stunned, or with no stun time (the rotten boar's) it just ends.</summary>
         public void HitWall()
         {
-            if (State == EnemyState.Charge) StunFor(_p.StunTime);
+            if (State != EnemyState.Charge) return;
+            if (_p.StunTime > 0f) StunFor(_p.StunTime);
+            else Go(EnemyState.Recover);
         }
 
         public void StunFor(float seconds)

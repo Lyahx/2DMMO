@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 
 namespace Game.Rules
 {
@@ -8,7 +9,8 @@ namespace Game.Rules
         Slime, Wolf, Boar, Archer, AlphaWolf, Boss, Scorpion, MirageWeaver, Frostfang, Shardkin,
         Rootbreaker, SporeMother, ThornSpider, GroveSentinel, BlackVulture,
         Glasshorn, Sandmaw, SealKeeper, Ashwing, UrnSpirit,
-        Glaciermaw, FrostWraith, RimeWidow, PolarGolem, SnowReaper
+        Glaciermaw, FrostWraith, RimeWidow, PolarGolem, SnowReaper,
+        GreyMane, RotTusk, BogWitch, Huntmaster, RedBear // v1.7.1 mini bosses (MiniBossRoster)
     }
 
     /// <summary>What a kill or the chest gives: XP (straight to the hero), gold, and at most one item.</summary>
@@ -69,6 +71,8 @@ namespace Game.Rules
         {
             if (EliteRoster.Find(foe) is { } elite)
                 return new Drop(elite.Xp, dice.Next(elite.Gold, elite.Gold + 8), null);
+            if (MiniBossRoster.Find(foe) is { } mini) // its materials and gear come from MiniBossMaterials and MiniBossGear
+                return new Drop(mini.Xp, dice.Next(mini.Gold, mini.Gold + 8), null);
             var r = Rows[(int)foe];
             int gold = dice.Next(r.GoldMin, r.GoldMax + 1);
             return new Drop(r.Xp, gold, dice.NextDouble() < r.Chance ? r.Item : null);
@@ -98,12 +102,13 @@ namespace Game.Rules
 
         /// <summary>The floor a foe lives on, 1..3: an elite's own floor, the floor 2 and 3 species, else floor 1 (alpha wolf and the grove boss too).</summary>
         public static int FloorOf(Foe foe) =>
-            EliteRoster.Find(foe) is { } elite ? elite.Floor == Session.Kat3 ? 3 : elite.Floor == Session.Kat2 ? 2 : 1
+            (EliteRoster.Find(foe)?.Floor ?? MiniBossRoster.Find(foe)?.Floor) is { } scene ? scene == Session.Kat3 ? 3 : scene == Session.Kat2 ? 2 : 1
             : foe switch { Foe.Scorpion or Foe.MirageWeaver => 2, Foe.Frostfang or Foe.Shardkin => 3, _ => 1 };
 
         /// <summary>Additional equipment is independent of the legacy materials and quest drops. The table names guard pieces; the foe's floor turns each into its own floor's twin.</summary>
         public static ItemInstance? RollEquipment(Foe foe, Random dice)
         {
+            if (MiniBossRoster.Find(foe) != null) return null; // a mini boss has no chance roll: it always gives MiniBossGear
             var elite = EliteRoster.Find(foe);
             var row = EquipmentDrops[(int)(elite?.EquipmentPool ?? foe)];
             if (dice.NextDouble() >= (elite == null ? row.Chance : .65)) return null;
@@ -125,6 +130,21 @@ namespace Game.Rules
                 _ => Tier(quality, 0.72, 0.95, 0.995),
             };
             return EquipmentRoll.Roll(item, rarity, dice);
+        }
+
+        /// <summary>A mini boss's two guaranteed rare materials: two different ones of its floor's elites.</summary>
+        public static IReadOnlyList<ItemId> MiniBossMaterials(Foe foe, Random dice)
+        {
+            var pool = MiniBossRoster.Find(foe).RareMaterials;
+            int first = dice.Next(pool.Length), second = dice.Next(pool.Length - 1);
+            return new[] { pool[first], pool[second >= first ? second + 1 : second] };
+        }
+
+        /// <summary>A mini boss's guaranteed piece of gear: the floor 1 boss's table, turned into its floor's twin, with the boss's rarity table.</summary>
+        public static ItemInstance MiniBossGear(Foe foe, Random dice)
+        {
+            var row = EquipmentDrops[(int)Foe.Boss];
+            return RollEquipment(Items.LootTwin(row.Items[dice.Next(row.Items.Length)], FloorOf(foe)), Foe.Boss, dice);
         }
 
         static ItemRarity Tier(double quality, double common, double uncommon, double rare) =>

@@ -34,6 +34,15 @@ namespace Game.Rules
         /// <summary>Play time (Session.PlayTime seconds) when a beaten boss is back; 0: ready.</summary>
         public static float RespawnAt(FloorBoss boss) => _respawnAt[(int)boss];
         public static void SetRespawnAt(FloorBoss boss, float at) => _respawnAt[(int)boss] = at;
+        static readonly float[] _miniBossRespawnAt = new float[MiniBossRoster.All.Count];
+        static readonly MiniBossRoll?[] _miniBossRolls = new MiniBossRoll?[MiniBossRoster.All.Count];
+
+        /// <summary>Play time when a beaten mini boss (MiniBossDesign.Index) is back; 0: ready.</summary>
+        public static float MiniBossRespawnAt(int index) => _miniBossRespawnAt[index];
+        public static void SetMiniBossRespawnAt(int index, float at) => _miniBossRespawnAt[index] = at;
+        /// <summary>What a mini boss stands as (spot and affixes); null: not rolled yet (a new game, or an old save).</summary>
+        public static MiniBossRoll? StoredRoll(int index) => _miniBossRolls[index];
+        public static void Store(int index, MiniBossRoll roll) => _miniBossRolls[index] = roll;
         static ItemInstance? _pendingBossSword, _pendingChestSword;
 
         public static ItemInstance? PendingReward(FloorReward reward) => RewardSlot(reward);
@@ -146,6 +155,9 @@ namespace Game.Rules
                 BossDefeated = BossDefeated, DesertGuardianDefeated = DesertGuardianDefeated,
                 FrostGuardianDefeated = FrostGuardianDefeated,
                 BossRespawnAt = RespawnAt(FloorBoss.Grove), DesertRespawnAt = RespawnAt(FloorBoss.Desert), FrostRespawnAt = RespawnAt(FloorBoss.Frost),
+                MiniBossRespawnAt = (float[])_miniBossRespawnAt.Clone(),
+                MiniBossSpot = _miniBossRolls.Select(r => r?.Spot ?? -1).ToArray(),
+                MiniBossAffixes = _miniBossRolls.Select(r => r is { } roll ? SaveData.Mask(roll.Affixes) : 0).ToArray(),
                 ChestOpened = ChestOpened, Scene = Scene, HeroHp = heroHp, PlayTime = PlayTime,
                 PendingBossSword = _pendingBossSword is ItemInstance bossSword ? new ItemRollData(bossSword) : null,
                 PendingChestSword = _pendingChestSword is ItemInstance chestSword ? new ItemRollData(chestSword) : null,
@@ -189,6 +201,11 @@ namespace Game.Rules
             SetRespawnAt(FloorBoss.Grove, data.BossRespawnAt);
             SetRespawnAt(FloorBoss.Desert, data.DesertRespawnAt);
             SetRespawnAt(FloorBoss.Frost, data.FrostRespawnAt);
+            for (int i = 0; i < _miniBossRolls.Length; i++) // a missing or invalid entry means ready and unrolled, never a refused save
+            {
+                _miniBossRespawnAt[i] = data.ReadMiniBossTimer(i);
+                _miniBossRolls[i] = data.ReadMiniBossRoll(i);
+            }
             ChestOpened = data.ChestOpened;
             _pendingBossSword = bossSword;
             _pendingChestSword = chestSword;
@@ -226,6 +243,8 @@ namespace Game.Rules
             BossDefeated = DesertGuardianDefeated = FrostGuardianDefeated = ChestOpened = false;
             _pendingBossSword = _pendingChestSword = null;
             Array.Clear(_respawnAt, 0, _respawnAt.Length);
+            Array.Clear(_miniBossRespawnAt, 0, _miniBossRespawnAt.Length);
+            Array.Clear(_miniBossRolls, 0, _miniBossRolls.Length);
             Gold = 0;
             Inventory = new Inventory();
             Progression = new Progression();

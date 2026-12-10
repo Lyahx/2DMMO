@@ -187,6 +187,10 @@ namespace Game.Rules
         // Repeatable floor bosses (v1.5.1): a beaten boss returns after this many seconds of play time; a repeat kill's Lifeheart is a coin flip.
         public const float BossRespawnSeconds = 1200f;
         public const double RepeatHeartChance = 0.5;
+        // Mini bosses (v1.7.1): a beaten one is back after MiniBossRespawnSeconds of play time (and rolls again); between moves it chains
+        // straight into the next with MiniBossChainChance; its Summon waits MiniBossSummonCooldown seconds; it gives up the chase at MiniBossLeash.
+        public const float MiniBossRespawnSeconds = 600f, MiniBossSummonCooldown = 12f, MiniBossLeash = 24f;
+        public const double MiniBossChainChance = 0.3;
         // Smithing (v1.6): professions have a skill 1..ProfessionSkillMax; a character holds MainProfessionSlots at once.
         public const int ProfessionSkillMax = 100, MainProfessionSlots = 2;
         public const float CraftSeconds = 2.5f, SmeltSecondsEach = 1f; // one piece at the anvil; each ingot at the smelter
