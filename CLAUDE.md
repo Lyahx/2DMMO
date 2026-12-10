@@ -2,12 +2,21 @@
 
 Bu dosya kullanıcının kalıcı talimatlarıdır. Silinmez, sadece kullanıcı isterse değiştirilir.
 
-## Subagent kullanımı (kullanıcı talimatı, 2026-12-01)
-- Mantıklı bulduğun her yerde `superpowers:subagent-driven-development` skill'ini kullanarak işi subagent'lara dağıt. Kullanıcı bunu mümkün olduğunca istiyor.
-- "Mantıklı" demek: bağımsız görevler, birbirinden ayrı dosyalara dokunan işler, büyük ama tanımı net uygulama adımları, inceleme.
-- Subagent kullanıp kullanmamakta **kararsız kalırsan kullanıcıya sor**: "Burada subagent kullanayım mı?"
-- Her subagent kullanımında kullanıcıya neden mantıklı olduğunu bir satırla yaz. Subagent kullanılabilecekken kullanmadığında da nedenini yaz (kullanıcı talimatı, 2026-12-01).
-- Bu talimat Claude Code'un "kullanıcı istemedikçe subagent açma" varsayılanının yerine geçer: bu projede kullanıcı istemiş sayılır.
+## İşleyiş kalıbı: süreç işin boyutuna göre (kullanıcı kuralı, 2026-12-10, Karar #210)
+v1.7.1'de bir orta-büyük özellik ~2M token harcadı; çoğu tekrar okuma, gereksiz inceleme ve doküman tekrarıydı. Bundan sonra her işin başında boyutunu söyle ("Bu iş: Orta") ve o satırın sürecini uygula.
+
+| Boyut | Ne demek | Süreç |
+|---|---|---|
+| **Küçük** | bug, ayar, sayı değişimi, tek dosya | Direkt yap. Röportaj, spec, plan, inceleme yok. Test + commit. |
+| **Orta** | v1.6.1, v1.7 boyu: mevcut kalıba yeni içerik | Kısa röportaj (1–2 tur) → kısa spec. Plan sadece arayüzler, sayılar ve görev sırası (kodun ne yapacağını yazmaz, implementer bulur). Ben inline uygularım (`superpowers:executing-plans`), sonda tek bir inceleme. |
+| **Büyük** | yeni sistem, birden çok alt sisteme dokunan iş | Röportaj + spec + plan + `superpowers:subagent-driven-development`. Görev incelemesi sadece **mevcut koda dokunan riskli görevlere**; yalnız yeni dosya ekleyen ve testlerle korunan görevler incelemesiz geçer. Sonda tek son inceleme. |
+
+- **Kararsızsan boyutu kullanıcıya sor.** Kullanıcı bir işi "direkt yap" derse Küçük sayılır.
+- **Modeller:** implementer ve reviewer varsayılanı Sonnet. Opus sadece çizim/tasarım ağırlıklı işte ya da son incelemede.
+- **Subagent ne zaman:** paralel koşabilen bağımsız işler, benim bağlamımı şişirecek büyük okumalar, Büyük işlerin görevleri. Her kullanımda nedenini bir satırla yaz; kullanmadığın yerde de (2026-12-01 talimatı sürüyor). Bu proje "kullanıcı istemedikçe subagent açma" varsayılanının yerine geçer.
+- **Play kontrolü:** agent CLI ile oynamaz; testler + kullanıcının oynaması yeter. Agent sadece sahnenin kurulduğunu ve hata olmadığını kontrol eder (ekran görüntüsü en fazla 1–2).
+- **Doküman tek yerde:** kararlar spec'te durur. Karar Günlüğü'ne sadece birden çok sürümü etkileyen kararlar girer. Durum'a tek satır. Ledger kalır (bağlam sıkıştırmasına dayanır).
+- **Plan için kod okuma:** planı yazarken sadece arayüzlere bak, gövdeleri okuma; ayrıntıyı implementer okur.
 
 ## Dokümantasyon
 - Bütün dokümanlar (GDD, spec, plan, ilerleme, karar günlüğü, araştırma) Obsidian vault'unda: `/Users/heath/Documents/2DMMO`. Unity projesinin içinde doküman tutulmaz.
