@@ -43,7 +43,8 @@ public class PixelArtImporter : AssetPostprocessor
         var file = Path.GetFileName(assetPath);
         bool fx = file.StartsWith("fx_");
         ti.spriteImportMode = file == DigitStrip ? SpriteImportMode.Multiple : SpriteImportMode.Single;
-        ti.spritePixelsPerUnit = equipmentIcon ? 64f : assetPath.StartsWith("Assets/Art/EliteMobs/") ? 36f :
+        ti.spritePixelsPerUnit = equipmentIcon ? 64f : assetPath.StartsWith("Assets/Art/EliteMobs/") ||
+            assetPath.StartsWith("Assets/Art/MiniBosses/") ? 36f :
             IsHdSprite(assetPath) ? HdPixelsPerUnit : PixelsPerUnit;
         ti.alphaIsTransparency = true;
         ti.wrapMode = TextureWrapMode.Clamp;
