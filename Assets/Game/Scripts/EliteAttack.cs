@@ -44,6 +44,9 @@ public sealed class EliteAttack : MonoBehaviour
                     Mark(point, profile.ImpactRadius, BossPattern.Rain);
                 }
                 break;
+            case ElitePattern.Summon: // a small ring round itself: the helpers come up there
+                Mark(origin, 1.5f, BossPattern.Ring, false);
+                break;
             case ElitePattern.Fan:
                 for (int i = 0; i < profile.AttackCount; i++)
                     Lane(ShotDirection(profile, i), Tuning.ArrowRange, .30f);
@@ -99,11 +102,11 @@ public sealed class EliteAttack : MonoBehaviour
     static Vector3 Flat(Vector3 v) => new(v.x, 0f, v.z);
     static bool Contains(Vector3 center, Vector3 player, float radius) => Flat(player - center).sqrMagnitude <= radius * radius;
 
-    void Mark(Vector3 center, float radius, BossPattern shape)
+    void Mark(Vector3 center, float radius, BossPattern shape, bool grow = true)
     {
         if (fx == null) return;
         int index = (int)shape;
-        marks.Add(GroundMarker.Spawn(warning.transform, fx.markLine[index], fx.markFill[index], center, Direction, radius));
+        marks.Add(GroundMarker.Spawn(warning.transform, fx.markLine[index], fx.markFill[index], center, Direction, radius, grow));
     }
 
     void Lane(Vector3 direction, float length, float halfWidth)

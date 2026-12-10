@@ -32,6 +32,7 @@ public class Enemy : MonoBehaviour, IHittable
     [SerializeField] Sprite arrow; // the archer's
     [SerializeField] EliteAttack eliteAttack;
     public HeroCombat hero;
+    public bool summoned; // a mini boss's helper: no reward, XP or quest count when it dies
 
     EnemyBrain brain;
     EnemyProfile profile;
@@ -84,7 +85,19 @@ public class Enemy : MonoBehaviour, IHittable
 
     static Vector3 Flat(Vector3 v) => new Vector3(v.x, 0f, v.z);
 
-    void Update() => Tick(Time.deltaTime);
+    void Update()
+    {
+        if (!TryGetComponent(out MiniBoss _)) Tick(Time.deltaTime); // a mini boss ticks its body itself
+    }
+
+    /// <summary>A mini boss's move (MiniBoss): the body's numbers and the brain's from the next Tick.</summary>
+    internal void Use(EnemyProfile next)
+    {
+        profile = next;
+        Brain.SetProfile(next);
+    }
+
+    internal void SkipRecover() => Brain.SkipRecover();
 
     public void Tick(float dt)
     {
@@ -115,7 +128,7 @@ public class Enemy : MonoBehaviour, IHittable
         var toHome = Flat(Home - transform.position);
         Vector3 velocity = Vector3.zero;
         var movingState = State;
-        bool stationaryStrike = Profile.Pattern is ElitePattern.Stomp or ElitePattern.Cleave;
+        bool stationaryStrike = Profile.Pattern is ElitePattern.Stomp or ElitePattern.Cleave or ElitePattern.Summon;
         switch (State)
         {
             case EnemyState.Chase:
@@ -126,7 +139,7 @@ public class Enemy : MonoBehaviour, IHittable
             case EnemyState.Windup:
             case EnemyState.Draw: Face(eliteAttack != null ? eliteAttack.Direction : toHero); break;
             case EnemyState.Retreat:
-                if (BackOff(toHero, out var away)) velocity = away * Profile.ChaseSpeed;
+                if (BackOff(toHero, out var away)) velocity = away * (Profile.RetreatSpeed > 0f ? Profile.RetreatSpeed : Profile.ChaseSpeed);
                 else if (LineClear(toHero)) Brain.Cornered(); // no line: it stands where it is
                 break;
             case EnemyState.Shoot:
@@ -136,7 +149,7 @@ public class Enemy : MonoBehaviour, IHittable
                     SfxPlayer.Play(SfxId.ArrowLoose);
                     for (int i = 0; i < Profile.AttackCount; i++) Fire(eliteAttack.ShotDirection(Profile, i));
                 }
-                else
+                else if (Profile.Pattern != ElitePattern.Summon) // MiniBoss calls the helpers up
                 {
                     Face(toHero);
                     SfxPlayer.Play(SfxId.ArrowLoose);
@@ -218,8 +231,10 @@ public class Enemy : MonoBehaviour, IHittable
 
     public int TakeHit(HitInfo hit)
     {
-        int dealt = Health.TakeDamage(hit.damage);
+        TryGetComponent(out MiniBoss mini);
+        int dealt = Health.TakeDamage(mini != null ? mini.Absorb(hit.damage) : hit.damage);
         if (dealt == 0) return 0;
+        if (mini != null) mini.Damaged();
         // Basic attacks still deal damage during an elite's tell. Skills with an explicit stun can interrupt it.
         bool poised = eliteAttack != null && (State is EnemyState.Windup or EnemyState.Draw) && hit.stunSeconds <= 0f;
         if (Health.Dead)
@@ -230,8 +245,12 @@ public class Enemy : MonoBehaviour, IHittable
             Controller.enabled = false; // nothing bumps into or swings at a melting body
             deadFor = 0f;
             var foe = FoeType; // the dead take no hits (dealt is 0), so this runs once per death
-            Session.Quests.OnKill(foe);
-            Pickup.Reward(Loot.Roll(foe, Pickup.Dice), transform.position, hero, foe);
+            if (!summoned)
+            {
+                Session.Quests.OnKill(foe);
+                Pickup.Reward(Loot.Roll(foe, Pickup.Dice), transform.position, hero, foe);
+            }
+            if (mini != null) mini.OnDeath();
         }
         else if (poised) return dealt;
         else
