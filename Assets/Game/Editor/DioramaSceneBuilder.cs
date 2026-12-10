@@ -465,6 +465,7 @@ public static class DioramaSceneBuilder
 // The alpha wolf is the wolf with the whole object scaled by AlphaScale (body, shadow and controller grow together) and
 // its sprite tinted through SpriteRenderer.color (SpriteFlash only touches the alpha and its own property block).
     public const float SmallBodyRadius = 0.35f, BigBodyRadius = 0.45f; // slime and archer; wolf, boar and (scaled) alpha
+    public const float MiniBossBodyRadius = 0.6f;
     internal static Enemy BuildEnemy(Inputs inputs, Transform spawn, HeroCombat hero, Enemy.Species species,
         DirectionalClips customClips = null, Sprite customProjectile = null,
         EnemyVariant variant = EnemyVariant.Standard, string displayName = null)
@@ -473,6 +474,7 @@ public static class DioramaSceneBuilder
         var profile = Enemy.BaseProfile(species);
         bool archer = profile.Kind == EnemyKind.Ranged;
         bool small = slime || archer;
+        var mini = MiniBossRoster.Find((Foe)(int)species);
         var clips = customClips ?? (species switch
         {
             Enemy.Species.Wolf or Enemy.Species.AlphaWolf => inputs.WolfClips, Enemy.Species.Boar => inputs.BoarClips, Enemy.Species.Archer => inputs.ArcherClips,
@@ -481,7 +483,7 @@ public static class DioramaSceneBuilder
         var go = new GameObject(displayName ?? species.ToString());
         go.transform.SetParent(spawn, false);
         var controller = go.AddComponent<CharacterController>();
-        controller.radius = profile.Pattern != ElitePattern.None ? (small ? .44f : .52f) :
+        controller.radius = mini != null ? MiniBossBodyRadius : profile.Pattern != ElitePattern.None ? (small ? .44f : .52f) :
             small ? SmallBodyRadius : BigBodyRadius;
         controller.height = controller.radius * 2f;
         controller.center = new Vector3(0f, controller.radius + controller.skinWidth, 0f);
@@ -546,6 +548,13 @@ public static class DioramaSceneBuilder
             var attack = go.AddComponent<EliteAttack>();
             SetRef(attack, "fx", inputs.Fx);
             SetRef(enemy, "eliteAttack", attack);
+        }
+        if (mini != null) // its pool (MiniBoss.minions) is MiniBossSceneBuilder's
+        {
+            var boss = go.AddComponent<MiniBoss>();
+            boss.id = mini.Id;
+            SetRef(boss, "fx", inputs.Fx);
+            go.AddComponent<MiniBossTag>();
         }
         float variantScale = variant switch
         {

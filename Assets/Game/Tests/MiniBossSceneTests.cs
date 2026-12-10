@@ -1,0 +1,166 @@
+using System.Linq;
+using Game.Rules;
+using NUnit.Framework;
+using Unity.AI.Navigation;
+using UnityEditor;
+using UnityEditor.SceneManagement;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UIElements;
+
+// v1.7.1 Task 5: the mini bosses in the built Assets/Scenes/Kat1.unity (opened additively like Kat1SceneTests) and their tag root.
+public class MiniBossSceneTests
+{
+    const string ScenePath = "Assets/Scenes/Kat1.unity";
+
+    Scene scene;
+    bool openedByTest;
+    NavMeshSurface[] othersOff = { };
+
+    [SetUp]
+    public void OpenKat1()
+    {
+        scene = SceneManager.GetSceneByPath(ScenePath);
+        openedByTest = false;
+        if (!scene.isLoaded)
+        {
+            scene = EditorSceneManager.OpenScene(ScenePath, OpenSceneMode.Additive);
+            openedByTest = true;
+        }
+        othersOff = Object.FindObjectsByType<NavMeshSurface>().Where(s => s.enabled && s.gameObject.scene != scene).ToArray();
+        foreach (var s in othersOff) s.enabled = false;
+    }
+
+    [TearDown]
+    public void CloseKat1()
+    {
+        foreach (var s in othersOff) if (s != null) s.enabled = true;
+        if (openedByTest && scene.IsValid()) EditorSceneManager.CloseScene(scene, true);
+    }
+
+    static MiniBossDesign[] Kat1Designs => MiniBossRoster.All.Where(d => d.Floor == Session.Kat1).ToArray();
+
+    Transform Home(MiniBossDesign design)
+    {
+        var all = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Transform>(true))
+            .Where(t => t.name == design.Name + " Yuvası").ToArray();
+        Assert.AreEqual(1, all.Length, $"one '{design.Name} Yuvası'");
+        return all[0];
+    }
+
+    MiniBoss Boss(MiniBossDesign design)
+    {
+        var bosses = Home(design).GetComponentsInChildren<MiniBoss>(true);
+        Assert.AreEqual(1, bosses.Length, design.Name);
+        return bosses[0];
+    }
+
+    [Test]
+    public void FiveMiniBossesEachOnAManualSpawn()
+    {
+        Assert.AreEqual(5, Kat1Designs.Length);
+        Assert.AreEqual(5, scene.GetRootGameObjects().Sum(r => r.GetComponentsInChildren<MiniBoss>(true).Length));
+        var hero = scene.GetRootGameObjects().First(r => r.name == "Hero").GetComponent<HeroCombat>();
+        foreach (var design in Kat1Designs)
+        {
+            var boss = Boss(design);
+            var enemy = boss.GetComponent<Enemy>();
+            Assert.AreEqual(design.Id, boss.id, design.Name);
+            Assert.AreSame(design.Moves[0].Profile, enemy.Profile, design.Name);
+            Assert.AreSame(hero, enemy.hero, design.Name);
+            var spawn = boss.transform.parent.GetComponent<EnemySpawn>();
+            Assert.IsNotNull(spawn, design.Name + ": on a spawn");
+            Assert.IsTrue(spawn.manual, design.Name + ": manual");
+            Assert.AreSame(enemy, spawn.enemy, design.Name);
+            Assert.IsNotNull(boss.GetComponent<EliteAttack>(), design.Name + ": a Summon or a pattern needs EliteAttack");
+            Assert.IsNotNull(new SerializedObject(enemy).FindProperty("eliteAttack").objectReferenceValue, design.Name);
+            Assert.IsNotNull(new SerializedObject(boss).FindProperty("fx").objectReferenceValue, design.Name + ": fx");
+            Assert.AreEqual(.6f, boss.GetComponent<CharacterController>().radius, 1e-4f, design.Name);
+            Assert.AreEqual(1, boss.GetComponentsInChildren<Collider>(true).Length, design.Name + ": one collider");
+            Assert.IsNotNull(boss.GetComponent<MiniBossTag>(), design.Name + ": its tag");
+        }
+    }
+
+    [TestCase(Foe.GreyMane, Foe.Wolf)]
+    [TestCase(Foe.BogWitch, Foe.Slime)]
+    public void SummonersHaveThreeHiddenHelpers(Foe id, Foe helper)
+    {
+        var design = MiniBossRoster.Find(id);
+        var boss = Boss(design);
+        var profile = Enemy.BaseProfile((Enemy.Species)helper);
+        Assert.AreEqual(3, boss.minions.Length);
+        Assert.AreEqual(3, boss.minions.Distinct().Count());
+        foreach (var m in boss.minions)
+        {
+            Assert.IsNotNull(m);
+            Assert.AreSame(profile, m.Profile, m.name);
+            Assert.IsTrue(m.summoned, m.name);
+            Assert.IsFalse(m.gameObject.activeSelf, m.name + ": hidden until called");
+            var spawn = m.transform.parent.GetComponent<EnemySpawn>();
+            Assert.IsNotNull(spawn, m.name);
+            Assert.IsTrue(spawn.manual, m.name);
+            Assert.AreSame(m, spawn.enemy, m.name);
+            Assert.IsTrue(spawn.transform.IsChildOf(Home(design)), m.name + ": under the mini boss's root");
+            Assert.IsFalse(boss.transform.parent.IsChildOf(spawn.transform), "the boss's spawn moves alone");
+        }
+    }
+
+    [Test]
+    public void OthersHaveNoHelpers()
+    {
+        foreach (var design in Kat1Designs.Where(d => d.Summons == null))
+            Assert.AreEqual(0, Boss(design).minions.Length, design.Name);
+    }
+
+    [Test]
+    public void ClipsShowTheNewArt()
+    {
+        foreach (var design in Kat1Designs)
+        {
+            var animator = Boss(design).GetComponent<EnemyAnimator>();
+            var clips = new SerializedObject(animator).FindProperty("clips").objectReferenceValue as DirectionalClips;
+            Assert.IsNotNull(clips, design.Name);
+            Assert.AreEqual($"Assets/Game/Data/MiniBoss_{design.ArtKey}Clips.asset", AssetDatabase.GetAssetPath(clips));
+            var idle = AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/MiniBosses/Kat1/{design.ArtKey}_down_idle_0.png");
+            Assert.IsNotNull(idle, design.ArtKey);
+            Assert.AreSame(idle, clips.Find("idle").down[0], design.Name);
+            Assert.AreSame(idle, Boss(design).GetComponent<Enemy>().Body.sprite, design.Name);
+            foreach (EnemyState state in System.Enum.GetValues(typeof(EnemyState)))
+            {
+                var clip = clips.Find(animator.ClipFor(state));
+                Assert.IsNotNull(clip, $"{design.Name}: no clip for {state}");
+                Assert.IsTrue(clip.down.Concat(clip.side).Concat(clip.up).All(s => s != null), $"{design.Name}: a missing frame in {clip.name}");
+            }
+        }
+    }
+
+    [Test]
+    public void HudFindsTheTagRootAndATagShowsTheName()
+    {
+        var hudGo = new GameObject("MiniBossSceneTestHud");
+        try
+        {
+            var hud = hudGo.AddComponent<Hud>();
+            var root = AssetDatabase.LoadAssetAtPath<VisualTreeAsset>("Assets/Game/UI/Hud.uxml").Instantiate();
+            hud.Attach(root);
+            Assert.IsNotNull(hud.MiniBossTags);
+            Assert.AreSame(root.Q("miniBossTags"), hud.MiniBossTags);
+
+            var tag = Boss(MiniBossRoster.Find(Foe.GreyMane)).GetComponent<MiniBossTag>();
+            tag.Attach(hud.MiniBossTags);
+            tag.Refresh(null);
+            Assert.AreEqual(1, hud.MiniBossTags.childCount);
+            var element = hud.MiniBossTags[0];
+            Assert.AreEqual("Boz Yele", element.Q<Label>(className: "hud-tag-name").text);
+            Assert.IsNotNull(element.Q<Label>(className: "hud-tag-affixes"));
+            Assert.IsNotNull(element.Q(className: "hud-tag-fill"));
+            Assert.IsFalse(element.visible, "no panel or camera (a detached tree): hidden");
+            tag.Detach();
+            Assert.AreEqual(0, hud.MiniBossTags.childCount);
+        }
+        finally
+        {
+            Object.DestroyImmediate(hudGo);
+        }
+    }
+}

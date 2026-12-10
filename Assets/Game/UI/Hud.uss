@@ -215,6 +215,52 @@
     background-color: rgb(255, 214, 120);
 }
 
+/* Mini boss name tags (MiniBossTag): over the head, the name in the art's orange accent, its affixes, a small health bar. */
+.hud-tags {
+    position: absolute;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+}
+
+.hud-tag {
+    position: absolute;
+    translate: -50% -100%;
+    align-items: center;
+    visibility: hidden;
+}
+
+.hud-tag-name {
+    padding: 0;
+    margin: 0;
+    font-size: 9px;
+    -unity-font-style: bold;
+    color: rgb(240, 136, 42);
+    text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
+
+.hud-tag-affixes {
+    padding: 0;
+    margin: 0;
+    font-size: 7px;
+    color: rgb(255, 255, 255);
+    text-shadow: 1px 1px 0 rgb(24, 16, 30);
+}
+
+.hud-tag-bar {
+    width: 32px;
+    height: 3px;
+    margin-top: 1px;
+    background-color: rgb(24, 16, 30);
+}
+
+.hud-tag-fill {
+    width: 32px;
+    height: 3px;
+    background-color: rgb(200, 52, 44);
+}
+
 /* The boss's bar, top centre, its name under it; Hud shows it only while the fight is on. */
 .hud-boss {
     position: absolute;

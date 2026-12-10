@@ -87,6 +87,7 @@ public class Hud : MonoBehaviour
         tracker = root.Q("questTracker");
         questName = root.Q<Label>("questName");
         questGoal = root.Q<Label>("questGoal");
+        MiniBossTags = root.Q("miniBossTags");
         title = GetComponent<TitleScreen>();
         var layout = MapLayout.ForScene(SceneManager.GetActiveScene().name);
         var mapLayer = root.Q("mapLayer");
@@ -121,6 +122,8 @@ public class Hud : MonoBehaviour
     /// <summary>The death screen's line: what the death took, or just "Yenildin" when it took nothing.</summary>
     public static string DefeatText(int lost) => lost > 0 ? $"Yenildin — {lost} altın kaybettin" : "Yenildin";
 
+    /// <summary>Where each MiniBossTag puts its name tag (under the map layer).</summary>
+    public VisualElement MiniBossTags { get; private set; }
     public string RewardText { get; private set; }
     public float RewardLeft { get; private set; }
     public string Warning { get; private set; }
