@@ -263,14 +263,15 @@ public class MiniBoss : MonoBehaviour
         shieldIn = ShieldEvery;
     }
 
-    /// <summary>A hit's damage after Armored (x0.7, at least 1) and then the shield.</summary>
-    internal int Absorb(int damage)
+    /// <summary>A hit's damage after Armored (x0.7, at least 1) and then the shield; soaked: what the shield took.</summary>
+    internal int Absorb(int damage, out int soaked)
     {
+        soaked = 0;
         if (damage <= 0 || !Enemy.Alive) return damage; // Armored would make a 0 hit 1
         damage = MiniBossAffixes.DamageTaken(damage, affixes);
-        int blocked = Mathf.Min(damage, (int)Shield);
-        Shield -= blocked;
-        return damage - blocked;
+        soaked = Mathf.Min(damage, (int)Shield);
+        Shield -= soaked;
+        return damage - soaked;
     }
 
     /// <summary>It lost health: regeneration waits again; at half health, the first time, it enrages.</summary>

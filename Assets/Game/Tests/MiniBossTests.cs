@@ -269,6 +269,25 @@ public class MiniBossTests
     }
 
     [Test]
+    public void ASoakedHitStillLandsButNeitherHurtsNorStaggers()
+    {
+        var boss = Make(Foe.RedBear, 0, MiniBossAffix.Shielded);
+        var enemy = Body(boss);
+        PlaceHero(Position(boss) + Vector3.forward * 6f);
+        Fight(boss, Dt * 2);
+        Assert.AreEqual(EnemyState.Chase, enemy.State);
+        float shield = boss.Shield;
+        int dealt = enemy.TakeHit(new HitInfo { damage = 10, from = Position(boss) + Vector3.back, knockback = 2f });
+        Assert.AreEqual(10, dealt, "the hero's hit lands (spark, number, mastery): the shield took it");
+        Assert.AreEqual(shield - 10, boss.Shield);
+        Assert.AreEqual(enemy.Health.Max, enemy.Health.Current);
+        Assert.AreEqual(EnemyState.Chase, enemy.State, "no stagger");
+        var at = Position(boss);
+        boss.Tick(Dt);
+        Assert.Less(Flat(Position(boss), at), .2f, "no knockback");
+    }
+
+    [Test]
     public void RegeneratesAfterFourQuietSeconds()
     {
         var boss = Make(Foe.RedBear, 0, MiniBossAffix.Regenerating);

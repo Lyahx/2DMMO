@@ -232,8 +232,9 @@ public class Enemy : MonoBehaviour, IHittable
     public int TakeHit(HitInfo hit)
     {
         TryGetComponent(out MiniBoss mini);
-        int dealt = Health.TakeDamage(mini != null ? mini.Absorb(hit.damage) : hit.damage);
-        if (dealt == 0) return 0;
+        int soaked = 0;
+        int dealt = Health.TakeDamage(mini != null ? mini.Absorb(hit.damage, out soaked) : hit.damage);
+        if (dealt == 0) return soaked; // all on a mini boss's shield: the hit lands for the hero, no stagger or knockback
         if (mini != null) mini.Damaged();
         // Basic attacks still deal damage during an elite's tell. Skills with an explicit stun can interrupt it.
         bool poised = eliteAttack != null && (State is EnemyState.Windup or EnemyState.Draw) && hit.stunSeconds <= 0f;
