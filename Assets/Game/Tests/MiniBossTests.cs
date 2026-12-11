@@ -308,9 +308,9 @@ public class MiniBossTests
     }
 
     [Test]
-    public void PoisonTrailHurtsWhileStanding()
+    public void TrailHurtsWhileStanding()
     {
-        var boss = Make(Foe.RedBear, 0, MiniBossAffix.PoisonTrail);
+        var boss = Make(Foe.RedBear, 0, MiniBossAffix.Trail);
         var enemy = Body(boss);
         var start = Position(boss);
         PlaceHero(start + Vector3.forward * 8f);

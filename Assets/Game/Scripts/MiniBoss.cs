@@ -18,7 +18,7 @@ public class MiniBoss : MonoBehaviour
     const float ShieldEvery = 12f, ShieldTime = 5f;
     const float TrailEvery = .5f, TrailLife = 3f, TrailRadius = .6f, PoisonEvery = .5f;
     const float BurstDelay = 1f, BurstRadius = 3f;
-    static readonly Color EnrageTint = new(1f, .55f, .5f), ShieldTint = new(.6f, .8f, 1f), TrailTint = new(.45f, .9f, .35f);
+    static readonly Color EnrageTint = new(1f, .55f, .5f), ShieldTint = new(.6f, .8f, 1f), PoisonTint = new(.45f, .9f, .35f), FireTint = new(1f, .45f, .2f);
 
     public Foe id;
     public Enemy[] minions = { }; // its pool (empty without Summons), each under a manual EnemySpawn
@@ -86,10 +86,10 @@ public class MiniBoss : MonoBehaviour
         if (Has(MiniBossAffix.Agile) && leapLeft <= 0f && agileIn <= 0f && state == EnemyState.Chase && HeroWithin(AgileReach)) StartLeap();
         if (Has(MiniBossAffix.Regenerating) && quiet >= RegenAfter) Regenerate(dt);
         if (Has(MiniBossAffix.Shielded)) TickShield(dt, state is not (EnemyState.Idle or EnemyState.Return));
-        if (Has(MiniBossAffix.PoisonTrail) && state == EnemyState.Chase && (trailIn -= dt) <= 0f)
+        if (Has(MiniBossAffix.Trail) && state == EnemyState.Chase && (trailIn -= dt) <= 0f)
         {
             trailIn = TrailEvery;
-            var mark = Mark(transform.position, TrailRadius, TrailTint);
+            var mark = Mark(transform.position, TrailRadius, Design.Floor == Session.Kat2 ? FireTint : PoisonTint);
             if (mark != null) mark.Progress = 1f;
             trail.Add(new Patch { at = transform.position, left = TrailLife, mark = mark });
         }

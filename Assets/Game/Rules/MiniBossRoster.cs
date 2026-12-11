@@ -57,6 +57,8 @@ namespace Game.Rules
     {
         static readonly ItemId[] Kat1Materials =
             { ItemId.RootCore, ItemId.SporeSac, ItemId.ThornSilk, ItemId.GroveObsidian, ItemId.VultureFeather };
+        static readonly ItemId[] Kat2Materials =
+            { ItemId.GlassHorn, ItemId.SandPearl, ItemId.SealStone, ItemId.AshScale, ItemId.UrnDust };
 
         public static IReadOnlyList<MiniBossDesign> All { get; } = Array.AsReadOnly(Build());
 
@@ -104,7 +106,45 @@ namespace Game.Rules
                 ElitePattern.Pounce, Move(EliteRoster.Close(540, 28, ElitePattern.Stomp, 2.6f, 3.05f, .98f, 3.3f), 12.3f), null,
                 new[] { (44, 32), (57, 25), (30, 15) }, 180, 52, Kat1Materials);
 
-            return new[] { greyMane, rotTusk, bogWitch, huntmaster, redBear };
+            // v1.7.2, Kat2 (desert): the Kat2 elites' numbers, the same mini boss shape.
+            // Akrep Çobanı: a desert scorpion herder. Staff sweep, a leap, three scorpions; enraged the sweep is followed by a stomp.
+            var herderCall = Move(EliteRoster.Close(620, 34, ElitePattern.Summon, 7f, 0f, .9f, 3.9f), 12.3f, lunge: false);
+            herderCall.Profile.AttackCount = 3;
+            var crimsonPincer = new MiniBossDesign(Foe.ScorpionHerder, "akrepcobani", "Akrep Çobanı", Session.Kat2,
+                new[] { Move(EliteRoster.Close(620, 34, ElitePattern.Cleave, 3.15f, 3.9f, .84f, 3.9f), 12.3f),
+                        Move(EliteRoster.Close(620, 34, ElitePattern.Pounce, 2.5f, 3.0f, .62f, 3.9f), 12.3f), herderCall },
+                ElitePattern.Cleave, Move(EliteRoster.Close(620, 34, ElitePattern.Stomp, 2.6f, 3.05f, .98f, 3.9f), 12.3f), Foe.Scorpion,
+                new[] { (16, 8), (36, 17), (41, 27) }, 300, 80, Kat2Materials);
+
+            // Tuz Devi: stomp, charge; enraged the charge is followed by a stomp.
+            var saltStomp = Move(EliteRoster.Close(700, 36, ElitePattern.Stomp, 2.6f, 3.05f, .98f, 2.6f), 11.2f);
+            var saltGiant = new MiniBossDesign(Foe.SaltGiant, "tuzdevi", "Tuz Devi", Session.Kat2,
+                new[] { saltStomp, Move(EliteRoster.Close(700, 36, ElitePattern.Rush, 5.1f, 5.45f, .72f, 2.6f), 11.2f) },
+                ElitePattern.Rush, saltStomp, null, new[] { (30, 7), (34, 33), (40, 45) }, 330, 88, Kat2Materials);
+
+            // Kum Yılanı: a lunge, then two sand bursts from range; enraged it lunges twice.
+            var serpentLunge = Move(EliteRoster.Close(580, 33, ElitePattern.Pounce, 2.5f, 3.0f, .62f, 4.2f), 11f);
+            var serpentBurst = Move(EliteRoster.Ranged(580, 33, ElitePattern.GroundBurst, 6.8f, 1.03f, 2.0f, 2), 11f);
+            serpentBurst.Profile.ChaseSpeed = 4.2f; // one chase speed for the whole design
+            var sandSerpent = new MiniBossDesign(Foe.SandSerpent, "kumyilani", "Kum Yılanı", Session.Kat2,
+                new[] { serpentLunge, serpentBurst }, ElitePattern.Pounce, serpentLunge, null,
+                new[] { (19, 36), (23, 13), (29, 25) }, 290, 78, Kat2Materials);
+
+            // Serap Cambazı: five blades, one burst; enraged the blades come twice.
+            var blades = Move(EliteRoster.Ranged(560, 31, ElitePattern.Fan, 7f, .87f, 24f, 5), 17.1f);
+            var mirageAcrobat = new MiniBossDesign(Foe.MirageAcrobat, "serapcambazi", "Serap Cambazı", Session.Kat2,
+                new[] { blades, Move(EliteRoster.Ranged(560, 31, ElitePattern.GroundBurst, 6.8f, 1.0f, 1.6f, 1), 17.1f) },
+                ElitePattern.Fan, blades, null, new[] { (43, 36), (50, 18), (50, 26) }, 285, 76, Kat2Materials);
+
+            // Kum Rahibesi: three bursts, three shards, three mirage weavers; enraged the bursts are followed by the shards.
+            var shards = Move(EliteRoster.Ranged(600, 32, ElitePattern.Fan, 7f, .87f, 12f, 3), 17.5f);
+            var sandPriestess = new MiniBossDesign(Foe.SandPriestess, "kumrahibesi", "Kum Rahibesi", Session.Kat2,
+                new[] { Move(EliteRoster.Ranged(600, 32, ElitePattern.GroundBurst, 7.2f, .9f, 1.25f, 3), 17.5f), shards,
+                        Move(EliteRoster.Ranged(600, 32, ElitePattern.Summon, 6.4f, .9f, 0f, 3), 17.5f) },
+                ElitePattern.GroundBurst, shards, Foe.MirageWeaver, new[] { (31, 45), (44, 8), (50, 8) }, 310, 82, Kat2Materials);
+
+            return new[] { greyMane, rotTusk, bogWitch, huntmaster, redBear,
+                crimsonPincer, saltGiant, sandSerpent, mirageAcrobat, sandPriestess };
         }
 
         /// <summary>An elite's profile with the mini boss shape. notice: twice the elite formula of the design's first move. stun: -1 keeps the elite's.</summary>

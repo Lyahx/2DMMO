@@ -10,7 +10,8 @@ namespace Game.Rules
         Rootbreaker, SporeMother, ThornSpider, GroveSentinel, BlackVulture,
         Glasshorn, Sandmaw, SealKeeper, Ashwing, UrnSpirit,
         Glaciermaw, FrostWraith, RimeWidow, PolarGolem, SnowReaper,
-        GreyMane, RotTusk, BogWitch, Huntmaster, RedBear // v1.7.1 mini bosses (MiniBossRoster)
+        GreyMane, RotTusk, BogWitch, Huntmaster, RedBear, // v1.7.1 mini bosses (MiniBossRoster)
+        ScorpionHerder, SaltGiant, SandSerpent, MirageAcrobat, SandPriestess // v1.7.2
     }
 
     /// <summary>What a kill or the chest gives: XP (straight to the hero), gold, and at most one item.</summary>

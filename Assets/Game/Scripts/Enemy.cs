@@ -23,7 +23,8 @@ public class Enemy : MonoBehaviour, IHittable
         Rootbreaker = (int)Foe.Rootbreaker, SporeMother, ThornSpider, GroveSentinel, BlackVulture,
         Glasshorn, Sandmaw, SealKeeper, Ashwing, UrnSpirit,
         Glaciermaw, FrostWraith, RimeWidow, PolarGolem, SnowReaper,
-        GreyMane = (int)Foe.GreyMane, RotTusk, BogWitch, Huntmaster, RedBear
+        GreyMane = (int)Foe.GreyMane, RotTusk, BogWitch, Huntmaster, RedBear,
+        ScorpionHerder, SaltGiant, SandSerpent, MirageAcrobat, SandPriestess
     }
 
     [SerializeField] Species species;

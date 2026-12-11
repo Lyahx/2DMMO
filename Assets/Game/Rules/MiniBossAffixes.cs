@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace Game.Rules
 {
-    public enum MiniBossAffix { Swift, Agile, Armored, Regenerating, Shielded, PoisonTrail, DeathBurst }
+    public enum MiniBossAffix { Swift, Agile, Armored, Regenerating, Shielded, Trail, DeathBurst } // Trail: the floor's own (Kat1 poison, Kat2 fire)
 
     /// <summary>
     /// What the affixes and the enrage do to numbers (plan "Ekler"). Only Swift and Armored are numbers here; the others
@@ -11,14 +11,14 @@ namespace Game.Rules
     /// </summary>
     public static class MiniBossAffixes
     {
-        public static string Name(MiniBossAffix affix) => affix switch
+        public static string Name(MiniBossAffix affix, string floor) => affix switch
         {
             MiniBossAffix.Swift => "Hızlı",
             MiniBossAffix.Agile => "Atik",
             MiniBossAffix.Armored => "Zırhlı",
             MiniBossAffix.Regenerating => "Yenilenen",
             MiniBossAffix.Shielded => "Kalkanlı",
-            MiniBossAffix.PoisonTrail => "Zehirli iz",
+            MiniBossAffix.Trail => floor == Session.Kat2 ? "Yanıcı iz" : "Zehirli iz",
             MiniBossAffix.DeathBurst => "Ölünce patlar",
             _ => throw new ArgumentOutOfRangeException(nameof(affix)),
         };

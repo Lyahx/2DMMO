@@ -8,17 +8,22 @@ using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.UIElements;
 
-// v1.7.1 Task 5: the mini bosses in the built Assets/Scenes/Kat1.unity (opened additively like Kat1SceneTests) and their tag root.
-public class MiniBossSceneTests
+// v1.7.1 Task 5 (v1.7.2: per floor): the floor's mini bosses in its built scene (opened additively like Kat1SceneTests) and their tag root.
+// Unity's runner does not discover parameterised fixtures: one subclass per floor.
+public class Kat1MiniBossSceneTests : MiniBossSceneTests { protected override string floor => Session.Kat1; }
+public class Kat2MiniBossSceneTests : MiniBossSceneTests { protected override string floor => Session.Kat2; }
+
+public abstract class MiniBossSceneTests
 {
-    const string ScenePath = "Assets/Scenes/Kat1.unity";
+    protected abstract string floor { get; }
+    string ScenePath => $"Assets/Scenes/{floor}.unity";
 
     Scene scene;
     bool openedByTest;
     NavMeshSurface[] othersOff = { };
 
     [SetUp]
-    public void OpenKat1()
+    public void OpenScene()
     {
         scene = SceneManager.GetSceneByPath(ScenePath);
         openedByTest = false;
@@ -32,13 +37,13 @@ public class MiniBossSceneTests
     }
 
     [TearDown]
-    public void CloseKat1()
+    public void CloseScene()
     {
         foreach (var s in othersOff) if (s != null) s.enabled = true;
         if (openedByTest && scene.IsValid()) EditorSceneManager.CloseScene(scene, true);
     }
 
-    static MiniBossDesign[] Kat1Designs => MiniBossRoster.All.Where(d => d.Floor == Session.Kat1).ToArray();
+    MiniBossDesign[] Designs => MiniBossRoster.All.Where(d => d.Floor == floor).ToArray();
 
     Transform Home(MiniBossDesign design)
     {
@@ -58,10 +63,10 @@ public class MiniBossSceneTests
     [Test]
     public void FiveMiniBossesEachOnAManualSpawn()
     {
-        Assert.AreEqual(5, Kat1Designs.Length);
+        Assert.AreEqual(5, Designs.Length);
         Assert.AreEqual(5, scene.GetRootGameObjects().Sum(r => r.GetComponentsInChildren<MiniBoss>(true).Length));
         var hero = scene.GetRootGameObjects().First(r => r.name == "Hero").GetComponent<HeroCombat>();
-        foreach (var design in Kat1Designs)
+        foreach (var design in Designs)
         {
             var boss = Boss(design);
             var enemy = boss.GetComponent<Enemy>();
@@ -81,11 +86,18 @@ public class MiniBossSceneTests
         }
     }
 
-    [TestCase(Foe.GreyMane, Foe.Wolf)]
-    [TestCase(Foe.BogWitch, Foe.Slime)]
-    public void SummonersHaveThreeHiddenHelpers(Foe id, Foe helper)
+    [Test]
+    public void SummonersHaveThreeHiddenHelpers()
     {
-        var design = MiniBossRoster.Find(id);
+        var summoners = Designs.Where(d => d.Summons != null).ToArray();
+        CollectionAssert.AreEqual(floor == Session.Kat1 ? new[] { (Foe.GreyMane, Foe.Wolf), (Foe.BogWitch, Foe.Slime) }
+            : new[] { (Foe.ScorpionHerder, Foe.Scorpion), (Foe.SandPriestess, Foe.MirageWeaver) },
+            summoners.Select(d => (d.Id, d.Summons.Value)).ToArray());
+        foreach (var design in summoners) HasThreeHiddenHelpers(design, design.Summons.Value);
+    }
+
+    void HasThreeHiddenHelpers(MiniBossDesign design, Foe helper)
+    {
         var boss = Boss(design);
         var profile = Enemy.BaseProfile((Enemy.Species)helper);
         Assert.AreEqual(3, boss.minions.Length);
@@ -108,20 +120,20 @@ public class MiniBossSceneTests
     [Test]
     public void OthersHaveNoHelpers()
     {
-        foreach (var design in Kat1Designs.Where(d => d.Summons == null))
+        foreach (var design in Designs.Where(d => d.Summons == null))
             Assert.AreEqual(0, Boss(design).minions.Length, design.Name);
     }
 
     [Test]
     public void ClipsShowTheNewArt()
     {
-        foreach (var design in Kat1Designs)
+        foreach (var design in Designs)
         {
             var animator = Boss(design).GetComponent<EnemyAnimator>();
             var clips = new SerializedObject(animator).FindProperty("clips").objectReferenceValue as DirectionalClips;
             Assert.IsNotNull(clips, design.Name);
             Assert.AreEqual($"Assets/Game/Data/MiniBoss_{design.ArtKey}Clips.asset", AssetDatabase.GetAssetPath(clips));
-            var idle = AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/MiniBosses/Kat1/{design.ArtKey}_down_idle_0.png");
+            var idle = AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/MiniBosses/{floor}/{design.ArtKey}_down_idle_0.png");
             Assert.IsNotNull(idle, design.ArtKey);
             Assert.AreSame(idle, clips.Find("idle").down[0], design.Name);
             Assert.AreSame(idle, Boss(design).GetComponent<Enemy>().Body.sprite, design.Name);
@@ -146,12 +158,12 @@ public class MiniBossSceneTests
             Assert.IsNotNull(hud.MiniBossTags);
             Assert.AreSame(root.Q("miniBossTags"), hud.MiniBossTags);
 
-            var tag = Boss(MiniBossRoster.Find(Foe.GreyMane)).GetComponent<MiniBossTag>();
+            var tag = Boss(Designs[0]).GetComponent<MiniBossTag>();
             tag.Attach(hud.MiniBossTags);
             tag.Refresh(null);
             Assert.AreEqual(1, hud.MiniBossTags.childCount);
             var element = hud.MiniBossTags[0];
-            Assert.AreEqual("Boz Yele", element.Q<Label>(className: "hud-tag-name").text);
+            Assert.AreEqual(Designs[0].Name, element.Q<Label>(className: "hud-tag-name").text);
             Assert.IsNotNull(element.Q<Label>(className: "hud-tag-affixes"));
             Assert.IsNotNull(element.Q(className: "hud-tag-fill"));
             Assert.IsFalse(element.visible, "no panel or camera (a detached tree): hidden");

@@ -73,7 +73,8 @@ public class MiniBossTag : MonoBehaviour
     public void Refresh(Camera cam)
     {
         var enemy = GetComponent<Enemy>();
-        affixes.text = string.Join(" · ", GetComponent<MiniBoss>().Affixes.Select(MiniBossAffixes.Name));
+        var mini = GetComponent<MiniBoss>();
+        affixes.text = string.Join(" · ", mini.Affixes.Select(a => MiniBossAffixes.Name(a, mini.Design.Floor)));
         fill.style.width = Mathf.CeilToInt(FillWidth * (float)enemy.Health.Current / enemy.Health.Max);
         var view = cam != null ? cam.WorldToViewportPoint(transform.position) : Vector3.zero;
         box.visible = enemy.Alive && gameObject.activeInHierarchy && box.panel != null && cam != null
