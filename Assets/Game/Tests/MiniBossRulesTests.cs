@@ -92,6 +92,20 @@ public class MiniBossRulesTests
         (Foe.SnowGiant, "akdev", "Ak Dev", 900, 47, 490, 132, new[] { ElitePattern.Pounce, ElitePattern.Stomp }, ElitePattern.Pounce, ElitePattern.Stomp, null),
     };
 
+    // Play check: the ranged ones (elite ranges up to 7.6) stood at the screen's top edge; they come 1.5 closer,
+    // still out of their back-off range (else they would step back out of reach and in again).
+    [Test]
+    public void RangedMovesStandInsideTheScreenButBeyondTheirBackOff()
+    {
+        foreach (var d in MiniBossRoster.All)
+            foreach (var p in d.Moves.Select(m => m.Profile).Where(p => p.Kind == EnemyKind.Ranged))
+            {
+                Assert.LessOrEqual(p.AttackRange, 7.6f - Tuning.MiniBossRangedTrim + 1e-4f, d.Name + " " + p.Pattern);
+                Assert.Greater(p.AttackRange, p.SafeRange, d.Name + " " + p.Pattern);
+            }
+        Assert.AreEqual(1.5f, Tuning.MiniBossRangedTrim);
+    }
+
     [Test]
     public void FoeAndSpeciesAndPatternAreAppendedAtTheEnd()
     {
@@ -128,7 +142,7 @@ public class MiniBossRulesTests
 
             bool ranged = d.Moves[0].Profile.Kind == EnemyKind.Ranged;
             var first = d.Moves[0].Profile;
-            float notice = 2f * (first.AttackRange + (ranged ? 1.55f : 3f)); // twice the elite formula of the first move
+            float notice = 2f * (first.AttackRange + (ranged ? Tuning.MiniBossRangedTrim + 1.55f : 3f)); // twice the elite formula of the first move (its untrimmed range)
             foreach (var move in d.Moves.Append(d.EnragedFollowUp))
             {
                 var p = move.Profile;

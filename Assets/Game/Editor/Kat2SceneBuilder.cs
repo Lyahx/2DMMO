@@ -172,7 +172,7 @@ public static class Kat2SceneBuilder
         DioramaSceneBuilder.SetRef(hud.GetComponent<Hud>(), "desertBoss", boss);
         EliteSceneBuilder.Build(Session.Kat2, a.Shared, hero, a.Dart);
         MiniBossSceneBuilder.Build(Session.Kat2, a.Shared, hero,
-            helper => helper == Foe.MirageWeaver ? (a.Weaver, a.Dart) : (a.Scorpion, null)); // the floor's own pack art
+            helper => helper == Foe.MirageWeaver ? (a.Weaver, a.Dart) : (a.Scorpion, null), a.Dart); // the floor's own pack art and dart
         GatherSceneBuilder.Build(Session.Kat2, a.Shared);
         DioramaSceneBuilder.BuildSfx();
         DioramaSceneBuilder.BakeNavMesh(new GameObject("NavMesh"), CollectObjects.All);

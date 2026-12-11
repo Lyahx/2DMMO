@@ -98,6 +98,11 @@ public abstract class MiniBossSceneTests
         foreach (var design in summoners) HasThreeHiddenHelpers(design, design.Summons.Value);
     }
 
+    static Object ArrowOf(Enemy e) => new SerializedObject(e).FindProperty("arrow").objectReferenceValue;
+
+    Enemy FloorShooter() => scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Enemy>(true)).First(e => !e.summoned
+        && e.Variant == EnemyVariant.Standard && e.FoeType == (floor == Session.Kat1 ? Foe.Archer : floor == Session.Kat2 ? Foe.MirageWeaver : Foe.Shardkin));
+
     void HasThreeHiddenHelpers(MiniBossDesign design, Foe helper)
     {
         var boss = Boss(design);
@@ -105,7 +110,6 @@ public abstract class MiniBossSceneTests
         var pack = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Enemy>(true))
             .First(e => !e.summoned && e.FoeType == helper && e.Variant == EnemyVariant.Standard); // one of the floor's own packs
         Object ClipsOf(Enemy e) => new SerializedObject(e.GetComponent<EnemyAnimator>()).FindProperty("clips").objectReferenceValue;
-        Object ArrowOf(Enemy e) => new SerializedObject(e).FindProperty("arrow").objectReferenceValue;
         Assert.AreEqual(3, boss.minions.Length);
         Assert.AreEqual(3, boss.minions.Distinct().Count());
         foreach (var m in boss.minions)
@@ -141,6 +145,11 @@ public abstract class MiniBossSceneTests
             var clips = new SerializedObject(animator).FindProperty("clips").objectReferenceValue as DirectionalClips;
             Assert.IsNotNull(clips, design.Name);
             Assert.AreEqual($"Assets/Game/Data/MiniBoss_{design.ArtKey}Clips.asset", AssetDatabase.GetAssetPath(clips));
+            bool shoots = design.Moves.Any(m => m.Profile.Kind == EnemyKind.Ranged);
+            Assert.AreEqual(shoots ? "strike" : "idle", new SerializedObject(animator).FindProperty("recover").stringValue,
+                design.Name + ": a design with a ranged move (Kum Yılanı too) shows its release pose");
+            if (design.Moves.Any(m => m.Profile.Pattern == ElitePattern.Fan))
+                Assert.AreSame(ArrowOf(FloorShooter()), ArrowOf(Boss(design).GetComponent<Enemy>()), design.Name + ": the floor's own projectile");
             var idle = AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/MiniBosses/{floor}/{design.ArtKey}_down_idle_0.png");
             Assert.IsNotNull(idle, design.ArtKey);
             Assert.AreSame(idle, clips.Find("idle").down[0], design.Name);

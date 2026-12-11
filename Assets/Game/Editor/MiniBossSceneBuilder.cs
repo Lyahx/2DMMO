@@ -11,8 +11,9 @@ internal static class MiniBossSceneBuilder
     const int PoolSize = 3;
 
     /// <param name="helperArt">The helpers' clips and projectile, as the floor's own packs have them; null: the shared Kat1 art.</param>
+    /// <param name="shot">The ranged mini bosses' projectile, the floor's own; null: the shared arrow.</param>
     internal static void Build(string scene, DioramaSceneBuilder.Inputs inputs, HeroCombat hero,
-        Func<Foe, (DirectionalClips Clips, Sprite Projectile)> helperArt = null)
+        Func<Foe, (DirectionalClips Clips, Sprite Projectile)> helperArt = null, Sprite shot = null)
     {
         var layout = MapLayout.ForScene(scene);
         var root = new GameObject(RootName).transform;
@@ -26,7 +27,7 @@ internal static class MiniBossSceneBuilder
             home.position = new Vector3(layout.WorldX(column), 0f, layout.WorldZ(row));
             var spawn = Spawn("Doğuş", home);
             spawn.enemy = DioramaSceneBuilder.BuildEnemy(inputs, spawn.transform, hero, (Enemy.Species)design.Id, clips,
-                displayName: design.Name);
+                shot, displayName: design.Name);
             var boss = spawn.enemy.GetComponent<MiniBoss>();
             if (design.Summons is not { } helper) continue;
             boss.minions = new Enemy[PoolSize];

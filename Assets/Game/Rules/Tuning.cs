@@ -191,6 +191,7 @@ namespace Game.Rules
         // straight into the next with MiniBossChainChance; its Summon waits MiniBossSummonCooldown seconds; it gives up the chase at MiniBossLeash.
         public const float MiniBossRespawnSeconds = 600f, MiniBossSummonCooldown = 12f, MiniBossLeash = 24f;
         public const double MiniBossChainChance = 0.3;
+        public const float MiniBossRangedTrim = 1.5f; // a ranged mini boss's reach is its elite's minus this: it stands inside the screen
         // Smithing (v1.6): professions have a skill 1..ProfessionSkillMax; a character holds MainProfessionSlots at once.
         public const int ProfessionSkillMax = 100, MainProfessionSlots = 2;
         public const float CraftSeconds = 2.5f, SmeltSecondsEach = 1f; // one piece at the anvil; each ingot at the smelter

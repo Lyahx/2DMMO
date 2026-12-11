@@ -190,6 +190,7 @@ namespace Game.Rules
         static MiniBossMove Move(EnemyProfile p, float notice, float stun = -1f, bool lunge = true)
         {
             p.Notice = notice;
+            if (p.Kind == EnemyKind.Ranged) p.AttackRange -= Tuning.MiniBossRangedTrim; // the elite's reach stands at the screen's edge
             p.Recover *= .7f;
             p.LeashDistance = Tuning.MiniBossLeash;
             if (stun >= 0f) p.StunTime = stun;

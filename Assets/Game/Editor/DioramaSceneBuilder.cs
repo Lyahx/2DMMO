@@ -475,6 +475,7 @@ public static class DioramaSceneBuilder
         bool archer = profile.Kind == EnemyKind.Ranged;
         bool small = slime || archer;
         var mini = MiniBossRoster.Find((Foe)(int)species);
+        if (mini != null) archer = mini.Moves.Any(m => m.Profile.Kind == EnemyKind.Ranged); // a mixed design (Kum Yılanı) still shows its release pose
         var clips = customClips ?? (species switch
         {
             Enemy.Species.Wolf or Enemy.Species.AlphaWolf => inputs.WolfClips, Enemy.Species.Boar => inputs.BoarClips, Enemy.Species.Archer => inputs.ArcherClips,

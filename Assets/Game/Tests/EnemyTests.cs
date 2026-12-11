@@ -520,6 +520,23 @@ public class EnemyTests
         Assert.Less(Flat(slime.transform.position, hero.transform.position), slime.Profile.AttackRange + 0.05f);
     }
 
+    // v1.7.1 play check: Kızıl Ayı (body 0.6) once stood ~75 s on a trunk with a teleported, still hero behind it. Not
+    // reproduced here (24 angles x 2 distances, and Kat1's Tree_9): this pins that a big body walks round and swings.
+    [Test]
+    public void ABigBodyPressedOnATrunkStepsRoundItAndSwings()
+    {
+        Object.DestroyImmediate(floor);
+        Floor(20f, 20f, (new Vector3(0f, 0f, 1.2f), new Vector3(0.34f, 1f, 0.34f))); // a tree trunk
+        var bear = MakeSlime(Home + new Vector3(0.8f, 0f, 0f), ""); // a little off the trunk's line, as it came in
+        bear.GetComponent<CharacterController>().radius = DioramaSceneBuilder.MiniBossBodyRadius;
+        var so = new SerializedObject(bear);
+        so.FindProperty("species").enumValueIndex = (int)Enemy.Species.RedBear;
+        so.FindProperty("eliteAttack").objectReferenceValue = bear.gameObject.AddComponent<EliteAttack>();
+        so.ApplyModifiedPropertiesWithoutUndo();
+        PlaceHero(Home + new Vector3(0f, 0f, 1.65f)); // in swing range, standing against the trunk's far side
+        RunUntil(bear, EnemyState.Windup, 6f);
+    }
+
     [Test]
     public void GoesHomeWhenNoPathReachesTheHero()
     {
