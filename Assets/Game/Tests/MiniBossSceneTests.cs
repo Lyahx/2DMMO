@@ -100,6 +100,10 @@ public abstract class MiniBossSceneTests
     {
         var boss = Boss(design);
         var profile = Enemy.BaseProfile((Enemy.Species)helper);
+        var pack = scene.GetRootGameObjects().SelectMany(r => r.GetComponentsInChildren<Enemy>(true))
+            .First(e => !e.summoned && e.FoeType == helper && e.Variant == EnemyVariant.Standard); // one of the floor's own packs
+        Object ClipsOf(Enemy e) => new SerializedObject(e.GetComponent<EnemyAnimator>()).FindProperty("clips").objectReferenceValue;
+        Object ArrowOf(Enemy e) => new SerializedObject(e).FindProperty("arrow").objectReferenceValue;
         Assert.AreEqual(3, boss.minions.Length);
         Assert.AreEqual(3, boss.minions.Distinct().Count());
         foreach (var m in boss.minions)
@@ -107,6 +111,8 @@ public abstract class MiniBossSceneTests
             Assert.IsNotNull(m);
             Assert.AreSame(profile, m.Profile, m.name);
             Assert.IsTrue(m.summoned, m.name);
+            Assert.AreSame(ClipsOf(pack), ClipsOf(m), m.name + ": the floor's own art");
+            Assert.AreSame(ArrowOf(pack), ArrowOf(m), m.name + ": the floor's own projectile");
             Assert.IsFalse(m.gameObject.activeSelf, m.name + ": hidden until called");
             var spawn = m.transform.parent.GetComponent<EnemySpawn>();
             Assert.IsNotNull(spawn, m.name);

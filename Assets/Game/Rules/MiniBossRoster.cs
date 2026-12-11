@@ -110,7 +110,7 @@ namespace Game.Rules
             // Akrep Çobanı: a desert scorpion herder. Staff sweep, a leap, three scorpions; enraged the sweep is followed by a stomp.
             var herderCall = Move(EliteRoster.Close(620, 34, ElitePattern.Summon, 7f, 0f, .9f, 3.9f), 12.3f, lunge: false);
             herderCall.Profile.AttackCount = 3;
-            var crimsonPincer = new MiniBossDesign(Foe.ScorpionHerder, "akrepcobani", "Akrep Çobanı", Session.Kat2,
+            var scorpionHerder = new MiniBossDesign(Foe.ScorpionHerder, "akrepcobani", "Akrep Çobanı", Session.Kat2,
                 new[] { Move(EliteRoster.Close(620, 34, ElitePattern.Cleave, 3.15f, 3.9f, .84f, 3.9f), 12.3f),
                         Move(EliteRoster.Close(620, 34, ElitePattern.Pounce, 2.5f, 3.0f, .62f, 3.9f), 12.3f), herderCall },
                 ElitePattern.Cleave, Move(EliteRoster.Close(620, 34, ElitePattern.Stomp, 2.6f, 3.05f, .98f, 3.9f), 12.3f), Foe.Scorpion,
@@ -144,7 +144,7 @@ namespace Game.Rules
                 ElitePattern.GroundBurst, shards, Foe.MirageWeaver, new[] { (31, 45), (44, 8), (50, 8) }, 310, 82, Kat2Materials);
 
             return new[] { greyMane, rotTusk, bogWitch, huntmaster, redBear,
-                crimsonPincer, saltGiant, sandSerpent, mirageAcrobat, sandPriestess };
+                scorpionHerder, saltGiant, sandSerpent, mirageAcrobat, sandPriestess };
         }
 
         /// <summary>An elite's profile with the mini boss shape. notice: twice the elite formula of the design's first move. stun: -1 keeps the elite's.</summary>

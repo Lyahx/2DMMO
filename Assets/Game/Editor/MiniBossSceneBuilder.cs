@@ -1,3 +1,4 @@
+using System;
 using Game.Rules;
 using UnityEngine;
 
@@ -9,7 +10,9 @@ internal static class MiniBossSceneBuilder
     internal const string RootName = "Mini Bosslar";
     const int PoolSize = 3;
 
-    internal static void Build(string scene, DioramaSceneBuilder.Inputs inputs, HeroCombat hero)
+    /// <param name="helperArt">The helpers' clips and projectile, as the floor's own packs have them; null: the shared Kat1 art.</param>
+    internal static void Build(string scene, DioramaSceneBuilder.Inputs inputs, HeroCombat hero,
+        Func<Foe, (DirectionalClips Clips, Sprite Projectile)> helperArt = null)
     {
         var layout = MapLayout.ForScene(scene);
         var root = new GameObject(RootName).transform;
@@ -30,7 +33,8 @@ internal static class MiniBossSceneBuilder
             for (int i = 0; i < PoolSize; i++)
             {
                 var pool = Spawn("Yardımcı_" + i, home);
-                pool.enemy = DioramaSceneBuilder.BuildEnemy(inputs, pool.transform, hero, (Enemy.Species)helper);
+                var art = helperArt?.Invoke(helper);
+                pool.enemy = DioramaSceneBuilder.BuildEnemy(inputs, pool.transform, hero, (Enemy.Species)helper, art?.Clips, art?.Projectile);
                 pool.enemy.summoned = true;
                 pool.enemy.gameObject.SetActive(false); // hidden until a call-up
                 boss.minions[i] = pool.enemy;
