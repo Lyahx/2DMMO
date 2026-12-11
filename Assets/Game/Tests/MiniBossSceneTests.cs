@@ -12,6 +12,7 @@ using UnityEngine.UIElements;
 // Unity's runner does not discover parameterised fixtures: one subclass per floor.
 public class Kat1MiniBossSceneTests : MiniBossSceneTests { protected override string floor => Session.Kat1; }
 public class Kat2MiniBossSceneTests : MiniBossSceneTests { protected override string floor => Session.Kat2; }
+public class Kat3MiniBossSceneTests : MiniBossSceneTests { protected override string floor => Session.Kat3; }
 
 public abstract class MiniBossSceneTests
 {
@@ -91,7 +92,8 @@ public abstract class MiniBossSceneTests
     {
         var summoners = Designs.Where(d => d.Summons != null).ToArray();
         CollectionAssert.AreEqual(floor == Session.Kat1 ? new[] { (Foe.GreyMane, Foe.Wolf), (Foe.BogWitch, Foe.Slime) }
-            : new[] { (Foe.ScorpionHerder, Foe.Scorpion), (Foe.SandPriestess, Foe.MirageWeaver) },
+            : floor == Session.Kat2 ? new[] { (Foe.ScorpionHerder, Foe.Scorpion), (Foe.SandPriestess, Foe.MirageWeaver) }
+            : new[] { (Foe.FrozenKnight, Foe.Frostfang), (Foe.IceSeer, Foe.Shardkin) },
             summoners.Select(d => (d.Id, d.Summons.Value)).ToArray());
         foreach (var design in summoners) HasThreeHiddenHelpers(design, design.Summons.Value);
     }

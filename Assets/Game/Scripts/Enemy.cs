@@ -24,7 +24,8 @@ public class Enemy : MonoBehaviour, IHittable
         Glasshorn, Sandmaw, SealKeeper, Ashwing, UrnSpirit,
         Glaciermaw, FrostWraith, RimeWidow, PolarGolem, SnowReaper,
         GreyMane = (int)Foe.GreyMane, RotTusk, BogWitch, Huntmaster, RedBear,
-        ScorpionHerder, SaltGiant, SandSerpent, MirageAcrobat, SandPriestess
+        ScorpionHerder, SaltGiant, SandSerpent, MirageAcrobat, SandPriestess,
+        WhiteMammoth, FrozenKnight, IceSeer, BlizzardBird, SnowGiant
     }
 
     [SerializeField] Species species;

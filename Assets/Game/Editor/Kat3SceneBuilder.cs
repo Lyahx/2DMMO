@@ -146,6 +146,8 @@ public static class Kat3SceneBuilder
         var hud = DioramaSceneBuilder.BuildHud(assets.Shared, hero);
         DioramaSceneBuilder.SetRef(hud.GetComponent<Hud>(), "frostBoss", boss);
         EliteSceneBuilder.Build(Session.Kat3, assets.Shared, hero, assets.Shard);
+        MiniBossSceneBuilder.Build(Session.Kat3, assets.Shared, hero,
+            helper => helper == Foe.Shardkin ? (assets.Shardkin, assets.Shard) : (assets.Frostfang, null)); // the floor's own pack art
         GatherSceneBuilder.Build(Session.Kat3, assets.Shared);
         DioramaSceneBuilder.BuildSfx();
         DioramaSceneBuilder.BakeNavMesh(new GameObject("NavMesh"), CollectObjects.All);

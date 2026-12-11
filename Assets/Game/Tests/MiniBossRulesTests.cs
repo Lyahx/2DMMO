@@ -28,10 +28,11 @@ public class MiniBossRulesTests
     public void TheRosterIsFiveMiniBossesPerBuiltFloorInFoeOrder()
     {
         var all = MiniBossRoster.All;
-        Assert.AreEqual(10, all.Count);
+        Assert.AreEqual(15, all.Count);
         Assert.That(all.Take(5).All(d => d.Floor == Session.Kat1));
-        Assert.That(all.Skip(5).All(d => d.Floor == Session.Kat2));
-        Assert.AreEqual(10, all.Select(d => d.ArtKey).Distinct().Count());
+        Assert.That(all.Skip(5).Take(5).All(d => d.Floor == Session.Kat2));
+        Assert.That(all.Skip(10).All(d => d.Floor == Session.Kat3));
+        Assert.AreEqual(15, all.Select(d => d.ArtKey).Distinct().Count());
         for (int i = 0; i < all.Count; i++)
         {
             Assert.AreEqual(i, all[i].Index);
@@ -44,6 +45,7 @@ public class MiniBossRulesTests
 
     [TestCase(Session.Kat1)]
     [TestCase(Session.Kat2)]
+    [TestCase(Session.Kat3)]
     public void EachFloorsMiniBossesStandOnLegalSpots(string floor)
     {
         var all = MiniBossRoster.All.Where(d => d.Floor == floor).ToArray();
@@ -51,7 +53,8 @@ public class MiniBossRulesTests
         var map = MapLayout.ForScene(floor);
         var apart = floor == Session.Kat1
             ? new List<(int Row, int Column)> { Cell('H'), Cell('X'), Cell('K'), Cell('C') } // start, crystal, boss, chest
-            : new List<(int Row, int Column)> { (44, 21), (43, 19), (9, 22) }; // Kat2Map is internal: its H, X and K
+            : floor == Session.Kat2 ? new List<(int Row, int Column)> { (44, 21), (43, 19), (9, 22) } // Kat2Map is internal: its H, X and K
+            : new List<(int Row, int Column)> { (47, 27), (46, 24), (9, 28), (44, 24), (46, 31), (45, 29) }; // Kat3Map's H, X, K, Y, Y, P
         apart.AddRange(EliteRoster.All.Where(e => e.Floor == floor).Select(e => (e.Row, e.Column)));
         foreach (var design in all)
         {
@@ -82,6 +85,11 @@ public class MiniBossRulesTests
         (Foe.SandSerpent, "kumyilani", "Kum Yılanı", 580, 33, 290, 78, new[] { ElitePattern.Pounce, ElitePattern.GroundBurst }, ElitePattern.Pounce, ElitePattern.Pounce, null),
         (Foe.MirageAcrobat, "serapcambazi", "Serap Cambazı", 560, 31, 285, 76, new[] { ElitePattern.Fan, ElitePattern.GroundBurst }, ElitePattern.Fan, ElitePattern.Fan, null),
         (Foe.SandPriestess, "kumrahibesi", "Kum Rahibesi", 600, 32, 310, 82, new[] { ElitePattern.GroundBurst, ElitePattern.Fan, ElitePattern.Summon }, ElitePattern.GroundBurst, ElitePattern.Fan, Foe.MirageWeaver),
+        (Foe.WhiteMammoth, "akmamut", "Ak Mamut", 950, 49, 516, 138, new[] { ElitePattern.Stomp, ElitePattern.Rush, ElitePattern.Cleave }, ElitePattern.Rush, ElitePattern.Stomp, null),
+        (Foe.FrozenKnight, "donmussovalye", "Donmuş Şövalye", 840, 45, 470, 125, new[] { ElitePattern.Cleave, ElitePattern.Pounce, ElitePattern.Summon }, ElitePattern.Cleave, ElitePattern.Pounce, Foe.Frostfang),
+        (Foe.IceSeer, "buzkahini", "Buz Kâhini", 720, 40, 450, 118, new[] { ElitePattern.GroundBurst, ElitePattern.Fan, ElitePattern.Summon }, ElitePattern.GroundBurst, ElitePattern.Fan, Foe.Shardkin),
+        (Foe.BlizzardBird, "tipikusu", "Tipi Kuşu", 660, 38, 435, 112, new[] { ElitePattern.Fan, ElitePattern.Rush }, ElitePattern.Fan, ElitePattern.Fan, null),
+        (Foe.SnowGiant, "akdev", "Ak Dev", 900, 47, 490, 132, new[] { ElitePattern.Pounce, ElitePattern.Stomp }, ElitePattern.Pounce, ElitePattern.Stomp, null),
     };
 
     [Test]
@@ -89,9 +97,10 @@ public class MiniBossRulesTests
     {
         Assert.AreEqual((int)Foe.SnowReaper + 1, (int)Foe.GreyMane);
         Assert.AreEqual(new[] { Foe.GreyMane, Foe.RotTusk, Foe.BogWitch, Foe.Huntmaster, Foe.RedBear,
-            Foe.ScorpionHerder, Foe.SaltGiant, Foe.SandSerpent, Foe.MirageAcrobat, Foe.SandPriestess }, Table.Select(t => t.Id).ToArray());
-        Assert.AreEqual((int)Foe.SandPriestess, Enum.GetValues(typeof(Foe)).Length - 1);
-        Assert.AreEqual((int)Foe.SandPriestess, (int)Enemy.Species.SandPriestess);
+            Foe.ScorpionHerder, Foe.SaltGiant, Foe.SandSerpent, Foe.MirageAcrobat, Foe.SandPriestess,
+            Foe.WhiteMammoth, Foe.FrozenKnight, Foe.IceSeer, Foe.BlizzardBird, Foe.SnowGiant }, Table.Select(t => t.Id).ToArray());
+        Assert.AreEqual((int)Foe.SnowGiant, Enum.GetValues(typeof(Foe)).Length - 1);
+        Assert.AreEqual((int)Foe.SnowGiant, (int)Enemy.Species.SnowGiant);
         Assert.AreEqual((int)ElitePattern.Fan + 1, (int)ElitePattern.Summon);
         Assert.AreEqual((int)Foe.GreyMane, (int)Enemy.Species.GreyMane);
         Assert.AreEqual((int)Foe.RedBear, (int)Enemy.Species.RedBear);
@@ -172,7 +181,7 @@ public class MiniBossRulesTests
             Assert.IsNull(Loot.RollEquipment(d.Id, new Random(3)), d.Name);
             Assert.IsNull(Loot.RollRareMaterial(d.Id, new Random(3)), d.Name);
             Assert.IsEmpty(Crafting.RollMasterRecipes(d.Id, new Random(3)), d.Name);
-            Assert.AreEqual(d.Floor == Session.Kat2 ? 2 : 1, Loot.FloorOf(d.Id), d.Name);
+            Assert.AreEqual(d.Floor == Session.Kat3 ? 3 : d.Floor == Session.Kat2 ? 2 : 1, Loot.FloorOf(d.Id), d.Name);
         }
         Session.Quests.Accept();
         Session.Quests.OnKill(Foe.GreyMane);
@@ -254,6 +263,7 @@ public class MiniBossRulesTests
             new[] { "Hızlı", "Atik", "Zırhlı", "Yenilenen", "Kalkanlı", "Zehirli iz", "Ölünce patlar" },
             Enum.GetValues(typeof(MiniBossAffix)).Cast<MiniBossAffix>().Select(a => MiniBossAffixes.Name(a, Session.Kat1)).ToArray());
         Assert.AreEqual("Yanıcı iz", MiniBossAffixes.Name(MiniBossAffix.Trail, Session.Kat2)); // the trail is the floor's own
+        Assert.AreEqual("Dondurucu iz", MiniBossAffixes.Name(MiniBossAffix.Trail, Session.Kat3));
         CollectionAssert.AreEqual(
             new[] { MiniBossAffix.Swift, MiniBossAffix.Agile, MiniBossAffix.Armored, MiniBossAffix.Regenerating,
                 MiniBossAffix.Shielded, MiniBossAffix.Trail, MiniBossAffix.DeathBurst },
@@ -319,6 +329,7 @@ public class MiniBossRulesTests
 
     [TestCase(Session.Kat1, 1)]
     [TestCase(Session.Kat2, 2)]
+    [TestCase(Session.Kat3, 3)]
     public void RewardsAreTwoDistinctFloorMaterialsAndOneBossGear(string floor, int floorNumber)
     {
         var kat1 = EliteRoster.All.Where(e => e.Floor == floor).Select(e => Loot.RollRareMaterial(e.Id, new FixedLow())).ToArray();

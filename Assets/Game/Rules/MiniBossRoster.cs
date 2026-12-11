@@ -59,6 +59,8 @@ namespace Game.Rules
             { ItemId.RootCore, ItemId.SporeSac, ItemId.ThornSilk, ItemId.GroveObsidian, ItemId.VultureFeather };
         static readonly ItemId[] Kat2Materials =
             { ItemId.GlassHorn, ItemId.SandPearl, ItemId.SealStone, ItemId.AshScale, ItemId.UrnDust };
+        static readonly ItemId[] Kat3Materials =
+            { ItemId.GlacierFang, ItemId.WraithEssence, ItemId.RimeWeb, ItemId.PolarCore, ItemId.ReaperShard };
 
         public static IReadOnlyList<MiniBossDesign> All { get; } = Array.AsReadOnly(Build());
 
@@ -143,8 +145,45 @@ namespace Game.Rules
                         Move(EliteRoster.Ranged(600, 32, ElitePattern.Summon, 6.4f, .9f, 0f, 3), 17.5f) },
                 ElitePattern.GroundBurst, shards, Foe.MirageWeaver, new[] { (31, 45), (44, 8), (50, 8) }, 310, 82, Kat2Materials);
 
+            // v1.7.3, Kat3 (ice): the Kat3 elites' numbers, the same mini boss shape.
+            // Ak Mamut: stomp, charge, tusk sweep; enraged the charge is followed by a stomp.
+            var mammothStomp = Move(EliteRoster.Close(950, 49, ElitePattern.Stomp, 3.2f, 4.0f, 1.1f, 2.5f), 12.4f);
+            var whiteMammoth = new MiniBossDesign(Foe.WhiteMammoth, "akmamut", "Ak Mamut", Session.Kat3,
+                new[] { mammothStomp, Move(EliteRoster.Close(950, 49, ElitePattern.Rush, 5.35f, 5.9f, .83f, 2.5f), 12.4f),
+                        Move(EliteRoster.Close(950, 49, ElitePattern.Cleave, 3.4f, 4.4f, .79f, 2.5f), 12.4f) },
+                ElitePattern.Rush, mammothStomp, null, new[] { (34, 25), (38, 15), (52, 34) }, 516, 138, Kat3Materials);
+
+            // Donmuş Şövalye: sword sweep, a lunge, three frost wolves; enraged the sweep is followed by the lunge.
+            var knightLunge = Move(EliteRoster.Close(840, 45, ElitePattern.Pounce, 3.15f, 3.85f, .68f, 3.6f), 12.8f);
+            var knightCall = Move(EliteRoster.Close(840, 45, ElitePattern.Summon, 7f, 0f, .9f, 3.6f), 12.8f, lunge: false);
+            knightCall.Profile.AttackCount = 3;
+            var frozenKnight = new MiniBossDesign(Foe.FrozenKnight, "donmussovalye", "Donmuş Şövalye", Session.Kat3,
+                new[] { Move(EliteRoster.Close(840, 45, ElitePattern.Cleave, 3.4f, 4.4f, .79f, 3.6f), 12.8f), knightLunge, knightCall },
+                ElitePattern.Cleave, knightLunge, Foe.Frostfang, new[] { (23, 49), (24, 21), (38, 38) }, 470, 125, Kat3Materials);
+
+            // Buz Kâhini: three ice spikes, three crystal shards, three shardkin; enraged the spikes are followed by the shards.
+            var seerShards = Move(EliteRoster.Ranged(720, 40, ElitePattern.Fan, 7.6f, .93f, 12f, 3), 18.3f);
+            var iceSeer = new MiniBossDesign(Foe.IceSeer, "buzkahini", "Buz Kâhini", Session.Kat3,
+                new[] { Move(EliteRoster.Ranged(720, 40, ElitePattern.GroundBurst, 7.6f, .93f, 1.3f, 3), 18.3f), seerShards,
+                        Move(EliteRoster.Ranged(720, 40, ElitePattern.Summon, 6.8f, .9f, 0f, 3), 18.3f) },
+                ElitePattern.GroundBurst, seerShards, Foe.Shardkin, new[] { (27, 9), (29, 42), (34, 48) }, 450, 118, Kat3Materials);
+
+            // Tipi Kuşu: five feathers from range, then a diving charge; enraged the feathers come twice.
+            var feathers = Move(EliteRoster.Ranged(660, 38, ElitePattern.Fan, 7.6f, .93f, 29f, 5), 18.3f);
+            feathers.Profile.ChaseSpeed = 4.4f; // one chase speed for the whole design
+            var blizzardBird = new MiniBossDesign(Foe.BlizzardBird, "tipikusu", "Tipi Kuşu", Session.Kat3,
+                new[] { feathers, Move(EliteRoster.Close(660, 38, ElitePattern.Rush, 5.35f, 5.9f, .83f, 4.4f), 18.3f) },
+                ElitePattern.Fan, feathers, null, new[] { (17, 14), (20, 31), (47, 42) }, 435, 112, Kat3Materials);
+
+            // Ak Dev: leaps onto the hero, stomps; enraged the leap is followed by a stomp.
+            var giantStomp = Move(EliteRoster.Close(900, 47, ElitePattern.Stomp, 3.2f, 4.0f, 1.1f, 3.0f), 12.3f);
+            var snowGiant = new MiniBossDesign(Foe.SnowGiant, "akdev", "Ak Dev", Session.Kat3,
+                new[] { Move(EliteRoster.Close(900, 47, ElitePattern.Pounce, 3.15f, 3.85f, .68f, 3.0f), 12.3f), giantStomp },
+                ElitePattern.Pounce, giantStomp, null, new[] { (47, 10), (48, 18), (52, 23) }, 490, 132, Kat3Materials);
+
             return new[] { greyMane, rotTusk, bogWitch, huntmaster, redBear,
-                scorpionHerder, saltGiant, sandSerpent, mirageAcrobat, sandPriestess };
+                scorpionHerder, saltGiant, sandSerpent, mirageAcrobat, sandPriestess,
+                whiteMammoth, frozenKnight, iceSeer, blizzardBird, snowGiant };
         }
 
         /// <summary>An elite's profile with the mini boss shape. notice: twice the elite formula of the design's first move. stun: -1 keeps the elite's.</summary>
