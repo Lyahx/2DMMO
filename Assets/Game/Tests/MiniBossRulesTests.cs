@@ -52,9 +52,10 @@ public class MiniBossRulesTests
         Assert.AreEqual(5, all.Length);
         var map = MapLayout.ForScene(floor);
         var apart = floor == Session.Kat1
-            ? new List<(int Row, int Column)> { Cell('H'), Cell('X'), Cell('K'), Cell('C') } // start, crystal, boss, chest
-            : floor == Session.Kat2 ? new List<(int Row, int Column)> { (44, 21), (43, 19), (9, 22) } // Kat2Map is internal: its H, X and K
-            : new List<(int Row, int Column)> { (47, 27), (46, 24), (9, 28), (44, 24), (46, 31), (45, 29) }; // Kat3Map's H, X, K, Y, Y, P
+            ? new List<(int Row, int Column)> { Cell('H'), Cell('X'), Cell('K'), Cell('C'), Cell('D') } // start, crystal, boss, chest, boss gate
+            : floor == Session.Kat2 ? new List<(int Row, int Column)> { (44, 21), (43, 19), (9, 22), (13, 22) } // Kat2Map is internal: its H, X, K, D
+            : new List<(int Row, int Column)> { (47, 27), (46, 24), (9, 28), (44, 24), (46, 31), (45, 29), (16, 28) }; // Kat3Map's H, X, K, Y, Y, P, D
+        int gateRow = floor == Session.Kat1 ? 14 : floor == Session.Kat2 ? 13 : 16; // the boss room is above its gate
         apart.AddRange(EliteRoster.All.Where(e => e.Floor == floor).Select(e => (e.Row, e.Column)));
         foreach (var design in all)
         {
@@ -64,10 +65,10 @@ public class MiniBossRulesTests
             {
                 string at = $"{design.Name} {spot}";
                 Assert.That(map.Tile(spot.Row, spot.Column), Is.EqualTo(MapTile.Floor).Or.EqualTo(MapTile.Path), at);
-                Assert.Greater(spot.Row, 13, at + ": outside the boss arena");
+                Assert.Greater(spot.Row, gateRow, at + ": outside the boss room");
                 foreach (var other in apart) Assert.GreaterOrEqual(Squared(spot, other), 36, $"{at} is within 6 cells of {other}");
                 foreach (var rival in all.Where(r => r != design).SelectMany(r => r.Spots))
-                    Assert.GreaterOrEqual(Squared(spot, rival), 64, $"{at} is within 8 cells of {rival}");
+                    Assert.GreaterOrEqual(Squared(spot, rival), 144, $"{at} is within 12 cells of {rival}"); // user: never close to each other
             }
         }
     }

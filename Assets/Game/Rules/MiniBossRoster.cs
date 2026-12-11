@@ -78,14 +78,14 @@ namespace Game.Rules
             howl.Profile.AttackCount = 3;
             var greyMane = new MiniBossDesign(Foe.GreyMane, "bozyele", "Boz Yele", Session.Kat1,
                 new[] { rush, Move(EliteRoster.Close(420, 24, ElitePattern.Cleave, 3.15f, 3.9f, .84f, 3.7f), 15.4f), howl },
-                ElitePattern.Rush, rush, Foe.Wolf, new[] { (21, 12), (35, 6), (57, 9) }, 165, 45, Kat1Materials);
+                ElitePattern.Rush, rush, Foe.Wolf, new[] { (18, 33), (28, 32), (38, 35) }, 165, 45, Kat1Materials);
 
             // Çürük Diş: a charge that does not stun it on a wall, then a stomp.
             var tuskRush = Move(EliteRoster.Close(480, 27, ElitePattern.Rush, 4.8f, 5.3f, .8f, 3.0f), 15.6f, stun: 0f);
             var tuskStomp = Move(EliteRoster.Close(480, 27, ElitePattern.Stomp, 2.6f, 3.05f, .98f, 3.0f), 15.6f);
             var rotTusk = new MiniBossDesign(Foe.RotTusk, "curukdis", "Çürük Diş", Session.Kat1,
                 new[] { tuskRush, tuskStomp }, ElitePattern.Rush, tuskStomp, null,
-                new[] { (21, 42), (36, 52), (47, 50) }, 170, 48, Kat1Materials);
+                new[] { (45, 21), (52, 25), (59, 29) }, 170, 48, Kat1Materials);
 
             // Bataklık Cadısı: thorns, two ground bursts, then three slimes; enraged it follows thorns with five.
             var thorns = Move(EliteRoster.Ranged(380, 22, ElitePattern.Fan, 6.9f, .85f, 12f, 3), 16.9f);
@@ -93,20 +93,20 @@ namespace Game.Rules
             var bogWitch = new MiniBossDesign(Foe.BogWitch, "bataklikcadisi", "Bataklık Cadısı", Session.Kat1,
                 new[] { thorns, Move(EliteRoster.Ranged(380, 22, ElitePattern.GroundBurst, 6.4f, .91f, 1.26f, 2), 16.9f), brew },
                 ElitePattern.Fan, Move(EliteRoster.Ranged(380, 22, ElitePattern.Fan, 6.9f, .85f, 18f, 5), 16.9f), Foe.Slime,
-                new[] { (28, 30), (45, 21), (61, 39) }, 160, 46, Kat1Materials);
+                new[] { (35, 5), (40, 52), (49, 4) }, 160, 46, Kat1Materials);
 
             // Avcıbaşı: five arrows, a trap; it hops back (RetreatSpeed) farther than an archer does.
             var volley = Hunter(EliteRoster.Ranged(360, 23, ElitePattern.Fan, 7.2f, .84f, 24f, 5), 17.5f);
             var huntmaster = new MiniBossDesign(Foe.Huntmaster, "avcibasi", "Avcıbaşı", Session.Kat1,
                 new[] { volley, Hunter(EliteRoster.Ranged(360, 23, ElitePattern.GroundBurst, 6.8f, 1.0f, 1.6f, 1), 17.5f) },
-                ElitePattern.Fan, volley, null, new[] { (37, 43), (47, 10), (60, 48) }, 160, 45, Kat1Materials);
+                ElitePattern.Fan, volley, null, new[] { (25, 50), (53, 44), (62, 44) }, 160, 45, Kat1Materials);
 
             // Kızıl Ayı: cleave, pounce; enraged it follows the pounce with a stomp.
             var redBear = new MiniBossDesign(Foe.RedBear, "kizilayi", "Kızıl Ayı", Session.Kat1,
                 new[] { Move(EliteRoster.Close(540, 28, ElitePattern.Cleave, 3.15f, 3.9f, .84f, 3.3f), 12.3f),
                         Move(EliteRoster.Close(540, 28, ElitePattern.Pounce, 2.5f, 3.0f, .62f, 3.3f), 12.3f) },
                 ElitePattern.Pounce, Move(EliteRoster.Close(540, 28, ElitePattern.Stomp, 2.6f, 3.05f, .98f, 3.3f), 12.3f), null,
-                new[] { (44, 32), (57, 25), (30, 15) }, 180, 52, Kat1Materials);
+                new[] { (17, 9), (23, 16), (64, 9) }, 180, 52, Kat1Materials);
 
             // v1.7.2, Kat2 (desert): the Kat2 elites' numbers, the same mini boss shape.
             // Akrep Çobanı: a desert scorpion herder. Staff sweep, a leap, three scorpions; enraged the sweep is followed by a stomp.
@@ -116,13 +116,13 @@ namespace Game.Rules
                 new[] { Move(EliteRoster.Close(620, 34, ElitePattern.Cleave, 3.15f, 3.9f, .84f, 3.9f), 12.3f),
                         Move(EliteRoster.Close(620, 34, ElitePattern.Pounce, 2.5f, 3.0f, .62f, 3.9f), 12.3f), herderCall },
                 ElitePattern.Cleave, Move(EliteRoster.Close(620, 34, ElitePattern.Stomp, 2.6f, 3.05f, .98f, 3.9f), 12.3f), Foe.Scorpion,
-                new[] { (16, 8), (36, 17), (41, 27) }, 300, 80, Kat2Materials);
+                new[] { (31, 44), (40, 45), (44, 38) }, 300, 80, Kat2Materials);
 
             // Tuz Devi: stomp, charge; enraged the charge is followed by a stomp.
             var saltStomp = Move(EliteRoster.Close(700, 36, ElitePattern.Stomp, 2.6f, 3.05f, .98f, 2.6f), 11.2f);
             var saltGiant = new MiniBossDesign(Foe.SaltGiant, "tuzdevi", "Tuz Devi", Session.Kat2,
                 new[] { saltStomp, Move(EliteRoster.Close(700, 36, ElitePattern.Rush, 5.1f, 5.45f, .72f, 2.6f), 11.2f) },
-                ElitePattern.Rush, saltStomp, null, new[] { (30, 7), (34, 33), (40, 45) }, 330, 88, Kat2Materials);
+                ElitePattern.Rush, saltStomp, null, new[] { (21, 36), (28, 29), (39, 27) }, 330, 88, Kat2Materials);
 
             // Kum Yılanı: a lunge, then two sand bursts from range; enraged it lunges twice.
             var serpentLunge = Move(EliteRoster.Close(580, 33, ElitePattern.Pounce, 2.5f, 3.0f, .62f, 4.2f), 11f);
@@ -130,20 +130,20 @@ namespace Game.Rules
             serpentBurst.Profile.ChaseSpeed = 4.2f; // one chase speed for the whole design
             var sandSerpent = new MiniBossDesign(Foe.SandSerpent, "kumyilani", "Kum Yılanı", Session.Kat2,
                 new[] { serpentLunge, serpentBurst }, ElitePattern.Pounce, serpentLunge, null,
-                new[] { (19, 36), (23, 13), (29, 25) }, 290, 78, Kat2Materials);
+                new[] { (18, 7), (19, 15) }, 290, 78, Kat2Materials);
 
             // Serap Cambazı: five blades, one burst; enraged the blades come twice.
             var blades = Move(EliteRoster.Ranged(560, 31, ElitePattern.Fan, 7f, .87f, 24f, 5), 17.1f);
             var mirageAcrobat = new MiniBossDesign(Foe.MirageAcrobat, "serapcambazi", "Serap Cambazı", Session.Kat2,
                 new[] { blades, Move(EliteRoster.Ranged(560, 31, ElitePattern.GroundBurst, 6.8f, 1.0f, 1.6f, 1), 17.1f) },
-                ElitePattern.Fan, blades, null, new[] { (43, 36), (50, 18), (50, 26) }, 285, 76, Kat2Materials);
+                ElitePattern.Fan, blades, null, new[] { (46, 5), (46, 13), (51, 21) }, 285, 76, Kat2Materials);
 
             // Kum Rahibesi: three bursts, three shards, three mirage weavers; enraged the bursts are followed by the shards.
             var shards = Move(EliteRoster.Ranged(600, 32, ElitePattern.Fan, 7f, .87f, 12f, 3), 17.5f);
             var sandPriestess = new MiniBossDesign(Foe.SandPriestess, "kumrahibesi", "Kum Rahibesi", Session.Kat2,
                 new[] { Move(EliteRoster.Ranged(600, 32, ElitePattern.GroundBurst, 7.2f, .9f, 1.25f, 3), 17.5f), shards,
                         Move(EliteRoster.Ranged(600, 32, ElitePattern.Summon, 6.4f, .9f, 0f, 3), 17.5f) },
-                ElitePattern.GroundBurst, shards, Foe.MirageWeaver, new[] { (31, 45), (44, 8), (50, 8) }, 310, 82, Kat2Materials);
+                ElitePattern.GroundBurst, shards, Foe.MirageWeaver, new[] { (30, 7), (33, 16) }, 310, 82, Kat2Materials);
 
             // v1.7.3, Kat3 (ice): the Kat3 elites' numbers, the same mini boss shape.
             // Ak Mamut: stomp, charge, tusk sweep; enraged the charge is followed by a stomp.
@@ -151,7 +151,7 @@ namespace Game.Rules
             var whiteMammoth = new MiniBossDesign(Foe.WhiteMammoth, "akmamut", "Ak Mamut", Session.Kat3,
                 new[] { mammothStomp, Move(EliteRoster.Close(950, 49, ElitePattern.Rush, 5.35f, 5.9f, .83f, 2.5f), 12.4f),
                         Move(EliteRoster.Close(950, 49, ElitePattern.Cleave, 3.4f, 4.4f, .79f, 2.5f), 12.4f) },
-                ElitePattern.Rush, mammothStomp, null, new[] { (34, 25), (38, 15), (52, 34) }, 516, 138, Kat3Materials);
+                ElitePattern.Rush, mammothStomp, null, new[] { (30, 40), (31, 49), (52, 22) }, 516, 138, Kat3Materials);
 
             // Donmuş Şövalye: sword sweep, a lunge, three frost wolves; enraged the sweep is followed by the lunge.
             var knightLunge = Move(EliteRoster.Close(840, 45, ElitePattern.Pounce, 3.15f, 3.85f, .68f, 3.6f), 12.8f);
@@ -159,27 +159,27 @@ namespace Game.Rules
             knightCall.Profile.AttackCount = 3;
             var frozenKnight = new MiniBossDesign(Foe.FrozenKnight, "donmussovalye", "Donmuş Şövalye", Session.Kat3,
                 new[] { Move(EliteRoster.Close(840, 45, ElitePattern.Cleave, 3.4f, 4.4f, .79f, 3.6f), 12.8f), knightLunge, knightCall },
-                ElitePattern.Cleave, knightLunge, Foe.Frostfang, new[] { (23, 49), (24, 21), (38, 38) }, 470, 125, Kat3Materials);
+                ElitePattern.Cleave, knightLunge, Foe.Frostfang, new[] { (18, 35), (24, 28), (34, 26) }, 470, 125, Kat3Materials);
 
             // Buz Kâhini: three ice spikes, three crystal shards, three shardkin; enraged the spikes are followed by the shards.
             var seerShards = Move(EliteRoster.Ranged(720, 40, ElitePattern.Fan, 7.6f, .93f, 12f, 3), 18.3f);
             var iceSeer = new MiniBossDesign(Foe.IceSeer, "buzkahini", "Buz Kâhini", Session.Kat3,
                 new[] { Move(EliteRoster.Ranged(720, 40, ElitePattern.GroundBurst, 7.6f, .93f, 1.3f, 3), 18.3f), seerShards,
                         Move(EliteRoster.Ranged(720, 40, ElitePattern.Summon, 6.8f, .9f, 0f, 3), 18.3f) },
-                ElitePattern.GroundBurst, seerShards, Foe.Shardkin, new[] { (27, 9), (29, 42), (34, 48) }, 450, 118, Kat3Materials);
+                ElitePattern.GroundBurst, seerShards, Foe.Shardkin, new[] { (19, 47), (41, 15), (46, 8) }, 450, 118, Kat3Materials);
 
             // Tipi Kuşu: five feathers from range, then a diving charge; enraged the feathers come twice.
             var feathers = Move(EliteRoster.Ranged(660, 38, ElitePattern.Fan, 7.6f, .93f, 29f, 5), 18.3f);
             feathers.Profile.ChaseSpeed = 4.4f; // one chase speed for the whole design
             var blizzardBird = new MiniBossDesign(Foe.BlizzardBird, "tipikusu", "Tipi Kuşu", Session.Kat3,
                 new[] { feathers, Move(EliteRoster.Close(660, 38, ElitePattern.Rush, 5.35f, 5.9f, .83f, 4.4f), 18.3f) },
-                ElitePattern.Fan, feathers, null, new[] { (17, 14), (20, 31), (47, 42) }, 435, 112, Kat3Materials);
+                ElitePattern.Fan, feathers, null, new[] { (42, 37), (47, 46), (50, 37) }, 435, 112, Kat3Materials);
 
             // Ak Dev: leaps onto the hero, stomps; enraged the leap is followed by a stomp.
             var giantStomp = Move(EliteRoster.Close(900, 47, ElitePattern.Stomp, 3.2f, 4.0f, 1.1f, 3.0f), 12.3f);
             var snowGiant = new MiniBossDesign(Foe.SnowGiant, "akdev", "Ak Dev", Session.Kat3,
                 new[] { Move(EliteRoster.Close(900, 47, ElitePattern.Pounce, 3.15f, 3.85f, .68f, 3.0f), 12.3f), giantStomp },
-                ElitePattern.Pounce, giantStomp, null, new[] { (47, 10), (48, 18), (52, 23) }, 490, 132, Kat3Materials);
+                ElitePattern.Pounce, giantStomp, null, new[] { (17, 16), (24, 8), (26, 16) }, 490, 132, Kat3Materials);
 
             return new[] { greyMane, rotTusk, bogWitch, huntmaster, redBear,
                 scorpionHerder, saltGiant, sandSerpent, mirageAcrobat, sandPriestess,
