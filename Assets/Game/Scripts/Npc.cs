@@ -12,7 +12,7 @@ public enum NpcRole { Talker, Shopkeeper, QuestGiver, Trainer }
 public class Npc : Interactable
 {
     const float Fps = 2f;
-    const float HintHeight = 1.9f; // over the 40 px (1.67 u) sprite
+    const float HintHeight = 1.65f; // over the ~61 px (1.27 u) visible NPC from the phase 3 art
     static readonly string[] ShopChoices = { "Dükkân", QuestText.Bye };
     static readonly string RespecChoice = $"Puanları sıfırla · {Tuning.RespecPrice} altın";
 
