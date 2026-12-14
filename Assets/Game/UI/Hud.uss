@@ -1,5 +1,24 @@
 /* Sizes are art pixels: HudPanel scales 640x360 by a whole number, so pixels stay square. */
 .hud {
+    --ui-surface: #211c2c;
+    --ui-ink: #18101e;
+    --ui-edge: #5f546f;
+    --ui-selected: #c6a66c;
+    --ui-selected-surface: rgba(198, 166, 108, 0.16);
+    --ui-text: #f3e9dc;
+    --ui-text-secondary: #cdc1d2;
+    --ui-text-disabled: #aaa0b4;
+    --ui-hp: #c84e59;
+    --ui-hp-text: #eff0e5;
+    --ui-xp: #c6a66c;
+    --ui-available: #a9c8dd;
+    --ui-space-8: 8px;
+    --ui-space-12: 12px;
+    --ui-space-16: 16px;
+    --ui-type-heading: 10px;
+    --ui-type-body: 8px;
+    --ui-type-small: 7px;
+
     position: absolute;
     left: 0;
     top: 0;
@@ -9,8 +28,39 @@
 
 .hud-hp {
     position: absolute;
-    left: 8px;
-    bottom: 16px;
+    left: var(--ui-space-8);
+    bottom: var(--ui-space-8);
+    min-width: 96px;
+    align-items: center;
+    padding: 5px var(--ui-space-8);
+}
+
+.hud-hp,
+.hud-boss {
+    background-image: url("project://database/Assets/Art/Ui/ui_tooltip.png");
+    -unity-slice-left: 4;
+    -unity-slice-right: 4;
+    -unity-slice-top: 4;
+    -unity-slice-bottom: 4;
+}
+
+.hud-resource-header {
+    align-self: stretch;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2px;
+}
+
+.hud-hp-value {
+    margin: 0 0 0 var(--ui-space-8);
+    padding: 0;
+    font-size: var(--ui-type-body);
+    -unity-font-style: bold;
+    color: var(--ui-hp-text);
+}
+
+.hud-hp-track {
     width: 64px;
     height: 10px;
     background-image: url("project://database/Assets/Art/Ui/ui_hp_frame.png");
@@ -32,11 +82,9 @@
     background-image: url("project://database/Assets/Art/Ui/ui_hp_fill.png");
 }
 
-/* Stage 4b: the XP bar under the health bar (same width, thinner), "Sv N" to its right. */
+/* XP is stacked under HP inside the shared resource panel. */
 .hud-xp {
-    position: absolute;
-    left: 8px;
-    bottom: 8px;
+    margin-top: 2px;
     width: 64px;
     height: 7px;
     background-image: url("project://database/Assets/Art/Ui/ui_xp_frame.png");
@@ -88,7 +136,7 @@
 .hud-skill-power { background-image: url("project://database/Assets/Art/Ui/ui_icon_power.png"); }
 .hud-skill-guard {
     background-image: url("project://database/Assets/Art/Ui/ui_icon_power.png");
-    -unity-background-image-tint-color: rgb(255, 181, 102);
+    -unity-background-image-tint-color: rgb(218, 239, 255);
 }
 #iconPotion { background-image: url("project://database/Assets/Art/Ui/ui_icon_potion.png"); }
 
@@ -105,8 +153,8 @@
     width: 16px;
     height: 0;
     border-top-width: 1px;
-    border-color: rgb(210, 218, 228);
-    background-color: rgba(8, 4, 12, 0.85);
+    border-color: var(--ui-text-secondary);
+    background-color: rgba(24, 16, 30, 0.85);
 }
 
 .hud-flash {
@@ -131,9 +179,9 @@
     bottom: -3px;
     padding: 0;
     margin: 0;
-    font-size: 7px;
+    font-size: var(--ui-type-small);
     -unity-font-style: bold;
-    color: rgb(255, 255, 255);
+    color: var(--ui-text);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 
@@ -143,11 +191,13 @@
     top: -3px;
 }
 
-/* "Sv N" right of the XP bar (after .hud-key, which it overrides) */
+/* Level and HP share the header above the bars. */
 .hud-level {
-    left: 75px;
-    right: auto;
-    bottom: 6px;
+    position: relative;
+    right: 0;
+    bottom: 0;
+    font-size: var(--ui-type-body);
+    color: var(--ui-text-secondary);
 }
 
 /* "Seviye N!" over the hero's head as it levels up; Hud places its bottom centre, lifts and fades it. */
@@ -156,7 +206,7 @@
     bottom: auto;
     translate: -50% -100%;
     font-size: 11px;
-    color: rgb(255, 214, 120);
+    color: var(--ui-selected);
     visibility: hidden;
 }
 
@@ -166,8 +216,8 @@
     right: 0;
     bottom: 40px;
     -unity-text-align: middle-center;
-    font-size: 9px;
-    color: rgb(255, 214, 120);
+    font-size: var(--ui-type-body);
+    color: var(--ui-selected);
     visibility: hidden;
 }
 
@@ -177,8 +227,8 @@
     right: auto;
     bottom: 12px;
     margin-left: 84px;
-    font-size: 8px;
-    color: rgb(255, 214, 120);
+    font-size: var(--ui-type-body);
+    color: var(--ui-selected);
     visibility: hidden;
 }
 
@@ -186,7 +236,7 @@
 .hud-saved {
     right: 8px;
     bottom: 8px;
-    font-size: 9px;
+    font-size: var(--ui-type-body);
     visibility: hidden;
 }
 
@@ -195,7 +245,7 @@
     right: auto;
     bottom: auto;
     translate: -50% -100%;
-    font-size: 9px;
+    font-size: var(--ui-type-body);
     visibility: hidden;
 }
 
@@ -205,14 +255,14 @@
     width: 24px;
     height: 4px;
     translate: -50% -100%;
-    background-color: rgb(24, 16, 30);
+    background-color: var(--ui-ink);
     visibility: hidden;
 }
 
 .hud-gather-fill {
     width: 0;
     height: 4px;
-    background-color: rgb(255, 214, 120);
+    background-color: var(--ui-selected);
 }
 
 /* Mini boss name tags (MiniBossTag): over the head, the name in the art's orange accent, its affixes, a small health bar. */
@@ -234,7 +284,7 @@
 .hud-tag-name {
     padding: 0;
     margin: 0;
-    font-size: 9px;
+    font-size: var(--ui-type-heading);
     -unity-font-style: bold;
     color: rgb(240, 136, 42);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
@@ -243,8 +293,8 @@
 .hud-tag-affixes {
     padding: 0;
     margin: 0;
-    font-size: 7px;
-    color: rgb(255, 255, 255);
+    font-size: var(--ui-type-small);
+    color: var(--ui-text);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 
@@ -252,21 +302,23 @@
     width: 32px;
     height: 3px;
     margin-top: 1px;
-    background-color: rgb(24, 16, 30);
+    background-color: var(--ui-ink);
 }
 
 .hud-tag-fill {
     width: 32px;
     height: 3px;
-    background-color: rgb(200, 52, 44);
+    background-color: var(--ui-hp);
 }
 
-/* The boss's bar, top centre, its name under it; Hud shows it only while the fight is on. */
+/* Boss name and one continuous bar at the top centre. */
 .hud-boss {
     position: absolute;
-    left: 0;
-    right: 0;
-    top: 8px;
+    left: 50%;
+    top: var(--ui-space-8);
+    translate: -50% 0;
+    width: 200px;
+    padding: 4px var(--ui-space-16);
     align-items: center;
     visibility: hidden;
 }
@@ -295,14 +347,14 @@
 
 .hud-boss-name {
     padding: 0;
-    margin: 1px 0 0 0;
-    font-size: 9px;
+    margin: 0 0 3px 0;
+    font-size: var(--ui-type-heading);
     -unity-font-style: bold;
-    color: rgb(255, 255, 255);
+    color: var(--ui-text);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 
-/* The crystal's travel menu (TravelMenu): a 9-slice steel frame in the middle, one button per place. */
+/* Shared sliced panel for travel and the other modal menus. */
 .menu {
     position: absolute;
     left: 0;
@@ -316,7 +368,7 @@
 
 .menu-panel {
     min-width: 96px;
-    padding: 9px 10px 10px 10px;
+    padding: var(--ui-space-12) var(--ui-space-16);
     background-image: url("project://database/Assets/Art/Ui/ui_menu.png");
     -unity-slice-left: 8;
     -unity-slice-right: 8;
@@ -326,33 +378,39 @@
 
 .menu-title {
     padding: 0;
-    margin: 0 0 4px 0;
-    font-size: 9px;
+    margin: 0 0 var(--ui-space-8) 0;
+    font-size: var(--ui-type-heading);
     -unity-font-style: bold;
     -unity-text-align: middle-center;
-    color: rgb(170, 200, 255);
+    color: var(--ui-text);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 
 .menu-item {
     margin: 1px 0;
-    padding: 2px 6px;
+    padding: 3px var(--ui-space-8);
     border-width: 0;
+    border-bottom-width: 1px;
+    border-bottom-color: rgba(0, 0, 0, 0);
     border-radius: 0;
     background-color: rgba(0, 0, 0, 0);
-    font-size: 9px;
+    font-size: var(--ui-type-body);
     -unity-text-align: middle-center;
-    color: rgb(255, 255, 255);
+    color: var(--ui-text);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 
-.menu-item:hover, .menu-item--on {
-    background-color: rgba(120, 160, 255, 0.35);
+.menu-item:hover,
+.menu-item:focus,
+.menu-item--on {
+    background-color: var(--ui-selected-surface);
+    border-bottom-color: var(--ui-selected);
 }
 
 .menu-item:disabled {
-    color: rgb(120, 120, 130);
+    color: var(--ui-text-disabled);
     background-color: rgba(0, 0, 0, 0);
+    border-bottom-color: rgba(0, 0, 0, 0);
     opacity: 1;
 }
 
@@ -367,8 +425,8 @@
     width: 34px;
     padding: 0;
     margin: 0;
-    font-size: 9px;
-    color: rgb(255, 255, 255);
+    font-size: var(--ui-type-body);
+    color: var(--ui-text);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 
@@ -389,7 +447,7 @@
     margin: 0;
     border-width: 0;
     border-radius: 0;
-    background-color: rgb(24, 16, 30);
+    background-color: var(--ui-ink);
 }
 
 .settings-slider .unity-base-slider__dragger {
@@ -399,14 +457,14 @@
     margin: 0;
     border-width: 0;
     border-radius: 0;
-    background-color: rgb(170, 200, 255);
+    background-color: var(--ui-available);
 }
 
 .settings-slider .unity-base-slider__dragger-border {
     display: none;
 }
 
-/* The NPCs' dialog box (DialogBox): a 9-slice wooden frame at the bottom, over the cooldown slots, name on top. */
+/* DialogBox uses the sliced surface above the cooldown slots. */
 .dialog {
     position: absolute;
     left: 0;
@@ -419,7 +477,7 @@
 .dialog-panel {
     width: 300px;
     min-height: 48px;
-    padding: 8px 12px 10px 12px;
+    padding: var(--ui-space-8) var(--ui-space-12);
     background-image: url("project://database/Assets/Art/Ui/ui_dialog.png");
     -unity-slice-left: 8;
     -unity-slice-right: 8;
@@ -430,24 +488,24 @@
 .dialog-name {
     padding: 0;
     margin: 0 0 3px 0;
-    font-size: 9px;
+    font-size: var(--ui-type-heading);
     -unity-font-style: bold;
-    color: rgb(255, 214, 120);
+    color: var(--ui-selected);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 
 .dialog-text {
     padding: 0;
     margin: 0;
-    font-size: 9px;
+    font-size: var(--ui-type-body);
     white-space: normal;
-    color: rgb(255, 255, 255);
+    color: var(--ui-text);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 
 /* the choices under the last line (DialogBox), the travel menu's buttons */
 .dialog-choices {
-    margin-top: 4px;
+    margin-top: var(--ui-space-8);
     align-items: flex-start;
     display: none;
 }
@@ -459,14 +517,14 @@
 
 .inv-tabs {
     flex-direction: row;
-    margin-bottom: 5px;
+    margin-bottom: var(--ui-space-16);
 }
 
 .inv-tab {
     flex-grow: 1;
     border-bottom-width: 1px;
-    border-bottom-color: rgb(67, 77, 111);
-    color: rgb(170, 200, 255);
+    border-bottom-color: var(--ui-edge);
+    color: var(--ui-text);
 }
 
 .build-sheet {
@@ -478,25 +536,25 @@
 .build-note {
     margin: 0;
     padding: 0;
-    color: rgb(194, 201, 215);
-    font-size: 8px;
+    color: var(--ui-text-secondary);
+    font-size: var(--ui-type-heading);
 }
 
 .build-heading {
     margin-bottom: 1px;
-    color: rgb(170, 200, 255);
+    color: var(--ui-text);
     -unity-font-style: bold;
 }
 
 .build-section {
-    margin-top: 4px;
+    margin-top: var(--ui-space-8);
 }
 
 .build-item {
     align-items: flex-start;
     -unity-text-align: middle-left;
     padding: 1px 3px;
-    font-size: 9px;
+    font-size: var(--ui-type-body);
 }
 
 .build-item-title,
@@ -506,7 +564,7 @@
 }
 
 .build-item .build-note {
-    color: rgb(201, 210, 225);
+    color: var(--ui-text-secondary);
 }
 
 .build-item:disabled .build-note {
@@ -514,8 +572,12 @@
 }
 
 .inv-left {
-    width: 100px;
-    margin-right: 10px;
+    width: 113px;
+    flex-shrink: 0;
+    margin-right: var(--ui-space-12);
+    padding-right: var(--ui-space-12);
+    border-right-width: 1px;
+    border-right-color: var(--ui-edge);
 }
 
 .inv-equipment {
@@ -533,22 +595,22 @@
 .inv-equipment-help {
     margin: 0;
     padding: 0;
-    font-size: 8px;
-    color: rgb(194, 201, 215);
+    font-size: var(--ui-type-small);
+    color: var(--ui-text-secondary);
     -unity-text-align: middle-center;
 }
 
 .inv-offhand-button {
     display: none;
     margin-top: 3px;
-    font-size: 8px;
+    font-size: var(--ui-type-body);
     padding: 2px 3px;
     -unity-text-align: middle-center;
 }
 
 .inv-equipment-help {
     margin-top: 2px;
-    font-size: 7px;
+    font-size: var(--ui-type-small);
 }
 
 .inv-right {
@@ -559,7 +621,7 @@
 .inv-stats {
     flex-direction: row;
     align-self: stretch;
-    margin-top: 5px;
+    margin-top: var(--ui-space-8);
 }
 
 .inv-stat-column {
@@ -609,24 +671,31 @@
 }
 
 .inv-slot.inv-rarity-frame {
-    border-width: 1px;
+    border-top-width: 1px;
 }
 
 .inv-slot.inv-rarity-frame .inv-icon {
-    left: 1px;
     top: 1px;
+}
+
+.inv-slot.inv-rarity-frame:hover {
+    border-top-width: 0;
+}
+
+.inv-slot.inv-rarity-frame:hover .inv-icon {
+    top: 2px;
 }
 
 .inv-stat {
     padding: 0;
     margin: 0;
-    font-size: 9px;
-    color: rgb(255, 255, 255);
+    font-size: var(--ui-type-body);
+    color: var(--ui-text);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 
 .inv-gold-row {
-    margin-top: 3px;
+    margin-top: var(--ui-space-8);
     align-items: center;
 }
 
@@ -645,7 +714,7 @@
 .inv-tip {
     position: absolute;
     display: none;
-    padding: 4px 5px 5px 5px;
+    padding: 4px var(--ui-space-8);
     background-image: url("project://database/Assets/Art/Ui/ui_tooltip.png");
     -unity-slice-left: 4;
     -unity-slice-right: 4;
@@ -656,24 +725,24 @@
 .inv-tip-name {
     padding: 0;
     margin: 0;
-    font-size: 9px;
+    font-size: var(--ui-type-heading);
     -unity-font-style: bold;
-    color: rgb(255, 214, 120);
+    color: var(--ui-selected);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 
 .inv-tip-text {
     padding: 0;
     margin: 0;
-    font-size: 7px;
-    color: rgb(255, 255, 255);
+    font-size: var(--ui-type-small);
+    color: var(--ui-text);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 
 /* Bora's shop (ShopPanel), in the inventory's frame: the stock left (icon, name, price; hover like a menu item), the bag right. */
 .shop-stock {
     width: 132px;
-    margin-right: 6px;
+    margin-right: var(--ui-space-12);
 }
 
 .shop-row {
@@ -683,7 +752,7 @@
 }
 
 .shop-row:hover {
-    background-color: rgba(120, 160, 255, 0.35);
+    background-color: var(--ui-selected-surface);
 }
 
 .shop-name {
@@ -691,16 +760,16 @@
     white-space: normal;
     padding: 0;
     margin: 0 0 0 2px;
-    font-size: 9px;
-    color: rgb(255, 255, 255);
+    font-size: var(--ui-type-body);
+    color: var(--ui-text);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 
 .shop-price {
     padding: 0;
     margin: 0 2px 0 0;
-    font-size: 9px;
-    color: rgb(255, 214, 120);
+    font-size: var(--ui-type-body);
+    color: var(--ui-selected);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 
@@ -717,7 +786,7 @@
     position: absolute;
     top: 8px;
     right: 8px;
-    padding: 4px 5px 5px 5px;
+    padding: 4px var(--ui-space-8);
     background-image: url("project://database/Assets/Art/Ui/ui_tooltip.png");
     -unity-slice-left: 4;
     -unity-slice-right: 4;
@@ -727,7 +796,7 @@
 }
 
 .hud-quest-goal {
-    font-size: 9px;
+    font-size: var(--ui-type-small);
 }
 
 .hud-map-layer {
@@ -746,8 +815,8 @@
     width: 100px;
     height: 100px;
     overflow: hidden;
-    background-color: rgba(12, 23, 33, 0.84);
-    border-color: rgba(148, 185, 193, 0.66);
+    background-color: rgba(33, 28, 44, 0.88);
+    border-color: var(--ui-edge);
     border-width: 1px;
 }
 
@@ -757,10 +826,10 @@
     right: 14%;
     bottom: 40px;
     left: 14%;
-    padding: 5px;
+    padding: var(--ui-space-8);
     overflow: hidden;
-    background-color: rgba(12, 23, 33, 0.23);
-    border-color: rgba(148, 185, 193, 0.23);
+    background-color: rgba(33, 28, 44, 0.70);
+    border-color: var(--ui-edge);
     border-width: 1px;
 }
 
@@ -775,9 +844,9 @@
     justify-content: center;
     padding: 1px 3px;
     align-self: center;
-    background-color: rgba(12, 23, 33, 0.78);
-    color: rgb(231, 242, 244);
-    font-size: 9px;
+    background-color: var(--ui-surface);
+    color: var(--ui-text);
+    font-size: var(--ui-type-small);
 }
 
 .hud-map-legend-item {
@@ -800,7 +869,7 @@
 /* a quest's reward, one line above where "Seviye N!" rises */
 .hud-reward {
     translate: -50% -200%;
-    font-size: 9px;
+    font-size: var(--ui-type-body);
 }
 
 /* Stage 5a: the town's title screen (TitleScreen): the game's name large at the top, its menu in the middle. */
@@ -812,7 +881,7 @@
     font-size: 40px;
     -unity-font-style: bold;
     -unity-text-align: middle-center;
-    color: rgb(170, 200, 255);
+    color: var(--ui-text);
     text-shadow: 2px 2px 0 rgb(24, 16, 30);
 }
 
@@ -835,7 +904,7 @@
 .defeat-text {
     font-size: 11px;
     -unity-font-style: bold;
-    color: rgb(255, 255, 255);
+    color: var(--ui-text);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 
@@ -851,32 +920,32 @@
 
 .hud-skill-cleave {
     background-image: url("project://database/Assets/Art/Ui/ui_icon_spin.png");
-    -unity-background-image-tint-color: rgb(232, 175, 110);
+    -unity-background-image-tint-color: rgb(255, 245, 220);
 }
 
 .hud-skill-draw {
     background-image: url("project://database/Assets/Art/Ui/ui_icon_dash.png");
-    -unity-background-image-tint-color: rgb(164, 232, 245);
+    -unity-background-image-tint-color: rgb(234, 250, 255);
 }
 
 .hud-skill-thrust {
     background-image: url("project://database/Assets/Art/Ui/ui_icon_dash.png");
-    -unity-background-image-tint-color: rgb(244, 203, 131);
+    -unity-background-image-tint-color: rgb(225, 255, 226);
 }
 
 .hud-skill-flurry {
     background-image: url("project://database/Assets/Art/Ui/ui_icon_spin.png");
-    -unity-background-image-tint-color: rgb(218, 148, 246);
+    -unity-background-image-tint-color: rgb(255, 233, 251);
 }
 
 .hud-skill-bash {
     background-image: url("project://database/Assets/Game/Resources/Equipment/Icons/GuardShield_Common.png");
-    -unity-background-image-tint-color: rgb(131, 178, 244);
+    -unity-background-image-tint-color: rgb(229, 245, 255);
 }
 
 .hud-skill-cross {
     background-image: url("project://database/Assets/Art/Ui/ui_icon_spin.png");
-    -unity-background-image-tint-color: rgb(157, 242, 179);
+    -unity-background-image-tint-color: rgb(223, 255, 238);
 }
 
 .hud-weapon-inactive { opacity: 0.38; }
@@ -914,7 +983,7 @@
 }
 
 .sp-style:hover {
-    background-color: rgba(255, 214, 120, 0.15);
+    background-color: var(--ui-selected-surface);
 }
 
 .sp-ring {
@@ -922,12 +991,12 @@
     height: 26px;
     border-width: 1px;
     border-radius: 13px;
-    border-color: rgb(108, 101, 128);
-    background-color: rgb(21, 18, 29);
+    border-color: var(--ui-edge);
+    background-color: var(--ui-surface);
 }
 
 .sp-style:hover .sp-ring {
-    border-color: rgb(255, 214, 120);
+    border-color: var(--ui-selected);
 }
 
 /* the 16 px item icon, centred in the 24 px inside of the ring */
@@ -959,10 +1028,10 @@
 .sp-name {
     margin: 0;
     padding: 0;
-    font-size: 8px;
+    font-size: var(--ui-type-body);
     white-space: normal;
     -unity-text-align: middle-center;
-    color: rgb(255, 255, 255);
+    color: var(--ui-text);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 
@@ -982,8 +1051,8 @@
 .sp-count {
     margin: 0;
     padding: 0;
-    font-size: 8px;
-    color: rgb(255, 214, 120);
+    font-size: var(--ui-type-small);
+    color: var(--ui-selected);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 
@@ -1009,25 +1078,25 @@
     height: 4px;
     border-width: 1px;
     border-bottom-width: 0;
-    border-color: rgb(255, 214, 120);
+    border-color: var(--ui-selected);
 }
 
 .sp-lock-body {
     width: 8px;
     height: 5px;
-    background-color: rgb(255, 214, 120);
+    background-color: var(--ui-selected);
 }
 
 .sp-hint {
     margin-bottom: 4px;
-    color: rgb(255, 214, 120);
+    color: var(--ui-selected);
 }
 
 .sp-points {
     margin-top: 6px;
     padding-top: 4px;
     border-top-width: 1px;
-    border-top-color: rgb(67, 77, 111);
+    border-top-color: var(--ui-edge);
 }
 
 /* v1.4: a style's tree page (SkillTreeView). A node is a 54 x 56 cell: a ring (24 px, SkillTreeView.Ring), its name, "sv 5". Gold = learned,
@@ -1035,31 +1104,31 @@
 .sp-tree-top {
     flex-direction: row;
     align-items: center;
-    margin-bottom: 4px;
+    margin-bottom: var(--ui-space-8);
     padding-bottom: 4px;
     border-bottom-width: 1px;
-    border-bottom-color: rgb(67, 77, 111);
+    border-bottom-color: var(--ui-edge);
 }
 
 .sp-back {
     margin: 0;
     padding: 1px 5px;
     border-width: 1px;
-    border-color: rgb(108, 101, 128);
+    border-color: var(--ui-edge);
 }
 
 .sp-tree-title {
     flex-grow: 1;
     margin: 0;
     padding: 0;
-    font-size: 9px;
+    font-size: var(--ui-type-heading);
     -unity-font-style: bold;
     -unity-text-align: middle-center;
-    color: rgb(255, 214, 120);
+    color: var(--ui-selected);
 }
 
 .sp-tree-info {
-    color: rgb(255, 214, 120);
+    color: var(--ui-selected);
 }
 
 .sp-tree-body {
@@ -1088,7 +1157,7 @@
 
 .sp-node:hover,
 .sp-node--selected {
-    background-color: rgba(170, 200, 255, 0.16);
+    background-color: var(--ui-selected-surface);
 }
 
 .sp-node-ring {
@@ -1096,8 +1165,8 @@
     height: 24px;
     border-width: 1px;
     border-radius: 12px;
-    border-color: rgb(108, 101, 128);
-    background-color: rgb(21, 18, 29);
+    border-color: var(--ui-edge);
+    background-color: var(--ui-surface);
     align-items: center;
     justify-content: center;
 }
@@ -1119,9 +1188,9 @@
 .sp-node-glyph {
     margin: 0;
     padding: 0;
-    font-size: 9px;
+    font-size: var(--ui-type-body);
     -unity-font-style: bold;
-    color: rgb(194, 201, 215);
+    color: var(--ui-text-secondary);
 }
 
 .sp-node--passive .sp-node-glyph {
@@ -1133,7 +1202,7 @@
 .sp-node-req {
     margin: 0;
     padding: 0 1px;
-    font-size: 8px;
+    font-size: var(--ui-type-small);
     white-space: normal;
     -unity-text-align: upper-center;
     background-color: rgba(21, 18, 29, 0.85);
@@ -1141,30 +1210,30 @@
 
 .sp-node-name {
     margin-top: 1px;
-    color: rgb(255, 255, 255);
+    color: var(--ui-text);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 
 .sp-node-req {
-    color: rgb(141, 138, 160);
+    color: var(--ui-text-disabled);
 }
 
 .sp-node--learned .sp-node-ring {
-    border-color: rgb(255, 214, 120);
+    border-color: var(--ui-selected);
     background-color: rgb(58, 47, 23);
 }
 
 .sp-node--learned .sp-node-glyph {
-    color: rgb(255, 214, 120);
+    color: var(--ui-selected);
 }
 
 .sp-node--available .sp-node-ring {
     border-width: 2px;
-    border-color: rgb(170, 200, 255);
+    border-color: var(--ui-available);
 }
 
 .sp-node--available .sp-node-glyph {
-    color: rgb(170, 200, 255);
+    color: var(--ui-available);
 }
 
 .sp-node--locked {
@@ -1181,37 +1250,37 @@
 
 .sp-detail {
     width: 124px;
-    margin-left: 6px;
-    padding-left: 6px;
+    margin-left: var(--ui-space-8);
+    padding-left: var(--ui-space-8);
     border-left-width: 1px;
-    border-left-color: rgb(67, 77, 111);
+    border-left-color: var(--ui-edge);
 }
 
 .sp-detail-name {
     margin: 0;
     padding: 0;
-    font-size: 10px;
+    font-size: var(--ui-type-heading);
     white-space: normal;
     -unity-font-style: bold;
-    color: rgb(170, 200, 255);
+    color: var(--ui-text);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 
 .sp-detail-kind {
     margin-bottom: 4px;
-    color: rgb(141, 138, 160);
+    color: var(--ui-text-disabled);
 }
 
 .sp-detail-text {
     margin-bottom: 4px;
     white-space: normal;
-    color: rgb(255, 255, 255);
+    color: var(--ui-text);
 }
 
 .sp-req {
     margin: 0;
     padding: 0;
-    font-size: 8px;
+    font-size: var(--ui-type-small);
     white-space: normal;
 }
 
@@ -1226,8 +1295,8 @@
 .sp-learn {
     margin-top: 6px;
     border-width: 1px;
-    border-color: rgb(255, 214, 120);
-    color: rgb(255, 214, 120);
+    border-color: var(--ui-selected);
+    color: var(--ui-selected);
 }
 
 .sp-learn:disabled {
@@ -1257,7 +1326,7 @@
 .sp-clear {
     padding: 1px 2px;
     height: 11px; /* fixed: measured by its text in the flex-basis 0 slots, the strip made the page (and panel) ~500 px too tall */
-    font-size: 8px;
+    font-size: var(--ui-type-body);
 }
 
 .sp-key {
@@ -1295,27 +1364,27 @@
     width: 62px;
     margin: 0;
     padding: 0;
-    font-size: 9px;
-    color: rgb(255, 255, 255);
+    font-size: var(--ui-type-body);
+    color: var(--ui-text);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 
 .pf-name--empty {
-    color: rgb(141, 138, 160);
+    color: var(--ui-text-disabled);
 }
 
 .pf-bar {
     flex-grow: 1;
     height: 5px;
     margin: 0 4px;
-    background-color: rgb(24, 16, 30);
+    background-color: var(--ui-ink);
     border-width: 1px;
-    border-color: rgb(67, 77, 111);
+    border-color: var(--ui-edge);
 }
 
 .pf-fill {
     height: 100%;
-    background-color: rgb(255, 214, 120);
+    background-color: var(--ui-xp);
 }
 
 .pf-fill--gather {
@@ -1326,9 +1395,9 @@
     width: 32px;
     margin: 0;
     padding: 0;
-    font-size: 8px;
+    font-size: var(--ui-type-small);
     -unity-text-align: middle-right;
-    color: rgb(194, 201, 215);
+    color: var(--ui-text-secondary);
 }
 
 .pf-drop {
@@ -1338,7 +1407,7 @@
     border-width: 1px;
     border-color: rgb(224, 138, 122);
     color: rgb(224, 138, 122);
-    font-size: 8px;
+    font-size: var(--ui-type-body);
 }
 
 .pf-recipes {
@@ -1346,7 +1415,7 @@
     margin-top: 4px;
     padding-top: 4px;
     border-top-width: 1px;
-    border-top-color: rgb(67, 77, 111);
+    border-top-color: var(--ui-edge);
 }
 
 .pf-group {
@@ -1355,21 +1424,21 @@
 
 .pf-profession {
     margin-top: 4px;
-    color: rgb(255, 214, 120); /* the skill bar's gold: one profession's block starts here */
-    font-size: 9px;
+    color: var(--ui-selected); /* the skill bar's gold: one profession's block starts here */
+    font-size: var(--ui-type-heading);
 }
 
 .pf-recipe {
     margin: 0 0 0 4px;
     padding: 0;
-    font-size: 9px;
+    font-size: var(--ui-type-body);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 
 .pf-confirm {
     margin-top: 4px;
-    padding: 4px;
-    background-color: rgba(24, 16, 30, 0.6);
+    padding: var(--ui-space-8);
+    background-color: var(--ui-surface);
     border-width: 1px;
     border-color: rgb(224, 138, 122);
 }
@@ -1378,7 +1447,7 @@
     margin-bottom: 3px;
     white-space: normal;
     -unity-text-align: middle-center;
-    color: rgb(255, 214, 120);
+    color: var(--ui-selected);
 }
 
 .pf-confirm-buttons {
@@ -1389,7 +1458,7 @@
 .pf-button {
     margin: 0 2px;
     border-width: 1px;
-    border-color: rgb(108, 101, 128);
+    border-color: var(--ui-edge);
 }
 
 .pf-button--drop {
@@ -1407,7 +1476,7 @@
     width: 128px; /* 120px of rows and the thin scroll bar: with all 39 recipes known the list scrolls instead of growing the panel */
     max-height: 156px; /* twelve 13px rows: the first view cuts no row in half */
     flex-shrink: 0;
-    margin-right: 6px;
+    margin-right: var(--ui-space-12);
 }
 
 .cr-row {
@@ -1418,7 +1487,7 @@
 }
 
 .cr-row:hover {
-    background-color: rgba(120, 160, 255, 0.35);
+    background-color: var(--ui-selected-surface);
 }
 
 .cr-name {
@@ -1427,7 +1496,7 @@
     min-width: 0;
     margin: 0 0 0 4px;
     padding: 0;
-    font-size: 9px;
+    font-size: var(--ui-type-body);
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1438,8 +1507,8 @@
     flex-shrink: 0;
     margin: 0;
     padding: 0;
-    font-size: 8px;
-    color: rgb(194, 201, 215);
+    font-size: var(--ui-type-small);
+    color: var(--ui-text-secondary);
 }
 
 /* The recipe lists' scroll bar (CraftPanel, ProfessionsPanel), in the pixel UI's colours like the volume sliders: a thin dark track
@@ -1474,8 +1543,8 @@
     margin: 0;
     border-width: 1px;
     border-radius: 0;
-    border-color: rgb(67, 77, 111);
-    background-color: rgb(24, 16, 30);
+    border-color: var(--ui-edge);
+    background-color: var(--ui-ink);
 }
 
 .cr-list .unity-scroller--vertical .unity-base-slider__dragger,
@@ -1485,7 +1554,7 @@
     margin: 0;
     border-width: 0;
     border-radius: 0;
-    background-color: rgb(170, 200, 255);
+    background-color: var(--ui-available);
 }
 
 .cr-list .unity-scroller--vertical .unity-base-slider__dragger-border,
@@ -1507,9 +1576,9 @@
 .cr-title {
     margin: 0 0 0 3px;
     padding: 0;
-    font-size: 9px;
+    font-size: var(--ui-type-heading);
     -unity-font-style: bold;
-    color: rgb(255, 255, 255);
+    color: var(--ui-text);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 
@@ -1520,8 +1589,8 @@
 .cr-need {
     margin: 0;
     padding: 0;
-    font-size: 8px;
-    color: rgb(255, 255, 255);
+    font-size: var(--ui-type-body);
+    color: var(--ui-text);
     text-shadow: 1px 1px 0 rgb(24, 16, 30);
 }
 

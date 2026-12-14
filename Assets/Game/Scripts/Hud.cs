@@ -23,7 +23,7 @@ public class Hud : MonoBehaviour
     [SerializeField] FrostGuardian frostBoss;
 
     VisualElement fill, xpFill, hint, gatherBar, gatherFill, bossBar, bossFill, fade, defeat, potionIcon, tracker;
-    Label potionCount, levelText, skillPoints, levelUp, warning, saved, reward, questName, questGoal, defeatText, bossName;
+    Label potionCount, levelText, hpText, skillPoints, levelUp, warning, saved, reward, questName, questGoal, defeatText, bossName;
     readonly VisualElement[] icons = new VisualElement[SlotNames.Length];
     readonly Skill?[] shownSkills = new Skill?[PotionSlot - 1];
     readonly VisualElement[] covers = new VisualElement[SlotNames.Length], flashes = new VisualElement[SlotNames.Length];
@@ -66,6 +66,7 @@ public class Hud : MonoBehaviour
     public void Attach(VisualElement root)
     {
         fill = root.Q("hpFill");
+        hpText = root.Q<Label>("hpText");
         hint = root.Q("interactHint");
         gatherBar = root.Q("gatherBar");
         gatherFill = root.Q("gatherFill");
@@ -163,6 +164,7 @@ public class Hud : MonoBehaviour
         }
         if (hero == null || fill == null) return;
         fill.style.width = Mathf.CeilToInt(FillWidth * (float)hero.Health.Current / hero.Health.Max); // 1 hp still shows
+        if (hpText != null) hpText.text = $"HP {hero.Health.Current} / {hero.Health.Max}";
         var death = hero.GetComponent<HeroRespawn>();
         defeat.visible = death != null && death.Lost != null;
         if (defeat.visible) defeatText.text = DefeatText(death.Lost.Value);

@@ -2,16 +2,21 @@
     <ui:Style src="Hud.uss" />
     <ui:VisualElement name="hud" class="hud" picking-mode="Ignore">
         <ui:VisualElement name="hpFrame" class="hud-hp" picking-mode="Ignore">
-            <ui:VisualElement name="hpFill" class="hud-hp-fill" picking-mode="Ignore">
-                <ui:VisualElement class="hud-hp-fill-image" picking-mode="Ignore" />
+            <ui:VisualElement class="hud-resource-header" picking-mode="Ignore">
+                <ui:Label name="levelText" text="Sv 1" class="hud-key hud-level" picking-mode="Ignore" />
+                <ui:Label name="hpText" class="hud-hp-value" picking-mode="Ignore" />
+            </ui:VisualElement>
+            <ui:VisualElement class="hud-hp-track" picking-mode="Ignore">
+                <ui:VisualElement name="hpFill" class="hud-hp-fill" picking-mode="Ignore">
+                    <ui:VisualElement class="hud-hp-fill-image" picking-mode="Ignore" />
+                </ui:VisualElement>
+            </ui:VisualElement>
+            <ui:VisualElement name="xpFrame" class="hud-xp" picking-mode="Ignore">
+                <ui:VisualElement name="xpFill" class="hud-xp-fill" picking-mode="Ignore">
+                    <ui:VisualElement class="hud-xp-fill-image" picking-mode="Ignore" />
+                </ui:VisualElement>
             </ui:VisualElement>
         </ui:VisualElement>
-        <ui:VisualElement name="xpFrame" class="hud-xp" picking-mode="Ignore">
-            <ui:VisualElement name="xpFill" class="hud-xp-fill" picking-mode="Ignore">
-                <ui:VisualElement class="hud-xp-fill-image" picking-mode="Ignore" />
-            </ui:VisualElement>
-        </ui:VisualElement>
-        <ui:Label name="levelText" text="Sv 1" class="hud-key hud-level" picking-mode="Ignore" />
         <ui:VisualElement name="slots" class="hud-slots" picking-mode="Ignore">
             <ui:VisualElement name="slotDodge" class="hud-slot" picking-mode="Ignore">
                 <ui:VisualElement name="iconDodge" class="hud-icon" picking-mode="Ignore" />
@@ -52,12 +57,12 @@
             </ui:VisualElement>
         </ui:VisualElement>
         <ui:VisualElement name="bossBar" class="hud-boss" picking-mode="Ignore">
+            <ui:Label name="bossName" text="Ağaç Koruyucu" class="hud-boss-name" picking-mode="Ignore" />
             <ui:VisualElement name="bossFrame" class="hud-boss-frame" picking-mode="Ignore">
                 <ui:VisualElement name="bossFill" class="hud-boss-fill" picking-mode="Ignore">
                     <ui:VisualElement class="hud-boss-fill-image" picking-mode="Ignore" />
                 </ui:VisualElement>
             </ui:VisualElement>
-            <ui:Label name="bossName" text="Ağaç Koruyucu" class="hud-boss-name" picking-mode="Ignore" />
         </ui:VisualElement>
         <ui:Label name="hudSkillPoints" class="hud-key hud-skillpoints" picking-mode="Ignore" />
         <ui:Label name="levelUp" class="hud-key hud-levelup" picking-mode="Ignore" />
