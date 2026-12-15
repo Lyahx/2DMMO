@@ -276,8 +276,9 @@ public class CombatAssetsTests
     {
         var ids = ((ItemId[])System.Enum.GetValues(typeof(ItemId))).Where(id => id >= ItemId.SandHelmet).ToArray();
         var materials = ids.Where(id => Items.Get(id).Kind == ItemKind.Loot).ToArray();
-        CollectionAssert.AreEquivalent(new[] { ItemId.IronIngot, ItemId.FrostIngot, ItemId.TannedLeather, ItemId.MirageCloth, ItemId.CuredFur }, materials);
-        Assert.AreEqual(52 + 18, ids.Length - materials.Length);
+        CollectionAssert.AreEquivalent(new[] { ItemId.IronIngot, ItemId.FrostIngot, ItemId.TannedLeather, ItemId.MirageCloth, ItemId.CuredFur,
+            ItemId.SilverBar, ItemId.PolishedSunstone, ItemId.CutCrystal }, materials);
+        Assert.AreEqual(52 + 18 + 12, ids.Length - materials.Length);
         foreach (var id in ids.Except(materials))
             foreach (ItemRarity tier in System.Enum.GetValues(typeof(ItemRarity)))
                 AssertIcon($"{id}_{tier}");

@@ -113,7 +113,7 @@ public class ProfessionTests
     [Test]
     public void RecipeTableMatchesPlan()
     {
-        Assert.AreEqual(13 + 26 + 21, Recipes.All.Count);
+        Assert.AreEqual(13 + 26 + 21 + 15, Recipes.All.Count);
         var katana = Recipes.Get(RecipeId.CopperKatana);
         Assert.AreEqual((28, ItemId.CopperKatana, (int?)50, (int?)null, false, "Bakır"), (katana.Level, katana.Output, katana.Price, katana.AutoAt, katana.Master, katana.Group));
         Assert.AreEqual("Bakır katana", katana.Name);

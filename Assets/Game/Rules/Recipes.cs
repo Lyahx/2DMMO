@@ -17,6 +17,10 @@ namespace Game.Rules
         TannedLeather, HideGloves, HideBoots, HideHelmet, HideLeggings, HideChest, GroveGrip,
         MirageCloth, SilkGloves, SilkBoots, SilkHelmet, SilkLeggings, SilkChest, MirageStride,
         CuredFur, FurGloves, FurBoots, FurHelmet, FurLeggings, FurChest, SnowVest,
+        // v1.7.4 jewelcrafting, in the plan's table order
+        SilverBar, SilverBand, SilverSignet, SilverNecklace, GroveSeal,
+        PolishedSunstone, SunBand, SunSignet, SunNecklace, MirageTorc,
+        CutCrystal, CrystalBand, CrystalSignet, CrystalNecklace, FrostLoop,
     }
 
     public sealed class RecipeDef
@@ -44,7 +48,7 @@ namespace Game.Rules
             Group = master ? "Usta" : group;
             GroupOrder = Group switch
             {
-                "Bakır" or "Deri" => 0, "Demir" or "İpek" => 1, "Ayaz" or "Kürk" => 2, "Usta" => 3,
+                "Bakır" or "Deri" or "Gümüş" => 0, "Demir" or "İpek" or "Güneş" => 1, "Ayaz" or "Kürk" or "Kristal" => 2, "Usta" => 3,
                 _ => throw new ArgumentOutOfRangeException(nameof(group), group, "unknown group"),
             };
         }
@@ -54,6 +58,7 @@ namespace Game.Rules
     public static class Recipes
     {
         const Profession Tailor = Profession.Tailoring;
+        const Profession Jewel = Profession.Jewelcrafting;
 
         public static readonly IReadOnlyList<RecipeDef> All = new[] // rows in enum order
         {
@@ -120,6 +125,21 @@ namespace Game.Rules
             new RecipeDef(RecipeId.FurLeggings, 89, ItemId.FurLeggings, new[] { (ItemId.CuredFur, 4), (ItemId.RimeShard, 2) }, "Kürk", Tailor, price: 175),
             new RecipeDef(RecipeId.FurChest, 98, ItemId.FurChest, new[] { (ItemId.CuredFur, 6), (ItemId.RimeShard, 3) }, "Kürk", Tailor, price: 195),
             new RecipeDef(RecipeId.SnowVest, 95, ItemId.SnowVest, new[] { (ItemId.CuredFur, 5), (ItemId.FrostHeart, 1), (ItemId.RimeShard, 2) }, "Kürk", Tailor, master: true),
+            new RecipeDef(RecipeId.SilverBar, 1, ItemId.SilverBar, new[] { (ItemId.SilverOre, 2) }, "Gümüş", Jewel, autoAt: 1),
+            new RecipeDef(RecipeId.SilverBand, 1, ItemId.SilverBand, new[] { (ItemId.SilverBar, 2), (ItemId.ArcherFletching, 1) }, "Gümüş", Jewel, autoAt: 1),
+            new RecipeDef(RecipeId.SilverSignet, 10, ItemId.SilverSignet, new[] { (ItemId.SilverBar, 2), (ItemId.SlimeJelly, 2) }, "Gümüş", Jewel, price: 25),
+            new RecipeDef(RecipeId.SilverNecklace, 22, ItemId.SilverNecklace, new[] { (ItemId.SilverBar, 3), (ItemId.BoarTusk, 1) }, "Gümüş", Jewel, price: 45),
+            new RecipeDef(RecipeId.GroveSeal, 30, ItemId.GroveSeal, new[] { (ItemId.SilverBar, 5), (ItemId.ForestHeart, 1), (ItemId.AlphaMane, 1) }, "Gümüş", Jewel, master: true),
+            new RecipeDef(RecipeId.PolishedSunstone, 35, ItemId.PolishedSunstone, new[] { (ItemId.Sunstone, 2) }, "Güneş", Jewel, autoAt: 35),
+            new RecipeDef(RecipeId.SunBand, 35, ItemId.SunBand, new[] { (ItemId.PolishedSunstone, 2), (ItemId.MirageSilk, 1) }, "Güneş", Jewel, autoAt: 35),
+            new RecipeDef(RecipeId.SunSignet, 45, ItemId.SunSignet, new[] { (ItemId.PolishedSunstone, 2), (ItemId.ScorpionShell, 2) }, "Güneş", Jewel, price: 80),
+            new RecipeDef(RecipeId.SunNecklace, 58, ItemId.SunNecklace, new[] { (ItemId.PolishedSunstone, 3), (ItemId.MirageSilk, 2) }, "Güneş", Jewel, price: 110),
+            new RecipeDef(RecipeId.MirageTorc, 65, ItemId.MirageTorc, new[] { (ItemId.PolishedSunstone, 5), (ItemId.DesertHeart, 1), (ItemId.ScorpionShell, 2) }, "Güneş", Jewel, master: true),
+            new RecipeDef(RecipeId.CutCrystal, 70, ItemId.CutCrystal, new[] { (ItemId.FrostCrystal, 2) }, "Kristal", Jewel, autoAt: 70),
+            new RecipeDef(RecipeId.CrystalBand, 70, ItemId.CrystalBand, new[] { (ItemId.CutCrystal, 2), (ItemId.RimeShard, 1) }, "Kristal", Jewel, autoAt: 70),
+            new RecipeDef(RecipeId.CrystalSignet, 80, ItemId.CrystalSignet, new[] { (ItemId.CutCrystal, 2), (ItemId.RimeShard, 2) }, "Kristal", Jewel, price: 150),
+            new RecipeDef(RecipeId.CrystalNecklace, 92, ItemId.CrystalNecklace, new[] { (ItemId.CutCrystal, 3), (ItemId.FrostPelt, 2) }, "Kristal", Jewel, price: 190),
+            new RecipeDef(RecipeId.FrostLoop, 98, ItemId.FrostLoop, new[] { (ItemId.CutCrystal, 5), (ItemId.FrostHeart, 1), (ItemId.RimeShard, 2) }, "Kristal", Jewel, master: true),
         };
 
         public static RecipeDef Get(RecipeId id) => All[(int)id];

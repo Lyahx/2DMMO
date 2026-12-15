@@ -94,6 +94,7 @@ namespace Game.Rules
         [DataMember(EmitDefaultValue = false)] public string[] Professions; // ProfessionBook.Main by name; no field: none learned
         [DataMember(EmitDefaultValue = false)] public int Smithing;         // its skill, 1..100 while the profession is held, else 0
         [DataMember(EmitDefaultValue = false)] public int Tailoring;        // the same for Terzilik; a save from before it has no field
+        [DataMember(EmitDefaultValue = false)] public int Jewelcrafting;    // the same for Kuyumculuk (v1.7.4)
         [DataMember(EmitDefaultValue = false)] public string[] Recipes;     // recipes taught by a trainer or a drop, by name
         [DataMember(IsRequired = true)] public int Quest;       // Quests' raw state: first quest not handed in,
         [DataMember(IsRequired = true)] public bool QuestAccepted; // whether it was accepted,
@@ -178,6 +179,7 @@ namespace Game.Rules
         {
             Profession.Smithing => Smithing,
             Profession.Tailoring => Tailoring,
+            Profession.Jewelcrafting => Jewelcrafting,
             _ => throw new ArgumentOutOfRangeException(nameof(p), p, "no save field for this profession"),
         };
 
@@ -187,6 +189,7 @@ namespace Game.Rules
             {
                 case Profession.Smithing: Smithing = skill; break;
                 case Profession.Tailoring: Tailoring = skill; break;
+                case Profession.Jewelcrafting: Jewelcrafting = skill; break;
                 default: throw new ArgumentOutOfRangeException(nameof(p), p, "no save field for this profession");
             }
         }

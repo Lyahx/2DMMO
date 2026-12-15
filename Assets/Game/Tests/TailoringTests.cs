@@ -114,7 +114,6 @@ public class TailoringTests
             Assert.AreEqual((name, floor, sell, (int?)null), (def.Name, def.Floor, def.Sell, def.Buy), id.ToString());
             Assert.AreEqual(id.ToString(), Enum.GetName(typeof(ItemId), id));
         }
-        Assert.AreEqual(ItemId.SnowVest, Enum.GetValues(typeof(ItemId)).Cast<ItemId>().Last());
         foreach (var id in new[] { ItemId.TannedLeather, ItemId.MirageCloth, ItemId.CuredFur })
         {
             Assert.AreEqual((ItemKind.Loot, (EquipmentSlot?)null), (Items.Get(id).Kind, Items.Get(id).Slot), id.ToString());

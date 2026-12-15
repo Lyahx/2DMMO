@@ -32,6 +32,11 @@ namespace Game.Rules
         HideHelmet, HideChest, HideGloves, HideBoots, HideLeggings, GroveGrip,
         SilkHelmet, SilkChest, SilkGloves, SilkBoots, SilkLeggings, MirageStride,
         FurHelmet, FurChest, FurGloves, FurBoots, FurLeggings, SnowVest,
+        // v1.7.4 jewelcrafting: the three refined materials, then the Gümüş, Güneş and Kristal pieces, each set followed by its unique
+        SilverBar, PolishedSunstone, CutCrystal,
+        SilverNecklace, SilverSignet, SilverBand, GroveSeal,
+        SunNecklace, SunSignet, SunBand, MirageTorc,
+        CrystalNecklace, CrystalSignet, CrystalBand, FrostLoop,
     }
     /// <summary>Loot stacks as a material. Equipment uses the slot on its definition.</summary>
     public enum ItemKind { Weapon, Armor, Loot }
@@ -216,6 +221,22 @@ namespace Game.Rules
             new ItemDef(ItemId.FurBoots, "Kürk ayakkabı", ItemKind.Armor, sell: 29, slot: EquipmentSlot.Feet, floor: 3, primary: ItemStat.AttackSpeed),
             new ItemDef(ItemId.FurLeggings, "Kürk pantolon", ItemKind.Armor, sell: 40, slot: EquipmentSlot.Legs, floor: 3, primary: ItemStat.CriticalChance),
             new ItemDef(ItemId.SnowVest, "Kar Yeleği", ItemKind.Armor, bonus: 8, sell: 163, slot: EquipmentSlot.Chest, floor: 3, primary: ItemStat.HealthRegen),
+            // v1.7.4: a piece copies its guard twin's slot, sells as the twin x the floor scale; a signet's primary is attack (the loot signet's stays critical)
+            new ItemDef(ItemId.SilverBar, "Gümüş külçe", ItemKind.Loot, sell: 26),
+            new ItemDef(ItemId.PolishedSunstone, "Cilalı güneş taşı", ItemKind.Loot, sell: 42, floor: 2),
+            new ItemDef(ItemId.CutCrystal, "Kesilmiş buz kristali", ItemKind.Loot, sell: 62, floor: 3),
+            new ItemDef(ItemId.SilverNecklace, "Gümüş kolye", ItemKind.Armor, sell: 16, slot: EquipmentSlot.Necklace),
+            new ItemDef(ItemId.SilverSignet, "Gümüş mühür yüzüğü", ItemKind.Armor, sell: 14, slot: EquipmentSlot.Ring1, primary: ItemStat.Attack),
+            new ItemDef(ItemId.SilverBand, "Gümüş halka", ItemKind.Armor, sell: 14, slot: EquipmentSlot.Ring1),
+            new ItemDef(ItemId.GroveSeal, "Koru Mührü", ItemKind.Armor, sell: 35, slot: EquipmentSlot.Ring1, primary: ItemStat.Attack),
+            new ItemDef(ItemId.SunNecklace, "Güneş kolyesi", ItemKind.Armor, sell: 23, slot: EquipmentSlot.Necklace, floor: 2),
+            new ItemDef(ItemId.SunSignet, "Güneş mühür yüzüğü", ItemKind.Armor, sell: 20, slot: EquipmentSlot.Ring1, floor: 2, primary: ItemStat.Attack),
+            new ItemDef(ItemId.SunBand, "Güneş halkası", ItemKind.Armor, sell: 20, slot: EquipmentSlot.Ring1, floor: 2),
+            new ItemDef(ItemId.MirageTorc, "Serap Gerdanlığı", ItemKind.Armor, sell: 40, slot: EquipmentSlot.Necklace, floor: 2),
+            new ItemDef(ItemId.CrystalNecklace, "Kristal kolye", ItemKind.Armor, sell: 29, slot: EquipmentSlot.Necklace, floor: 3),
+            new ItemDef(ItemId.CrystalSignet, "Kristal mühür yüzüğü", ItemKind.Armor, sell: 26, slot: EquipmentSlot.Ring1, floor: 3, primary: ItemStat.Attack),
+            new ItemDef(ItemId.CrystalBand, "Kristal halka", ItemKind.Armor, sell: 26, slot: EquipmentSlot.Ring1, floor: 3),
+            new ItemDef(ItemId.FrostLoop, "Ayaz Halkası", ItemKind.Armor, sell: 35, slot: EquipmentSlot.Ring1, floor: 3),
         };
 
         // Base piece -> its floor 2 and floor 3 versions. The loot sets replace a guard drop on the upper floors; the crafted sets are
@@ -286,6 +307,10 @@ namespace Game.Rules
                 ItemId.HideGloves or ItemId.SilkGloves or ItemId.FurGloves or ItemId.GroveGrip => ItemId.GuardGloves,
                 ItemId.HideBoots or ItemId.SilkBoots or ItemId.FurBoots or ItemId.MirageStride => ItemId.GuardBoots,
                 ItemId.HideLeggings or ItemId.SilkLeggings or ItemId.FurLeggings => ItemId.GuardLeggings,
+                // v1.7.4: the jeweler's pieces as the guard jewelry of their kind
+                ItemId.SilverNecklace or ItemId.SunNecklace or ItemId.CrystalNecklace or ItemId.MirageTorc => ItemId.GuardNecklace,
+                ItemId.SilverSignet or ItemId.SunSignet or ItemId.CrystalSignet or ItemId.GroveSeal => ItemId.GuardSignet,
+                ItemId.SilverBand or ItemId.SunBand or ItemId.CrystalBand or ItemId.FrostLoop => ItemId.GuardBand,
                 _ => id,
             };
         }

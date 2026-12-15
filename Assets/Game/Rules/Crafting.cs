@@ -184,6 +184,7 @@ namespace Game.Rules
         {
             new[] { RecipeId.GroveFang, RecipeId.MirageCutter, RecipeId.CrownBreaker },
             new[] { RecipeId.GroveGrip, RecipeId.MirageStride, RecipeId.SnowVest },
+            new[] { RecipeId.GroveSeal, RecipeId.MirageTorc, RecipeId.FrostLoop },
         };
 
         /// <summary>
