@@ -28,5 +28,5 @@ v1.7.1'de bir orta-büyük özellik ~2M token harcadı; çoğu tekrar okuma, ger
 ## Proje
 - Bu proje v1 HD-2D oyunun asıl projesi (URP 3D, Unity 6000.6.8f1), 2026-12-01'de açıldı (Karar #29).
 - Eski 2D prototip `/Users/heath/UnityProjects/2DExp` ayrı bir proje olarak olduğu gibi duruyor. Buraya kod taşınmaz, sadece referans.
-- Yerel git (Karar #41, 2026-12-03): uzak depo yok, push yok. Her görev bitince bir commit atılır. İlerleme ayrıca ledger'larda tutulur: `.superpowers/sdd/<plan>/progress.md`.
+- Git (Karar #41, 2026-12-03; GitHub 2026-12-15'ten beri): uzak depo `origin` = https://github.com/Lyahx/2DMMO.git, çalışma dalı `dev`. Push sadece kullanıcı isteyince. `.superpowers/`, `Screenshots/`, `Tools/` repoya girmez, yerelde kalır. Her görev bitince bir commit atılır. İlerleme ayrıca ledger'larda tutulur: `.superpowers/sdd/<plan>/progress.md`.
 - Editör Unity CLI ile sürülür. İki editör açık olabilir: her komutta `--project-path /Users/heath/UnityProjects/2DMMO` ver.

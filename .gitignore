@@ -89,15 +89,12 @@ __pycache__/
 *.py[cod]
 .venv/
 venv/
-Tools/pixelart/out/
 
-# ---------- Local agent / tool state ----------
+# ---------- Local only (not pushed) ----------
 .claude/settings.local.json
-.superpowers/brainstorm/
-# Pre-git folder snapshots (git history replaces them)
-.superpowers/sdd/*/snap-*/
-# Test runner output (regenerated each run)
-.superpowers/sdd/*/last_test.json
+/.superpowers/
+/Screenshots/
+/Tools/
 
 # ---------- Secrets ----------
 .env
